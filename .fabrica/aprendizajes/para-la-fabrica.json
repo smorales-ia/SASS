@@ -2804,6 +2804,190 @@
       ],
       "tarea": 67,
       "version_fabrica": "1.1.15"
+    },
+    {
+      "firma": "factory/leccion-ya-construida",
+      "alcance": "factory",
+      "resumen": "Un pedido aprendizaje-a-codigo llegó a la factory cuando una tanda posterior ya lo había cerrado en el código; solo faltaban pruebas de rutas nuevas y un guardia. El pedido no se volvió a medir.",
+      "sintoma": "El issue pedía construir algo que el handler ya hace; solo 5 de 8 rutas de archivo tenían prueba de tope.",
+      "causa_raiz": "El bibliotecario pidió la lección el 2026-12-08; la tanda #63 (22-dic) la cerró en el código y #66 sumó rutas sin sumarlas a topes-cuerpo.test.ts.",
+      "prevencion": "Antes de abrir un pedido aprendizaje-a-codigo, el bibliotecario mide si una tanda posterior ya lo cerró (FA-48).",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/46/aprendizajes/01-redactor-spec.json",
+          "linea": 75
+        },
+        {
+          "ruta": "capabase_core/test/topes-cuerpo.test.ts",
+          "linea": 78
+        }
+      ],
+      "tarea": 46,
+      "version_fabrica": "1.1.18"
+    },
+    {
+      "firma": "brevo/nombre-adjunto-codificado",
+      "alcance": "plataforma:brevo",
+      "resumen": "El aviso de correo entrante de Brevo trae Attachments[].Name codificado como formulario (espacio como +, el resto como %XX); copiado tal cual, el nombre se ve mal y no sirve para elegir el tipo.",
+      "sintoma": "Un solo correo real en dev mostró el nombre con + y %C3%AD en «Por asociar» (issue #84).",
+      "causa_raiz": "El proveedor entrega el nombre codificado y el código lo copiaba tal cual; isSupported veía %2Etxt sin extensión.",
+      "prevencion": "En cualquier proyecto que reciba correo entrante de Brevo: decodificar Attachments[].Name como formulario, con try/catch y conservando el crudo si falla, antes del saneador de nombres; probar con un nombre que decodifique a ..%2F.",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/84/aprendizajes/05-revisor-seguridad-vuelta1.json",
+          "linea": 77
+        },
+        {
+          "ruta": "capabase_core/src/entrada/brevo.ts",
+          "linea": 99
+        }
+      ],
+      "tarea": 84,
+      "version_fabrica": "1.1.18"
+    },
+    {
+      "firma": "spec/nivel-riesgo-esperado",
+      "alcance": "factory",
+      "resumen": "La spec escribió «Nivel esperado: bajo» para una carpeta que riesgo.reglas_proyecto de la config marca alto; el redactor-spec lo infirió sin correr riesgo.mjs. Pasó en #65 y #84.",
+      "sintoma": "01-spec.md §6 «Nivel esperado: bajo … no está en el contrato de riesgo ni en riesgo.reglas_proyecto»; riesgo.mjs devolvió alto por esa regla.",
+      "causa_raiz": "El redactor-spec escribió el nivel esperado sin contrastarlo con riesgo.reglas_proyecto de factory.config.json.",
+      "prevencion": "Que el redactor-spec calcule el nivel esperado con riesgo.mjs sobre las rutas de §4 en vez de inferirlo.",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/84/aprendizajes/07-revisor-riesgo.json",
+          "linea": 24
+        },
+        {
+          "ruta": ".fabrica/tareas/84/aprendizajes/06-aprobador-vuelta1.json",
+          "linea": 25
+        },
+        {
+          "ruta": "factory.config.json",
+          "linea": 236
+        }
+      ],
+      "tarea": 84,
+      "version_fabrica": "1.1.18"
+    },
+    {
+      "firma": "factory/hermano-sin-spec-legible",
+      "alcance": "factory",
+      "resumen": "El redactor-spec no puede leer la spec de una tarea hermana que solo vive en su rama remota: no tiene git para git show y la regla de hermanos lo supone.",
+      "sintoma": "La Respuesta P1 nombra a #89 sobre el mismo archivo; su spec no está en el árbol de trabajo.",
+      "causa_raiz": "El agente redactor-spec tiene solo Read, Grep, Glob y Write; la regla de hermanos supone git show origin/<rama>.",
+      "prevencion": "Que el director copie a la carpeta de la tarea, o al prompt, la spec del hermano nombrado antes de lanzar al redactor.",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/82/aprendizajes/01-redactor-spec.json",
+          "linea": 91
+        },
+        {
+          "ruta": ".fabrica/tareas/82/issue.md",
+          "linea": 38
+        }
+      ],
+      "tarea": 82,
+      "version_fabrica": "1.1.18"
+    },
+    {
+      "firma": "spec/fa137-mencion-en-prosa",
+      "alcance": "factory",
+      "resumen": "El chequeo FA-137 de la spec rechaza una mención suelta de git diff en Verifica y un grep recursivo sin --exclude-dir=.fabrica, aunque el comando completo citado ya lleve la exclusión.",
+      "sintoma": "RECHAZADO C16 (Verifica decía «el `git diff` y el `vitest` de arriba») y C18 (grep -rn \"escritura\" capabase_core/src/embudo/).",
+      "causa_raiz": "El chequeo mira cada aparición de git diff entre backticks y cada grep recursivo, no el comando completo que se cita.",
+      "prevencion": "En la skill spec-factory: no repetir «git diff» como nombre en Verifica; un grep recursivo lleva siempre --exclude-dir=.fabrica o apunta a un archivo.",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/82/aprendizajes/01-redactor-spec.json",
+          "linea": 110
+        },
+        {
+          "ruta": ".fabrica/tareas/82/01-spec.md",
+          "linea": 220
+        }
+      ],
+      "tarea": 82,
+      "version_fabrica": "1.1.18"
+    },
+    {
+      "firma": "spec/anexo-literal-vs-mezcla",
+      "alcance": "factory",
+      "resumen": "Un criterio de la spec que fija un archivo entero como idéntico a un anexo literal se rompe cuando otra tarea cambia ese archivo en la integración; costó una vuelta extra y un descarte del aprobador.",
+      "sintoma": "El comando de C11 da dos líneas agregadas (196a197, 204a206): los párrafos de #82 en «Para qué los usamos» y «Quién más los procesa». Quitarlos dejaría la política desmentida por embudo/conversion.ts y rojo el test lib/legal.test.ts (#82 · C15).",
+      "causa_raiz": "La spec fija como criterio la identidad con un anexo literal de un archivo entero, y una tarea paralela (#82) cambió ese archivo en dev antes de que esta mezclara; el Anexo A quedó viejo y solo el redactor-spec puede corregirlo.",
+      "prevencion": "En spec-factory: un criterio que fija un archivo como literal de un anexo se escribe como «sin líneas quitadas ni cambiadas frente al anexo» (solo > en el diff) y dice de qué commit de dev parte; o el director relanza al redactor-spec cuando una mezcla deja conflicto en un archivo que un anexo fija entero.",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/89/aprendizajes/08-auditor-ciego.json",
+          "linea": 23
+        },
+        {
+          "ruta": ".fabrica/tareas/89/aprendizajes/05-revisor-seguridad-vuelta3.json",
+          "linea": 47
+        },
+        {
+          "ruta": ".fabrica/tareas/89/aprendizajes/06-aprobador-vuelta2.json",
+          "linea": 39
+        },
+        {
+          "ruta": ".fabrica/tareas/89/aprendizajes/09-director.json",
+          "linea": 39
+        }
+      ],
+      "tarea": 89,
+      "version_fabrica": "1.1.18"
+    },
+    {
+      "firma": "git/revision-tras-mezcla-con-integracion",
+      "alcance": "factory",
+      "resumen": "En una vuelta por conflicto con la integración, el revisor no sabe contra qué base medir, y el hook de cierre del constructor puede pisar lo que trajo la mezcla.",
+      "sintoma": "El diff de siempre (origin/dev...HEAD) ya no muestra qué cambió en la vuelta: tras la mezcla el merge-base es la punta de dev. El constructor avisó además que el hook AM9 restauró desde HEAD tres archivos bajo candado que venían de dev, con riesgo de deshacer cambios de #82 y #110 al hacer commit.",
+      "causa_raiz": "La referencia describe las vueltas del aprobador y la auditoría vigente, pero no dice cómo revisa un revisor una vuelta que nace de una mezcla: qué base usar ni que un hook del constructor puede pisar el índice de la mezcla.",
+      "prevencion": "En la referencia (§Vueltas o §Auditoría vigente) y en el revisor: en una vuelta por conflicto, el cambio de la vuelta es git diff <padre1> HEAD sobre los archivos en conflicto, y git diff origin/<integración> HEAD --stat sobre lo que llegó de la integración (en especial lo que restauró el hook) debe salir vacío.",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/89/aprendizajes/05-revisor-seguridad-vuelta2.json",
+          "linea": 33
+        },
+        {
+          "ruta": ".fabrica/tareas/89/aprendizajes/09-director.json",
+          "linea": 20
+        }
+      ],
+      "tarea": 89,
+      "version_fabrica": "1.1.18"
+    },
+    {
+      "firma": "factory/git-grep-exclusion-fabrica",
+      "alcance": "factory",
+      "resumen": "La ceguera del auditor bloquea los git grep y git show de «Verifica» (C8, C10) sin ':(exclude).fabrica' al final, aunque las rutas ya acoten. FA-137 ya lo pide.",
+      "sintoma": "«Bloqueado por la ceguera del auditor (.claude/hooks/ceguera.mjs): «git grep» mostraría también los informes de .fabrica/tareas/…»; lo mismo con «git show».",
+      "causa_raiz": "La spec acota el git grep con rutas pero el hook exige la exclusión literal de .fabrica en todo git grep y git show, aunque las rutas ya la excluyan.",
+      "prevencion": "Que spec-factory pida que todo comando git de un «Verifica» lleve ':(exclude).fabrica' al final, para que el auditor lo copie tal cual.",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/89/aprendizajes/08-auditor-ciego.json",
+          "linea": 47
+        }
+      ],
+      "tarea": 89,
+      "version_fabrica": "1.1.18"
+    },
+    {
+      "firma": "metodo/texto-legal-contraste-controles",
+      "alcance": "factory",
+      "resumen": "En una tarea de solo textos legales, la lista del revisor de seguridad no aplica; lo útil fue contrastar cada control que el texto afirma con el archivo del núcleo que lo cumple.",
+      "sintoma": "La spec (S4) declaró que varias afirmaciones de «Qué datos guardamos» y «Cómo los protegemos» se dieron por ciertas según PRIVACIDAD.md, sin mirar el código; un texto público que promete un control inexistente es un riesgo legal y de seguridad aunque el diff no toque el handler.",
+      "causa_raiz": "La lista de lo que revisa el revisor de seguridad está pensada para diffs de código (secretos, cliente, handler, inyección, datos); no dice qué hacer con un diff que es un texto público o legal.",
+      "prevencion": "Agregar al revisor de seguridad un punto «Texto público o legal»: cada control de seguridad, cifrado, plazo de borrado o tercero que el texto afirma se contrasta con el archivo que lo cumple y se cita; lo que no tiene código se declara como compromiso humano y va a Pendientes.",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/89/aprendizajes/05-revisor-seguridad-vuelta1.json",
+          "linea": 31
+        }
+      ],
+      "tarea": 89,
+      "version_fabrica": "1.1.18"
     }
   ]
 }

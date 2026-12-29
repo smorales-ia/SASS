@@ -1,0 +1,99 @@
+{
+  "version": 3,
+  "issue": 46,
+  "agente": "revisor-seguridad",
+  "modelo": "claude-fable-5-1",
+  "fecha": "2026-12-29T17:40:00Z",
+  "paso": "revision",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Valores del proyecto, §Carpeta de una tarea, §Escala de severidad", "util": "si" },
+      { "ruta": "CLAUDE.md", "seccion": "Reglas de oro", "util": "si" },
+      { "ruta": ".fabrica/tareas/46/01-spec.md", "seccion": "§2 premisa medida, §3 alcance, §6 S1-S4", "util": "si" },
+      { "ruta": ".fabrica/tareas/46/03-construccion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/46/04-gate.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/46/contexto.md", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-005-doppler-secretos.md", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-004-ambientes-dev-qa-prd.md", "util": "parcial" },
+      { "ruta": ".fabrica/brain/decisiones/DF-001-airtable-cerebro-make-transporte.md", "util": "no" },
+      { "ruta": "docs/brain/reglas/capa-servidor.md", "seccion": "RO-110, RO-118", "util": "si" },
+      { "ruta": "factory.config.json", "seccion": "repo.rama_integracion, riesgo.reglas_proyecto", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Alguna regla exige el rol (no solo la sesión) antes del tope del cuerpo en una ruta que recibe un archivo?",
+        "donde_busco": ["docs/brain/reglas/capa-servidor.md"],
+        "respuesta_hallada_en": "No existe: RO-110 y RO-118 solo fijan la sesión antes del tope. El código lo hace en matrices e intake (handler.ts:607, :622) y no en closing/files, jobs/:id/files ni compare (handler.ts:694, :652, :707)."
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "revisor-seguridad-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "La spec S2 dice que el rol de cierre va antes del tope; en el código va después (motor), igual que en jobs/:id/files y compare",
+      "sintoma": "01-spec.md:131-132 afirma «rol antes del tope (RO-118)» para matrices, intake y cierre. En `POST jobs/:id/closing/files` el tope se lee en handler.ts:694 y el rol editor se exige después en capabase.ts:3117-3118.",
+      "causa_raiz": "RO-118 fija la sesión antes del tope, no el rol; el redactor generalizó desde matrices e intake, que sí exigen el rol antes.",
+      "solucion": "Hallazgo baja para el responsable; fuera del diff (src/ prohibido por la spec). Las pruebas C1 y C2 pasan igual porque el tope corta antes.",
+      "prevencion": "Una spec que afirme el orden sesión/rol/tope de una ruta cita la línea del handler donde se exige el rol, no la del motor.",
+      "firma": "api/rol-despues-del-tope",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-110", "RO-118"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capabase_core/src/api/handler.ts", "linea": 694, "extracto": "const form = await formularioConTope(req, app.maxFileBytes);  // antes de addClosingFiles" },
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 3117, "extracto": "await exigirCuentaActiva(this.suscripciones, s); this.requireRole(s, \"editor\");" },
+        { "ruta": ".fabrica/tareas/46/01-spec.md", "linea": 131 }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": "docs/brain/reglas/capa-servidor.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -n -B2 'await formularioConTope(req, app.maxFileBytes)' capabase_core/src/api/handler.ts y comprobar que la línea anterior exige rol o cuenta activa",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-02",
+      "tipo": "leccion",
+      "resumen": "Un guardia estático de lecturas del cuerpo que busca solo `req.` cubre el handler mientras todos sus parámetros se llamen así; conviene atar el conteo de sitios al de rutas probadas",
+      "sintoma": "topes-cuerpo.test.ts:256 solo detecta `req.(formData|text|arrayBuffer|blob)(`; :323 y :327 comparan dos literales sueltos (7 sitios, 8 rutas).",
+      "causa_raiz": "El guardia se escribió sobre la convención actual del handler (16 `req: Request`, ningún otro nombre) sin derivar un conteo del otro.",
+      "solucion": "Nada en esta vuelta: bajas opcionales en 05-rev-seguridad.json.",
+      "prevencion": "En una prueba que cuida una regla de seguridad por texto, derivar las cifras una de otra (`toHaveLength(archivos + 1)`) y cubrir alias (`request`, `clone()`).",
+      "firma": "tests/guardia-estatico-por-nombre",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-110"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capabase_core/test/topes-cuerpo.test.ts", "linea": 256 },
+        { "ruta": "capabase_core/test/topes-cuerpo.test.ts", "linea": 323 },
+        { "comando": "grep -c -E '\\breq\\s*:\\s*Request\\b' capabase_core/src/api/handler.ts", "extracto": "16" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -n -o -E '\\b(request|r)\\s*:\\s*Request\\b' capabase_core/src/api/handler.ts debe seguir vacío",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-03",
+      "tipo": "regla_aplicada",
+      "resumen": "El diff de una tarea de tipo test no trajo secretos, datos personales ni archivos prohibidos; el mundo de prueba es memoria y carpeta temporal",
+      "sintoma": "Barrido de las líneas agregadas (patrones de token, Bearer, x-api-key, claves de Doppler/Brevo/Sentry/Railway, RUT, correo, teléfono): sin coincidencias fuera de `@prueba.test`; sin `.env*`, `.data/`, `idea_base/`, `.claude/` ni `.github/` en el diff.",
+      "firma": "secretos/diff-limpio-tarea-test",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-86"],
+      "fuga": false,
+      "evidencia": [
+        { "comando": "git diff origin/dev...HEAD --name-status", "extracto": "13 archivos A en .fabrica/tareas/46/ y 1 M capabase_core/test/topes-cuerpo.test.ts" },
+        { "ruta": "capabase_core/test/topes-cuerpo.test.ts", "linea": 56, "extracto": "const store = new MemoryStore(); const storage = new LocalStorage(path.join(dir, \"f\"));" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "git diff origin/dev...HEAD --name-only | grep -E -i '\\.env|\\.data/|idea_base/|^\\.claude/|^\\.github/' debe salir vacío",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

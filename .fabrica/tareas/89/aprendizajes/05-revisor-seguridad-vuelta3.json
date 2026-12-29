@@ -1,0 +1,107 @@
+{
+  "version": 3,
+  "issue": 89,
+  "agente": "revisor-seguridad",
+  "modelo": "claude-fable-5-1",
+  "fecha": "2026-12-29T20:05:00Z",
+  "paso": "revision",
+  "vuelta": 3,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Vueltas · Escala de severidad · Candado por agente", "util": "si" },
+      { "ruta": "CLAUDE.md", "seccion": "Reglas de oro", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/89/01-spec.md", "seccion": "§3, §4, §8, C11, Anexo A", "util": "si" },
+      { "ruta": ".fabrica/tareas/89/03-construccion.md", "seccion": "Archivos · Pendientes del aprobador", "util": "si" },
+      { "ruta": ".fabrica/tareas/89/04-gate.json", "seccion": "sha", "util": "si" },
+      { "ruta": ".fabrica/tareas/89/06-aprobacion.json", "seccion": "pendientes · descartes", "util": "si" },
+      { "ruta": ".fabrica/tareas/89/02-pruebas.md", "seccion": "Candado", "util": "si" },
+      { "ruta": ".fabrica/tareas/89/05-rev-seguridad.json", "seccion": "vuelta 2 completa", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-005-doppler-secretos.md", "util": "parcial" },
+      { "ruta": ".fabrica/brain/decisiones/DF-004-ambientes-dev-qa-prd.md", "util": "no" },
+      { "ruta": ".fabrica/brain/decisiones/DF-001-airtable-cerebro-make-transporte.md", "util": "no" },
+      { "ruta": "capabase_core/src/embudo/conversion.ts", "seccion": "CuerpoConversion, configEmbudo, avisarConversion", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/lib/legal.test.ts", "seccion": "C15 de #82", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-seguridad-01",
+      "tipo": "regla_aplicada",
+      "resumen": "En una vuelta de un solo pendiente, el revisor mide el commit de la vuelta (git show <sha> --stat) además del diff total frente a la integración",
+      "solucion": "git show 041c38b --stat: el único archivo de código es capausuario_nicho_juridico/lib/legal.ts, 1 línea quitada y 2 agregadas (la frase de #82 pasa a párrafo propio). Nada de código cambió después del sha del gate y los 5 tests del Candado siguen iguales al commit de pruebas en rojo.",
+      "firma": "git/revision-vuelta-un-pendiente",
+      "alcance": "factory",
+      "evidencia": [
+        { "comando": "git show 041c38b --stat", "extracto": "03-construccion.md · aprendizajes/03-constructor-vuelta3.json · estado.json · capausuario_nicho_juridico/lib/legal.ts | 3 +-" },
+        { "comando": "git diff 041c38b HEAD --name-only", "extracto": ".fabrica/tareas/89/04-gate.json · .fabrica/tareas/89/aprendizajes/04-probador-gate-vuelta3.json · .fabrica/tareas/89/estado.json" },
+        { "comando": "git diff b5d7b84 HEAD --stat -- <5 tests del Candado>", "extracto": "(sin salida)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "git show <sha del gate> --stat -- . ':(exclude).fabrica' debe listar solo archivos de §4 de la spec",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-02",
+      "tipo": "regla_contradictoria",
+      "resumen": "Un criterio «idéntico línea por línea a un anexo de la spec» se rompe con cualquier mezcla de la integración que toque el mismo archivo; la skill de mensajes ganó sobre C11",
+      "sintoma": "El comando de C11 muestra 2 líneas agregadas (las de #82) y el aprobador tuvo que aceptar C11 «más las dos líneas de #82» en descartes; el constructor no puede editar la spec para cerrar la brecha.",
+      "causa_raiz": "C11 fijó el archivo entero como literal del Anexo A sin prever que dev avanzara sobre legal.ts (#82 entró mientras #89 esperaba la reserva).",
+      "solucion": "Se mantuvo el texto de #82 porque capabase_core/src/embudo/conversion.ts:131 sí envía esos datos al sitio de ventas (skill reglas-proyecto §Mensajes gana sobre la spec); se reportó el choque en el informe sin hallazgo de seguridad.",
+      "prevencion": "En la skill spec-factory: un criterio que fija un archivo como literal de un anexo se escribe como «sin líneas quitadas ni cambiadas frente al anexo» (solo > en el diff) o dice que el redactor regenera el anexo tras una mezcla con la integración.",
+      "firma": "spec/anexo-literal-vs-mezcla-integracion",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "reglas_relacionadas": ["ADR-010"],
+      "evidencia": [
+        { "comando": "diff <(awk '/^```ts$/{f=1;next} /^```$/{f=0} f' .fabrica/tareas/89/01-spec.md) capausuario_nicho_juridico/lib/legal.ts", "extracto": "196a197 > «Si llegaste desde nuestro sitio de ventas, le avisamos…» · 204a206 > «Si llegaste desde nuestro sitio de ventas, también los procesan…»" },
+        { "ruta": ".fabrica/tareas/89/06-aprobacion.json", "linea": 11, "extracto": "C11 se acepta como «idéntico al Anexo A más las dos líneas de #82, solo agregadas»" },
+        { "ruta": "capabase_core/src/embudo/conversion.ts", "linea": 131, "extracto": "enviarConversion(cfg, { saas: cfg.saas, evento, ...(plan ? { plan } : {}), idExterno: org.id, email: quien.email, token, privacidadAceptadaEn: fecha })" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/spec-factory/SKILL.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "en una spec con anexo literal, el comando del criterio filtra `diff … | grep -E '^<'` y exige sin salida, en vez de exigir el diff vacío",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-03",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "Los plazos comerciales del texto legal no los cumple ni mide ningún código; quedan como P1 para el responsable mientras el texto sea «Versión preliminar»",
+      "sintoma": "Devolución en 10 y 45 días, aviso de precio con 30 días, cierre con 60 días, proveedor nuevo con 15 días, entrega de datos y baja en 10 días hábiles: los ejecuta una persona. La skill reglas-proyecto §Mensajes pide que un texto público prometa solo lo que el código hace hoy.",
+      "firma": "spec/texto-legal-plazos-sin-codigo",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-55"],
+      "evidencia": [
+        { "ruta": "capausuario_nicho_juridico/lib/legal.ts", "linea": 106, "extracto": "La hacemos por el mismo medio de pago cuando es posible, a más tardar dentro de 45 días." },
+        { "ruta": "capausuario_nicho_juridico/lib/legal.ts", "linea": 26, "extracto": "preliminar: true," },
+        { "ruta": ".fabrica/tareas/89/01-spec.md", "linea": 92, "extracto": "S2 · Compromisos que ningún código cumple, porque los hace una persona" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-04",
+      "tipo": "regla_aplicada",
+      "resumen": "Barrido de secretos y datos personales sobre las líneas agregadas del diff en la vuelta 3: limpio; sin .env, sin cambios en la fábrica, sin adjuntos",
+      "solucion": "API, auth, middleware, .gitleaksignore y la página que imprime los párrafos (pagina-condiciones.tsx) están iguales a dev; los párrafos se imprimen como nodos de texto y la tarjeta de plan solo muestra el total que entrega el servidor.",
+      "firma": "secretos/barrido-diff-limpio",
+      "alcance": "factory",
+      "evidencia": [
+        { "comando": "git diff origin/dev...HEAD -- . ':(exclude).fabrica' | grep -E '^\\+' | grep -Ei '(sk-[A-Za-z0-9]{8,}|Bearer |x-api-key|eyJ[A-Za-z0-9_-]{10,}|AKIA|ghp_|github_pat_|BEGIN (RSA|EC|OPENSSH|PRIVATE)|DOPPLER_TOKEN=|SENTRY_AUTH_TOKEN=|DATABASE_URL=|process\\.env|NEXT_PUBLIC_|fetch\\(|dangerouslySetInnerHTML|idea_base|\\.data/)'", "extracto": "(sin salida)" },
+        { "comando": "git diff origin/dev...HEAD | grep -E '^\\+' | grep -Eo '[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[a-z]{2,}|\\b[0-9]{1,2}\\.[0-9]{3}\\.[0-9]{3}-[0-9kK]\\b|\\+?56 ?9 ?[0-9]{4} ?[0-9]{4}\\b'", "extracto": "(sin salida)" },
+        { "comando": "git diff origin/dev HEAD --stat -- capa_estructura_sass/src/publico/pagina-condiciones.tsx capausuario_nicho_juridico/middleware.ts capabase_core/src/api capabase_core/src/auth .gitleaksignore", "extracto": "(sin salida)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "node scripts/fabrica/alcance.mjs verificar 89 (CE1 y CE2)",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

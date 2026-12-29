@@ -1,0 +1,24 @@
+{
+  "version": 3,
+  "issue": 91,
+  "agente": "probador-gate",
+  "modelo": "claude-haiku-5-5",
+  "fecha": "2026-12-29T20:03:30Z",
+  "paso": "gate",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": "CLAUDE.md", "seccion": "Comandos y Bitácora", "util": "si" },
+      { "ruta": ".fabrica/brain/reglas.md", "seccion": "§comandos (FA-131, FA-135, FA-138, FA-141)", "util": "si" },
+      { "ruta": "docs/brain/reglas/comandos.md", "seccion": "RO-36 gate local", "util": "si" },
+      { "ruta": ".github/workflows/gate.yml", "seccion": "pasos del job gate y alcance", "util": "si" },
+      { "ruta": "factory.config.json", "seccion": "gate.completo, gate.entorno", "util": "si" },
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Carril, Dónde se compila, Escala de severidad", "util": "si" },
+      { "ruta": ".fabrica/tareas/91/01-spec.md", "seccion": "§3, §4, §5 (C1-C21)", "util": "si" },
+      { "ruta": ".fabrica/tareas/91/04-gate.json", "seccion": "vuelta 1 (sustituido)", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/91/aprendizajes/04-probador-gate-vuelta1.json", "seccion": "items de la vuelta 1", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": []
+}

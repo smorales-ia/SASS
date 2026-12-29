@@ -1,0 +1,49 @@
+{
+  "version": 3,
+  "issue": 89,
+  "agente": "aprobador",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-29T20:05:00Z",
+  "paso": "aprobacion",
+  "vuelta": 3,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Escala de severidad, §Carril de la tarea, Vueltas", "util": "si" },
+      { "ruta": ".fabrica/tareas/89/06-aprobacion.json", "seccion": "vuelta 2: pendiente y descarte de C11", "util": "si" },
+      { "ruta": ".fabrica/tareas/89/03-construccion.md", "seccion": "pendientes de la vuelta 2 y C11", "util": "si" },
+      { "ruta": ".fabrica/tareas/89/05-rev-seguridad.json", "seccion": "verificado: gate, candado, alcance", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "aprobador-01",
+      "tipo": "regla_aplicada",
+      "resumen": "Un pendiente con un comando de verificación exacto (diff contra el anexo: solo líneas `>`) se cerró en una vuelta y el aprobador lo pudo medir sin interpretar",
+      "firma": "aprobacion/pendiente-con-comando-verificable",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": "capausuario_nicho_juridico/lib/legal.ts", "linea": 206, "comando": "diff <(awk '/^```ts$/{f=1;next} /^```$/{f=0} f' .fabrica/tareas/89/01-spec.md) capausuario_nicho_juridico/lib/legal.ts", "extracto": "196a197 > … · 204a206 > … (ninguna línea <)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "aprobador-02",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "Quedan bajas de texto para el responsable antes de quitar `preliminar`: plazos comerciales sin código (P1), «los» ambiguo de la frase de #82, «te avisamos» frente a solo administradores y «exportar tus datos» en plan-actual/dialogo-cancelar",
+      "firma": "producto/textos-legales-pendientes-de-responsable",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "capausuario_nicho_juridico/lib/legal.ts", "linea": 104, "extracto": "plazos de devolución, aviso de precio y baja que ejecuta una persona" },
+        { "ruta": "capa_estructura_sass/src/componentes/plan/plan-actual.tsx", "linea": 18, "extracto": "«ver y exportar tus datos» sin pantalla que exporte" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

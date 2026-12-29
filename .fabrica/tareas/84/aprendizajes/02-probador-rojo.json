@@ -1,0 +1,37 @@
+{
+  "version": 3,
+  "issue": 84,
+  "agente": "probador-rojo",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-29T16:55:00Z",
+  "paso": "pruebas",
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".fabrica/tareas/84/01-spec.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/84/contexto.md", "util": "si" },
+      { "ruta": ".claude/skills/fabrica/referencia.md", "util": "si" },
+      { "ruta": "capabase_core/test/correo-entrada.test.ts", "util": "si" },
+      { "ruta": "capabase_core/src/entrada/brevo.ts", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "probador-rojo-01",
+      "tipo": "regla_aplicada",
+      "resumen": "Rojo confirmado por aserción: 6 de 10 casos nuevos fallan por el nombre sin decodificar; 4 son guardas que ya pasan; typecheck limpio",
+      "firma": "tests/rojo-por-asercion",
+      "alcance": "proyecto",
+      "evidencia": [
+        {
+          "comando": "cd capabase_core && pnpm exec vitest run test/correo-entrada.test.ts; pnpm typecheck",
+          "extracto": "Tests  6 failed | 27 passed (33). Fallan C1, C2, C3, C5, C8, C9 de «#84 · nombre del adjunto» (AssertionError). tsc --noEmit sin salida de error."
+        }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

@@ -868,7 +868,7 @@ describe("#67 INT-1 · coherencia", () => {
     expect(RUTAS.filter((r) => /vigilad/i.test(r.patron))).toEqual([]);
     expect(RUTAS.filter((r) => !r.sesion && !r.operador).map(clave).sort()).toEqual([...PUBLICAS_PERMITIDAS].sort());
 
-    expect(TAREAS.map((t) => t.nombre)).toEqual(["purga", "prueba", "cobros", "morosidad", "cuota", "bienvenida", "avisos", "limpieza", "respaldo", "vencimientos", "resumen_mensual", "noche"]);
+    expect(TAREAS.map((t) => t.nombre)).toEqual(["purga", "cobros", "prueba", "morosidad", "cuota", "bienvenida", "avisos", "limpieza", "respaldo", "vencimientos", "resumen_mensual", "noche"]);
     expect(TAREAS.find((t) => t.nombre === "noche")?.frecuencia).toBe("horaria");
 
     expect(Object.keys(catalogoAvisos)).toHaveLength(28);

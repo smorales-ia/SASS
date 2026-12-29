@@ -1,0 +1,41 @@
+{
+  "version": 3,
+  "issue": 46,
+  "agente": "revisor-riesgo",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-29T17:30:00Z",
+  "paso": "riesgo",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Contrato de riesgo", "util": "si" },
+      { "ruta": "CLAUDE.md", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/46/01-spec.md", "seccion": "§6 Riesgos y supuestos", "util": "si" },
+      { "ruta": ".fabrica/tareas/46/03-construccion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/46/05-rev-codigo.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/46/05-rev-seguridad.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/46/06-aprobacion.json", "seccion": "descartes", "util": "si" },
+      { "ruta": "factory.config.json", "seccion": "riesgo.reglas_proyecto", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-riesgo-01",
+      "tipo": "regla_aplicada",
+      "resumen": "Sin subida por juicio: el diff de código es solo un test en capabase_core/test/ que lee handler.ts sin escribirlo; el script y el juicio coinciden en bajo",
+      "firma": "factory/riesgo-test-solo-lectura",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-110"],
+      "evidencia": [
+        { "comando": "node scripts/fabrica/riesgo.mjs origin/dev HEAD", "extracto": "{\"nivel\":\"bajo\",\"auto_merge\":true,\"motivos\":[],\"lineas\":0,\"lineas_fabrica\":975,\"lineas_tests\":112,\"archivos\":20}" },
+        { "comando": "git diff --name-only f18f7bfb92c24c51f517e8366570796b4e5ee8ae HEAD", "extracto": "solo archivos de .fabrica/tareas/46/" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "ya lo verifica riesgo.mjs: un test fuera de rutas altas suma a lineas_tests y no sube el nivel",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

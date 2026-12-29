@@ -1189,6 +1189,12 @@ export interface Org {
    * con motivo); un admin no lo cambia por `PATCH settings`
    */
   trabajoNocturno?: { habilitado: boolean; cambiadoEn: string };
+  /**
+   * Llegada desde el embudo de venta (issue #82, `embudo/conversion.ts`): `token` = el `l` del enlace de entrada, tal cual
+   * (hasta 2 048 caracteres), guardado al crear la cuenta solo con un pack con términos; `planAvisado` = ya se avisó el
+   * primer plan contratado. Sin el campo, la empresa no avisa nada al embudo
+   */
+  embudo?: { token: string; planAvisado?: true };
 }
 
 export interface OrgSettings {
@@ -1528,7 +1534,8 @@ export interface Cobro {
   orgId: string;
   monto: string;
   moneda: "CLP" | "USD";
-  estado: "pendiente" | "pagado" | "rechazado" | "anulado";
+  /** `devuelto`: un pago cobrado que la pasarela informó devuelto o desconocido (#91) */
+  estado: "pendiente" | "pagado" | "rechazado" | "anulado" | "devuelto";
   /** `manual` = registrado a mano desde la consola */
   proveedor: string;
   /** `AAAA-MM-DD` (o un instante ISO, si lo trae el proveedor) */

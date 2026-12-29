@@ -1,0 +1,31 @@
+{
+  "version": 3,
+  "issue": 89,
+  "agente": "revisor-codigo",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-29T19:55:00Z",
+  "paso": "revision",
+  "vuelta": 3,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Escala de severidad, §Carpeta de una tarea", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-codigo-01",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "El párrafo propio del sitio de ventas dice «los procesan» sin nombrar qué datos; cambiarlo obliga a tocar el test de #82",
+      "firma": "spec/politica-incompleta-aviso-ventas",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "capausuario_nicho_juridico/lib/legal.ts", "linea": 206 }
+      ],
+      "severidad": "baja",
+      "confianza": "inferida",
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false
+    }
+  ]
+}

@@ -20,6 +20,7 @@ export const etiquetaEstadoCobro: Record<CobroHistorial["estado"], string> = {
   pagado: "Pagado",
   rechazado: "Rechazado",
   anulado: "Anulado",
+  devuelto: "Devuelto",
 };
 
 export const claseEstadoCobro: Record<CobroHistorial["estado"], string> = {
@@ -27,6 +28,8 @@ export const claseEstadoCobro: Record<CobroHistorial["estado"], string> = {
   pagado: "bg-success/10 text-success",
   rechazado: "bg-destructive/10 text-destructive",
   anulado: "bg-muted text-muted-foreground",
+  // el mismo tono que «Rechazado» (#91 · S8)
+  devuelto: "bg-destructive/10 text-destructive",
 };
 
 /** Un plan tiene precio publicado si su monto trae cifras; sin precio se lee «A convenir» (RN-07). */

@@ -1,0 +1,40 @@
+{
+  "version": 3,
+  "issue": 91,
+  "agente": "revisor-codigo",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-29T20:25:00Z",
+  "paso": "revision",
+  "vuelta": 3,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "util": "si" },
+      { "ruta": "CLAUDE.md", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/91/01-spec.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/91/02-pruebas.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/91/03-construccion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/91/04-gate.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/91/contexto.md", "util": "parcial" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-codigo-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Marcar «sin terminar» antes de los efectos deja que una segunda entrega en vuelo los aplique también: la marca no distingue en curso de cortado",
+      "causa_raiz": "terminado: false significa a la vez «en curso» y «cortado»; el riesgo de la spec supuso que hacía falta un corte",
+      "prevencion": "Una spec de reintento dice cómo se distingue un proceso en curso de uno cortado y prueba la segunda llamada a mitad de la primera",
+      "firma": "api/reintento-en-curso",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "capabase_core/src/cobro/aplicar.ts", "linea": 164 }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Caso que detiene pagoConfirmado en una promesa y llama aplicar otra vez con el mismo evento",
+      "severidad": "baja",
+      "confianza": "inferida"
+    }
+  ]
+}

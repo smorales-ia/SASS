@@ -1,0 +1,69 @@
+{
+  "version": 3,
+  "issue": 91,
+  "agente": "probador-gate",
+  "modelo": "claude-haiku-5-5",
+  "fecha": "2026-12-29T20:00:00Z",
+  "paso": "gate",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": "CLAUDE.md", "seccion": "Comandos", "util": "si" },
+      { "ruta": ".fabrica/brain/reglas.md", "seccion": "FA-131 y reglas de comandos (buscadas por grep)", "util": "parcial" },
+      { "ruta": "docs/brain/reglas/comandos.md", "seccion": "RO-36 gate local", "util": "si" },
+      { "ruta": ".github/workflows/gate.yml", "seccion": "pasos y alcance", "util": "si" },
+      { "ruta": ".fabrica/tareas/91/01-spec.md", "seccion": "§3, §4, §5 (C1-C21)", "util": "si" },
+      { "ruta": ".fabrica/referencia.md", "seccion": "Dónde se compila · escala de severidad", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "probador-gate-01",
+      "tipo": "error_gate",
+      "resumen": "Gate test rojo: C5 de #91 falla, el campo detalle de prueba es undefined",
+      "sintoma": "pnpm run test: test/cobro-pagos-perdidos.test.ts:244 expected undefined to deeply equal { suspendidas: 0 }",
+      "causa_raiz": "La entrada de la tarea prueba del resumen no trae detalle { suspendidas: 0 } que la spec C5 pide; el constructor no lo cubrió o el detalle se perdió al reordenar TAREAS",
+      "solucion": "Que la entrada de prueba en el resumen de correr traiga detalle { suspendidas: 0 } cuando no hay suspendidas (lo corrige el constructor)",
+      "firma": "tests/criterio-c5-detalle-prueba",
+      "evidencia": [
+        {
+          "ruta": "capabase_core/test/cobro-pagos-perdidos.test.ts",
+          "linea": 244,
+          "comando": "TZ=UTC pnpm run test",
+          "extracto": "AssertionError: expected undefined to deeply equal { suspendidas: 0 }"
+        }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "TZ=UTC pnpm --filter @capabase/core exec vitest run test/cobro-pagos-perdidos.test.ts",
+      "severidad": "alta",
+      "confianza": "medida",
+      "alcance": "proyecto"
+    },
+    {
+      "id": "probador-gate-02",
+      "tipo": "error_gate",
+      "resumen": "Gate test rojo: tareas.test.ts sigue fijando el orden viejo (prueba antes que cobros)",
+      "sintoma": "pnpm run test: 5 rojos en test/tareas.test.ts (C1, C3, C7, C11, C27); expected [purga, prueba, cobros...] vs received [purga, cobros, prueba...]",
+      "causa_raiz": "El cambio de orden de TAREAS (#91, RF-28) rompe test/tareas.test.ts, que la spec §4 no lista entre los tests que cambian por el orden nuevo (sí lista tareas-hora, carpeta-volver-a-guardar, integracion-cierre5 y respaldo)",
+      "solucion": "Agregar test/tareas.test.ts a §4 de la spec (RO-99) y actualizar sus listas al orden nuevo",
+      "prevencion": "Al cambiar un orden o una lista, buscar con grep todos los tests que nombran la lista antes de fijar §4",
+      "firma": "tests/spec-omite-test-de-orden",
+      "evidencia": [
+        {
+          "ruta": "capabase_core/test/tareas.test.ts",
+          "linea": 289,
+          "comando": "TZ=UTC pnpm run test",
+          "extracto": "FAIL test/tareas.test.ts > RF-28 · lista y candado > C1 (y C3, C7, C11, C27): expected [ 'purga', 'prueba', 'cobros', …] to deeply equal [ 'purga', 'cobros', 'prueba', …]"
+        }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -rln \"'prueba', 'cobros'\\|\\\"prueba\\\", \\\"cobros\\\"\" capabase_core/test",
+      "severidad": "media",
+      "confianza": "medida",
+      "alcance": "proyecto"
+    }
+  ]
+}

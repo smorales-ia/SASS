@@ -256,7 +256,8 @@ export function PaginaGoogle({ volver, ...valores }: ValoresAcceso & { volver?: 
   );
 }
 
-export function PaginaCrearCuenta({ hrefGoogle, ...valores }: ValoresAcceso & { hrefGoogle?: string }) {
+/** `l`: el token del embudo de venta que trajo `/crear-cuenta?l=` (issue #82); va tal cual en el alta y, sin él, no va */
+export function PaginaCrearCuenta({ hrefGoogle, l, ...valores }: ValoresAcceso & { hrefGoogle?: string; l?: string }) {
   const router = useRouter();
   const [diasPrueba, setDiasPrueba] = useState(0);
   // La línea de prueba es un dato del núcleo (RN-07): si no llega, no se muestra y crear cuenta sigue igual.
@@ -273,7 +274,7 @@ export function PaginaCrearCuenta({ hrefGoogle, ...valores }: ValoresAcceso & { 
         hrefTerminos={valores.hrefTerminos}
         hrefPrivacidad={valores.hrefPrivacidad}
         onCrear={async ({ empresa, nombre, email, password, aceptaTerminos }) => {
-          await api.register({ orgName: empresa, name: nombre, email, password, ...(aceptaTerminos ? { aceptaTerminos } : {}) });
+          await api.register({ orgName: empresa, name: nombre, email, password, ...(aceptaTerminos ? { aceptaTerminos } : {}), ...(l ? { l } : {}) });
           router.replace(valores.hrefInicio);
         }}
       />

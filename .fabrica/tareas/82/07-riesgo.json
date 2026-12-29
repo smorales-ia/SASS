@@ -1,0 +1,31 @@
+{
+  "nivel": "alto",
+  "motivos": [
+    "script: capabase_core/src/api/handler.ts — alto — API y permisos de todos los SaaS (capabase_core/src/api/**)",
+    "script: capabase_core/src/auth/google.ts — alto — sesiones y contraseñas de todos los SaaS (capabase_core/src/auth/**)",
+    "script: capabase_core/src/cobro/aplicar.ts — alto — cobro y notificaciones de pago de todos los SaaS (capabase_core/src/cobro/**)",
+    "script: capabase_core/src/cobro/cambios.ts — alto — cobro y notificaciones de pago de todos los SaaS (capabase_core/src/cobro/**)",
+    "script: capabase_core/src/engine/capabase.ts — alto — motor común: un cambio afecta a todos los SaaS (capabase_core/src/engine/**)",
+    "juicio: capabase_core/src/embudo/conversion.ts — alto — se mantiene el nivel alto del script (no hay nada que subir): módulo nuevo que hace una escritura irreversible fuera del repo (POST firmado al embudo, que escribe en HubSpot y Supabase, spec §6) con el correo de la persona admin; el gate solo lo prueba con fetch simulado, así que la entrega real, la firma ante el embudo y la idempotencia por idExterno no se verifican aquí. Además la carpeta capabase_core/src/embudo/** no está en riesgo.reglas_proyecto: un cambio futuro solo a ese archivo saldría bajo",
+    "juicio: capabase_core/src/auth/google.ts + capabase_core/src/api/handler.ts — alto — el ingreso con Google y el alta pública (POST auth/register) aceptan un dato nuevo del usuario (l, hasta 2 048 caracteres) que viaja en las cookies firmadas; revisor-seguridad anotó que con l al tope y un volver largo la cookie puede pasar los 4 KB y el ingreso con Google falla (baja, sin arreglar)",
+    "juicio: docs/brain/despliegue.md + capabase_core/README.md — alto — el aviso depende de tres variables nuevas (CONVERSION_HMAC_SECRET en Doppler dev y prd; EMBUDO_URL y EMBUDO_SAAS en el panel de Railway) que una persona tiene que cargar; el gate no puede verificar esa configuración y sin ella el aviso queda apagado en silencio (configEmbudo devuelve null)",
+    "juicio: capabase_core/src/engine/capabase.ts — alto — descarte del aprobador (rev-seguridad, media): Org.embudo (token l y planAvisado) sale en la sesión y en GET auth/me porque sinPerfil no lo quita; la razón (fuera de §4, ya existía el patrón en dev, pedido aparte) es suficiente para una media y no es un alta descartada, así que no sube nivel, pero va a Pendientes del PR para el responsable"
+  ],
+  "auto_merge": false,
+  "script": {
+    "nivel": "alto",
+    "auto_merge": false,
+    "motivos": [
+      { "archivo": "capabase_core/src/api/handler.ts", "nivel": "alto", "regla": "API y permisos de todos los SaaS (capabase_core/src/api/**)" },
+      { "archivo": "capabase_core/src/auth/google.ts", "nivel": "alto", "regla": "sesiones y contraseñas de todos los SaaS (capabase_core/src/auth/**)" },
+      { "archivo": "capabase_core/src/cobro/aplicar.ts", "nivel": "alto", "regla": "cobro y notificaciones de pago de todos los SaaS (capabase_core/src/cobro/**)" },
+      { "archivo": "capabase_core/src/cobro/cambios.ts", "nivel": "alto", "regla": "cobro y notificaciones de pago de todos los SaaS (capabase_core/src/cobro/**)" },
+      { "archivo": "capabase_core/src/engine/capabase.ts", "nivel": "alto", "regla": "motor común: un cambio afecta a todos los SaaS (capabase_core/src/engine/**)" }
+    ],
+    "lineas": 284,
+    "lineas_fabrica": 1417,
+    "lineas_tests": 551,
+    "archivos": 43,
+    "confirmacion": null
+  }
+}
