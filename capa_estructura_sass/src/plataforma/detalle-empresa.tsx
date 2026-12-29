@@ -65,6 +65,10 @@ const iconoAccion: Record<AccionEmpresa, LucideIcon> = {
 
 const mediosPago: Record<MedioPago, string> = { transferencia: "Transferencia", deposito: "Depósito", otro: "Otro" };
 
+/** Avisos de una cuenta con cobro automático activo (issue #92, literales) */
+const AVISO_SUSPENDER_COBRO = "El cobro automático sigue activo en la pasarela. Suspender no lo detiene.";
+const AVISO_PAGO_COBRO = "Esta cuenta tiene un cobro automático activo.";
+
 /** Hoy en Chile, «AAAA-MM-DD». */
 const hoy = () => claveDia(new Date());
 
@@ -151,6 +155,8 @@ export function DetalleEmpresa({
 }: DetalleEmpresaProps) {
   const unidad = jobNounPlural.trim() || "trabajos";
   const { empresa, suscripcion, plan, perfilFacturacion: facturacion, uso, limites, miembros, cobros, avisos, bitacora } = datos;
+  // #92: la regla es del núcleo (`cobroAutomatico`); la pantalla solo avisa en suspender y en registrar pago
+  const cobroAutomatico = datos.cobroAutomatico === true;
   const [abierta, setAbierta] = React.useState<AccionEmpresa | null>(null);
   const [planId, setPlanId] = React.useState(suscripcion.planId);
   const [dias, setDias] = React.useState("7");
@@ -333,6 +339,7 @@ export function DetalleEmpresa({
         onCambio={cerrar}
         titulo={`Suspender ${empresa.nombre}`}
         descripcion="Los miembros no podrán crear trabajos hasta que reactives la cuenta. Sus datos se conservan."
+        advertencia={cobroAutomatico ? AVISO_SUSPENDER_COBRO : undefined}
         textoBoton="Suspender"
         textoPendiente="Suspendiendo…"
         destructivo
@@ -403,6 +410,7 @@ export function DetalleEmpresa({
         onCambio={cerrar}
         titulo="Registrar pago manual"
         descripcion="Úsalo cuando la empresa pagó por fuera del procesador de pagos. El pago queda como cobro manual."
+        advertencia={cobroAutomatico ? AVISO_PAGO_COBRO : undefined}
         textoBoton="Registrar pago"
         textoPendiente="Registrando…"
         valido={pagoValido}

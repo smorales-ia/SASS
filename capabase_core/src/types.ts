@@ -1462,6 +1462,12 @@ export interface Suscripcion {
    * el cierre de la cancelación al fin del período no vuelve a pedirle al proveedor que la cancele
    */
   suscripcionExternaCancelada?: string;
+  /**
+   * La pasarela que cobra `suscripcionExterna` (#92 · S2): la escribe `pagoConfirmado` con un pago de la pasarela que
+   * calza y se borra donde se suelta `suscripcionExterna` (un pago manual tras la cancelación en la pasarela). Un pago
+   * manual no la cambia: cambiar, cancelar, reanudar, cerrar y la baja la leen (`pasarelaDeSuscripcion`)
+   */
+  proveedorSuscripcion?: string;
 }
 
 /**
@@ -1661,6 +1667,11 @@ export interface DetalleEmpresa {
   bitacora: AuditEvent[];
   /** Trabajo nocturno habilitado (#67 RF-80); el núcleo siempre lo envía */
   trabajoNocturno?: boolean;
+  /**
+   * La pasarela sigue cobrando sola (#92 · S8, `cobroAutomaticoActivo`): la consola avisa al suspender y al registrar un
+   * pago manual; el núcleo siempre lo envía
+   */
+  cobroAutomatico?: boolean;
 }
 
 // ───────────────────────── Documento renderizable ─────────────────────────

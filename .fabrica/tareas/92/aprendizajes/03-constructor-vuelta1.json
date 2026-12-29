@@ -1,0 +1,86 @@
+{
+  "version": 3,
+  "agente": "constructor",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-29T21:20:00Z",
+  "paso": "construccion",
+  "vuelta": 1,
+  "issue": 92,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "util": "si" },
+      { "ruta": "CLAUDE.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/92/01-spec.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/92/02-pruebas.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/92/contexto.md", "util": "parcial" },
+      { "ruta": "docs/brain/reglas/comandos.md", "util": "parcial" },
+      { "ruta": "capabase_core/src/plataforma/suscripciones.ts", "util": "si" },
+      { "ruta": "capabase_core/src/cobro/baja.ts", "util": "si" },
+      { "ruta": "capa_estructura_sass/src/plataforma/dialogo-accion.tsx", "seccion": "advertencia", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "constructor-01",
+      "tipo": "regla_aplicada",
+      "resumen": "Antes de construir se midió la premisa de §6: la rama ya traía origin/dev con cobro/baja.ts; no hizo falta anotar pendiente de base.",
+      "firma": "metodo/premisa-medida-antes",
+      "evidencia": [
+        { "comando": "git merge-base --is-ancestor origin/dev HEAD && echo \"dev included\"", "extracto": "dev included" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "git merge-base --is-ancestor origin/dev HEAD",
+      "severidad": "baja",
+      "confianza": "medida",
+      "alcance": "factory"
+    },
+    {
+      "id": "constructor-02",
+      "tipo": "regla_aplicada",
+      "resumen": "Una sola regla de suscripción viva y su pasarela en plataforma/suscripciones.ts, reutilizada por cambios, baja y consola (sin copiar la condición en tres lugares).",
+      "firma": "api/regla-unica-suscripcion-viva",
+      "evidencia": [
+        { "ruta": "capabase_core/src/plataforma/suscripciones.ts", "linea": 54, "extracto": "export function suscripcionViva(x: Suscripcion): boolean" },
+        { "ruta": "capabase_core/src/cobro/baja.ts", "linea": 26, "extracto": "const conPagada = suscripcionViva(sus);" }
+      ],
+      "reglas_relacionadas": ["ADR-002"],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "media",
+      "confianza": "medida",
+      "alcance": "proyecto"
+    },
+    {
+      "id": "constructor-03",
+      "tipo": "decision_tomada",
+      "resumen": "Se agregó la marca proveedorSuscripcion: sin ella, con Lemon Squeezy (intento con id propio) un pago manual dejaba la pasarela desconocida y cancelar no llegaba.",
+      "firma": "api/marca-pasarela-de-suscripcion",
+      "causa_raiz": "En Lemon Squeezy el intento guarda el id del intento, no el de la suscripción pagada; la búsqueda por intento no la encuentra.",
+      "evidencia": [
+        { "ruta": "capabase_core/src/plataforma/suscripciones.ts", "linea": 245, "extracto": "x.proveedorSuscripcion = proveedorId;" },
+        { "ruta": "capabase_core/src/plataforma/suscripciones.ts", "linea": 191, "extracto": "const claveIntento = pagado.intento ?? pagado.suscripcionExterna;" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "severidad": "media",
+      "confianza": "inferida",
+      "alcance": "proyecto"
+    },
+    {
+      "id": "constructor-04",
+      "tipo": "regla_aplicada",
+      "resumen": "FA-138: el typecheck del jurídico fallaba por @sentry/nextjs sin instalar; pnpm install --frozen-lockfile lo resolvió sin cambiar el lockfile.",
+      "firma": "entorno/dependencias-faltantes-nube",
+      "evidencia": [
+        { "comando": "pnpm install --frozen-lockfile && pnpm --filter capausuario_nicho_juridico typecheck", "extracto": "Packages: +43 … tsc --noEmit (sin errores)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida",
+      "alcance": "factory"
+    }
+  ]
+}
