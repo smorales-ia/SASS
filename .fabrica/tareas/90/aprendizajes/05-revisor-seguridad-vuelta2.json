@@ -1,0 +1,80 @@
+{
+  "version": 3,
+  "issue": 90,
+  "agente": "revisor-seguridad",
+  "modelo": "claude-fable-5-1",
+  "fecha": "2026-12-29T20:20:00Z",
+  "paso": "revision",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Escala de severidad · §Vueltas (un 05-rev igual vale con su captura nueva)", "util": "si" },
+      { "ruta": ".fabrica/tareas/90/01-spec.md", "seccion": "§3 Alcance · §5 C10–C15 · §6 Riesgos", "util": "si" },
+      { "ruta": ".fabrica/tareas/90/03-construccion.md", "seccion": "§Archivos (vuelta 2) · §Pendientes del aprobador", "util": "si" },
+      { "ruta": ".fabrica/tareas/90/06-aprobacion.json", "seccion": "pendientes (los tres de rev-ui)", "util": "si" },
+      { "ruta": ".fabrica/tareas/90/05-rev-seguridad.json", "seccion": "vuelta 1, para contrastar líneas con el disco (FA-111)", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-005-doppler-secretos.md", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-004-ambientes-dev-qa-prd.md", "util": "parcial" },
+      { "ruta": ".fabrica/brain/decisiones/DF-001-airtable-cerebro-make-transporte.md", "util": "parcial" },
+      { "ruta": "docs/brain/reglas/capa-servidor.md", "seccion": "RO-118 · RO-110", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-seguridad-01",
+      "tipo": "regla_aplicada",
+      "resumen": "Vuelta solo de presentación: el diff desde el gate de la vuelta 1 se acotó con git show y se confirmó que no hay código tras el sha del gate; los hallazgos bajos de la vuelta 1 se revalidaron en el disco",
+      "firma": "metodo/vuelta-sin-superficie-nueva",
+      "alcance": "factory",
+      "reglas_relacionadas": [],
+      "fuga": false,
+      "evidencia": [
+        { "comando": "git show 78d268e --stat -- . ':(exclude).fabrica'", "extracto": "1 file changed, 6 insertions(+), 6 deletions(-): capa_estructura_sass/src/componentes/configuracion/seccion-tus-datos.tsx (solo className en l. 42, 92, 96, 112, 121, 127)" },
+        { "comando": "git diff 78d268e..HEAD --name-status -- . ':(exclude).fabrica'", "extracto": "(vacío): el sha del gate es el último commit de código" },
+        { "ruta": "capabase_core/src/cobro/baja.ts", "linea": 46, "extracto": "console.error(`[capabase] ${proveedor.id} no pudo cancelar una suscripción en la baja de ${sus.orgId}: ${(e as Error)?.message ?? e}`); — misma línea que en la vuelta 1" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "En una vuelta K>1: `git show <sha de 04-gate.json> --stat -- . ':(exclude).fabrica'` y `git diff <sha>..HEAD --name-status -- . ':(exclude).fabrica'` vacío antes de releer el diff entero.",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-02",
+      "tipo": "regla_aplicada",
+      "resumen": "Sin secretos ni datos reales en el diff completo de la tarea: los valores con forma de clave están solo en tests, son de prueba evidentes y van por vi.stubEnv con unstub en afterEach",
+      "firma": "secretos/valores-de-prueba-en-tests",
+      "alcance": "plataforma:doppler",
+      "reglas_relacionadas": ["RO-86"],
+      "fuga": false,
+      "evidencia": [
+        { "comando": "git diff origin/dev...HEAD -- . ':(exclude).fabrica' | grep -nE '^\\+' | grep -inE 'bearer |x-api-key|api[_-]?key|secret|token|password|webhook|https?://'", "extracto": "10 líneas, todas en capabase_core/test/baja-cobro.test.ts (l. 70, 78, 83, 87-88, 92, 245-248): secret de sesión y claves de Lemon Squeezy con valores de prueba, http://localhost y https://app.prueba.test" },
+        { "comando": "grep -nE 'RUT|@(gmail|hotmail|outlook|yahoo|[a-z]+\\.cl)\\b|\\+?56 ?9|idea_base' en los dos tests nuevos", "extracto": "1 línea: persona@ejemplo.cl (dominio de ejemplo reservado)" },
+        { "comando": "git diff origin/dev...HEAD --name-status | grep -iE '\\.env|\\.github|\\.claude|hooks|adjuntos|check\\.mjs|idea_base|\\.data'", "extracto": "(vacío)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-03",
+      "tipo": "regla_aplicada",
+      "resumen": "RO-118 sostenida en la vuelta 2: rol y nombre antes de la pasarela y la pasarela antes de cualquier borrado; la pantalla oculta la sección a editor, lector y soporte pero el permiso lo decide el servidor",
+      "firma": "api/rol-antes-de-escribir",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-118"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 3977, "extracto": "this.requireRole(s, \"admin\"); … if ((confirmacion ?? \"\").trim() !== org.name) throw 400 … await cancelarCobroEnBaja(this.cobro.proveedor, …)" },
+        { "ruta": "capabase_core/src/api/handler.ts", "linea": 914, "extracto": "if (s.soporte && method !== \"GET\") throw new HttpError(403, …); if (method !== \"GET\" && !bearer) exigirMismoOrigen(req, url);" },
+        { "ruta": "capa_estructura_sass/src/contenedores/configuracion/pagina-privacidad.tsx", "linea": 24, "extracto": "const sesion = estado.tipo === \"listo\" && estado.datos.user.role === \"admin\" && !estado.datos.soporte ? estado.datos : null;" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

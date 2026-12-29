@@ -1,33 +1,40 @@
 {
   "revisor": "codigo",
-  "veredicto": "aprobado",
+  "veredicto": "cambios",
   "hallazgos": [
+    {
+      "severidad": "alta",
+      "archivo": "capa_estructura_sass/src/componentes/configuracion/seccion-tus-datos.tsx",
+      "linea": 97,
+      "detalle": "Regresión de la vuelta 2: con break-words un nombre largo sin espacios desborda el diálogo en el teléfono (skill stack-app §Móvil y el fin de C15). overflow-wrap: break-word no reduce el ancho mínimo de contenido, y la columna implícita del form (grid) crece hasta la palabra entera; break-all sí lo reducía. Medido en Chrome headless con una réplica de la estructura en CSS plano (contenedor de 320 px, 60 letras «a»): scrollWidth 501 con break-word, 320 con break-all; con overflow-y-auto en el contenido aparece desplazamiento horizontal. La prueba C15 solo mira la clase y sigue verde.",
+      "sugerencia": "En la línea 97 cambiar className=\"grid min-w-0 gap-4\" por \"grid min-w-0 grid-cols-1 gap-4\" (columna minmax(0,1fr)) y dejar break-words en la línea 112. En la misma réplica da scrollWidth 320 y el nombre se parte en 286 px. No toca pruebas ni los grep de C15."
+    },
     {
       "severidad": "baja",
       "archivo": "capabase_core/src/cobro/baja.ts",
       "linea": 25,
-      "detalle": "Para smorales-ia (decisión de producto; el código cumple la spec §3 y S2). Un pago manual registrado sobre una cuenta con suscripción de pasarela viva deja proveedor = 'manual' y conserva suscripcionExterna (plataforma/suscripciones.ts:219-229). La baja no la cancela (conPagada = false y su intento está pagado), así que la pasarela podría seguir cobrando, mientras el diálogo dice 'no se hacen más cobros'. Leído en el código, sin prueba que lo reproduzca.",
-      "sugerencia": "No cambiar el código en esta tarea (contradiría §3). Llevarlo a 'Pendientes' del PR: decidir si, con suscripcionExterna presente y proveedor manual, la baja debe responder 409 (revisión) en vez de borrar."
+      "detalle": "Para smorales-ia (decisión de producto; el código cumple la spec §3 y S2). Un pago manual registrado sobre una cuenta con suscripción de pasarela viva deja proveedor = 'manual' y conserva suscripcionExterna (plataforma/suscripciones.ts:219-229). La baja no la cancela, así que la pasarela podría seguir cobrando, mientras el diálogo dice 'no se hacen más cobros'. Leído en el código, sin prueba que lo reproduzca.",
+      "sugerencia": "No cambiar el código en esta tarea (contradiría §3). Llevarlo a 'Pendientes' del PR: decidir si, con suscripcionExterna presente y proveedor manual, la baja debe responder 409 en vez de borrar."
     },
     {
       "severidad": "baja",
       "archivo": "capabase_core/src/cobro/baja.ts",
       "linea": 26,
-      "detalle": "El filtro de intento pendiente (!anulado && !pagado && distinto de la pagada) queda con dos fuentes: el mismo predicado está en cobro/contratar.ts:103 (anularAnteriores). contratar.ts está fuera de la lista de §4.",
-      "sugerencia": "Sin cambio en esta tarea. En una próxima que toque contratar.ts, exportar un único predicado de intento pendiente y usarlo en los dos."
+      "detalle": "El predicado de intento pendiente (!anulado && !pagado y distinto de la pagada) tiene dos fuentes: también está en cobro/contratar.ts:103 (anularAnteriores), que está fuera de la lista de §4.",
+      "sugerencia": "Sin cambio en esta tarea. En una próxima que toque contratar.ts, exportar un único predicado y usarlo en los dos."
     },
     {
       "severidad": "baja",
       "archivo": "capabase_core/test/baja-cobro.test.ts",
       "linea": 209,
-      "detalle": "Dos exclusiones de baja.ts no quedan medidas. C4 (b) usa proveedor 'manual' sin suscripcionExterna, así que quitar la condición de manual o sin proveedor no rompe ninguna prueba. En C2 el único intento pagado es la propia pagada, así que quitar '!i.pagado' tampoco.",
-      "sugerencia": "Solo la etapa 2 (commit test(...)), si el aprobador lo pide: un caso con proveedor 'manual' y suscripcionExterna, y en C2 un intento 'pre_int_d' con pagado: true que no debe anularse. No bloquea."
+      "detalle": "Dos exclusiones de baja.ts no quedan medidas: C4 (b) usa proveedor 'manual' sin suscripcionExterna, y en C2 el único intento pagado es la propia pagada, así que quitar la condición de manual o '!i.pagado' no rompe ninguna prueba.",
+      "sugerencia": "Solo la etapa 2 (commit test(...)), si el aprobador lo pide: un caso 'manual' con suscripcionExterna, y en C2 un intento con pagado: true que no debe anularse. No bloquea."
     },
     {
       "severidad": "baja",
       "archivo": "capabase_core/docs/PRIVACIDAD.md",
       "linea": 172,
-      "detalle": "'No borra ni cambia nada' vale para los datos de la aplicación. Ante un 502 a mitad de la lista, las suscripciones anteriores a la que falló ya quedaron anuladas en la pasarela. Además, 'anular la termina sin cambios' no cubre Lemon Squeezy, que usa 'cancelar' (riesgo abierto en la spec §6).",
+      "detalle": "'No borra ni cambia nada' vale para los datos de la aplicación: ante un 502 a mitad de la lista, las suscripciones anteriores ya quedaron anuladas en la pasarela. 'Anular la termina sin cambios' no cubre Lemon Squeezy, que usa 'cancelar' (riesgo abierto en la spec §6).",
       "sugerencia": "Redactar: 'no borra ni cambia nada en la aplicación (lo ya anulado en la pasarela queda anulado)' y 'con Lemon Squeezy se repite la cancelación'."
     }
   ]
