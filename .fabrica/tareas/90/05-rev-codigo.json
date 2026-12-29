@@ -1,14 +1,7 @@
 {
   "revisor": "codigo",
-  "veredicto": "cambios",
+  "veredicto": "aprobado",
   "hallazgos": [
-    {
-      "severidad": "alta",
-      "archivo": "capa_estructura_sass/src/componentes/configuracion/seccion-tus-datos.tsx",
-      "linea": 97,
-      "detalle": "Regresión de la vuelta 2: con break-words un nombre largo sin espacios desborda el diálogo en el teléfono (skill stack-app §Móvil y el fin de C15). overflow-wrap: break-word no reduce el ancho mínimo de contenido, y la columna implícita del form (grid) crece hasta la palabra entera; break-all sí lo reducía. Medido en Chrome headless con una réplica de la estructura en CSS plano (contenedor de 320 px, 60 letras «a»): scrollWidth 501 con break-word, 320 con break-all; con overflow-y-auto en el contenido aparece desplazamiento horizontal. La prueba C15 solo mira la clase y sigue verde.",
-      "sugerencia": "En la línea 97 cambiar className=\"grid min-w-0 gap-4\" por \"grid min-w-0 grid-cols-1 gap-4\" (columna minmax(0,1fr)) y dejar break-words en la línea 112. En la misma réplica da scrollWidth 320 y el nombre se parte en 286 px. No toca pruebas ni los grep de C15."
-    },
     {
       "severidad": "baja",
       "archivo": "capabase_core/src/cobro/baja.ts",

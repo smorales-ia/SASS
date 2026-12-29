@@ -1,20 +1,20 @@
 {
   "revisor": "ui",
-  "veredicto": "cambios",
+  "veredicto": "aprobado",
   "hallazgos": [
-    {
-      "severidad": "alta",
-      "archivo": "capa_estructura_sass/src/componentes/configuracion/seccion-tus-datos.tsx",
-      "linea": 112,
-      "detalle": "C15 (un nombre largo no desborda el diálogo) no se cumple en la vista: con break-words, una palabra larga desborda hacia el lado. overflow-wrap: break-word no reduce el ancho mínimo del contenido, y el form es una rejilla con columna implícita auto (l. 97, min-w-0 solo en el form): la columna crece hasta el ancho de la palabra. Con las 60 «a» de C15 supera los 288 px útiles del diálogo a 375 px, y como AlertDialogContent tiene ahora overflow-y-auto, hay que moverlo de lado y el campo y los botones se ensanchan con la columna. La prueba C15 pasa porque solo mira que exista la clase. Deducido de las reglas de CSS, no medido en navegador. El cambio a break-words lo sugirió este revisor en la vuelta 1, sin ver este efecto.",
-      "sugerencia": "Agregar grid-cols-1 al form (l. 97: className=\"grid min-w-0 grid-cols-1 gap-4\"). La columna pasa a minmax(0,1fr), break-words corta solo la palabra que no cabe, y la prueba C15 sigue igual. Volver a break-all no hace falta."
-    },
     {
       "severidad": "baja",
       "archivo": "capa_estructura_sass/src/componentes/configuracion/seccion-tus-datos.tsx",
       "linea": 39,
       "detalle": "«las operaciones» (l. 39 y 53) es el sustantivo del nicho jurídico y sale también en el genérico, que dice «documentos». Es el texto literal de la spec (P3): no se cambia sin respuesta del responsable.",
       "sugerencia": "Dejarlo y resolver P3 en el issue."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capa_estructura_sass/src/componentes/configuracion/seccion-tus-datos.tsx",
+      "linea": 110,
+      "detalle": "El campo para escribir el nombre de la cuenta mide 40 px de alto a 375 px (la referencia de toque es 44 px). El alto lo fija la pieza común `Campo` (comun/piezas.tsx, h-10), que ya existía en la rama de integración y usan las demás pantallas: no lo introduce esta tarea y el campo ocupa todo el ancho del diálogo.",
+      "sugerencia": "No cambiarlo en esta tarea; si se quiere 44 px en teléfono, ajustarlo en `Campo` para todas las pantallas."
     }
   ]
 }

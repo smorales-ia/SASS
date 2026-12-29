@@ -1,14 +1,7 @@
 {
   "revisor": "ux",
-  "veredicto": "cambios",
+  "veredicto": "aprobado",
   "hallazgos": [
-    {
-      "severidad": "media",
-      "archivo": "capa_estructura_sass/src/componentes/configuracion/seccion-tus-datos.tsx",
-      "linea": 112,
-      "detalle": "Con break-words, un nombre de cuenta largo sin espacios vuelve a desbordar el diálogo en horizontal (C11 del pedido, «a 375 px no hay desplazamiento horizontal»). overflow-wrap: break-word no reduce el ancho mínimo del campo dentro de la rejilla del formulario, así que la columna crece con el nombre. Medido en Chrome con una réplica en HTML de la estructura (contenido de 320 px, 60 letras «a»): ancho desplazable 483 px con break-word y 320 px con break-all. No se midió sobre la aplicación compilada. Un nombre con espacios no tiene el problema y C15 sigue en verde porque solo mira la clase.",
-      "sugerencia": "Mantener break-words en el span y agregar grid-cols-1 al formulario de la línea 97 (className=\"grid min-w-0 grid-cols-1 gap-4\"): la columna pasa a minmax(0,1fr) y el nombre se corta solo cuando no cabe. Medido en la misma réplica: 320 px con 60 letras. Los dos grep de C15 siguen sin salida."
-    },
     {
       "severidad": "baja",
       "archivo": "capa_estructura_sass/src/componentes/configuracion/seccion-tus-datos.tsx",
