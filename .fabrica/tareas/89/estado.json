@@ -2,8 +2,8 @@
   "id": "89",
   "titulo": "Términos y privacidad: propuesta completa de los textos y correcciones de la portada",
   "rama": "fabrica/89-terminos-privacidad-textos-portada",
-  "etapa": "pr",
-  "vueltas": 1,
+  "etapa": "construccion",
+  "vueltas": 2,
   "riesgo": "medio",
   "bloqueo": null,
   "espera": null,
@@ -79,7 +79,16 @@
       "resultado": "reanudada",
       "fecha": "2026-12-29T19:31:28.050Z",
       "sesion": "cse_012gisQNscqiJmuJ1SKV8WhE"
+    },
+    {
+      "etapa": "pr",
+      "resultado": "conflicto con dev: capausuario_nicho_juridico/lib/legal.ts · vuelta 2",
+      "fecha": "2026-12-29T19:31:36.790Z",
+      "sesion": "cse_012gisQNscqiJmuJ1SKV8WhE"
     }
   ],
-  "issue_huella": "077a1afebdf3e834"
+  "issue_huella": "077a1afebdf3e834",
+  "conflicto_dev": [
+    "capausuario_nicho_juridico/lib/legal.ts"
+  ]
 }
