@@ -7,9 +7,9 @@
   "riesgo": null,
   "bloqueo": null,
   "espera": {
-    "motivo": "archivos reservados por #82: capabase_core/src/cobro/aplicar.ts, capabase_core/src/types.ts",
-    "desde": "2026-12-29T18:10:36.263Z",
-    "ultima": "2026-12-29T18:10:36.263Z"
+    "motivo": "relevo de sesión · corte: límite de uso · reset 2026-12-29T19:20:00.000Z",
+    "desde": "2026-12-29T19:13:03.621Z",
+    "ultima": "2026-12-29T19:13:03.621Z"
   },
   "historial": [
     {
@@ -35,6 +35,18 @@
       "resultado": "en espera: archivos reservados por #82: capabase_core/src/cobro/aplicar.ts, capabase_core/src/types.ts",
       "fecha": "2026-12-29T18:10:36.263Z",
       "sesion": "cse_012gisQLJw22W1bAHPfGisBQ"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "reanudada",
+      "fecha": "2026-12-29T19:13:03.219Z",
+      "sesion": "cse_012gisQPfFjgHKzR8Pye6dfP"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "en espera: relevo de sesión · corte: límite de uso · reset 2026-12-29T19:20:00.000Z",
+      "fecha": "2026-12-29T19:13:03.621Z",
+      "sesion": "cse_012gisQPfFjgHKzR8Pye6dfP"
     }
   ],
   "issue_huella": "29b214a309903777"
