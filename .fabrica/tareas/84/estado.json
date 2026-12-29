@@ -2,7 +2,7 @@
   "id": "84",
   "titulo": "Correo de entrada: mostrar legible el nombre del archivo adjunto",
   "rama": "fabrica/84-correo-entrada-nombre-adjunto",
-  "etapa": "revision",
+  "etapa": "aprobacion",
   "vueltas": 1,
   "riesgo": null,
   "bloqueo": null,
@@ -42,6 +42,12 @@
       "etapa": "gate",
       "resultado": "verde",
       "fecha": "2026-12-29T17:13:39.344Z",
+      "sesion": "cse_012gisQLacMRVMWGedZ4U1yP"
+    },
+    {
+      "etapa": "revision",
+      "resultado": "aprobado 2 · cambios 0 · bloqueante 0",
+      "fecha": "2026-12-29T17:17:18.819Z",
       "sesion": "cse_012gisQLacMRVMWGedZ4U1yP"
     }
   ],
