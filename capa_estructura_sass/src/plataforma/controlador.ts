@@ -40,6 +40,10 @@ export interface BorradorPlan {
   miembros: string;
   visible: boolean;
   orden: string;
+  /** El id de la variante del plan en Lemon Squeezy, solo dígitos o vacío (RF-44) */
+  idsProveedor?: { lemonsqueezy: string };
+  /** El precio en dólares, solo para mostrar: punto y dos decimales o vacío (RF-44 · respuesta P3) */
+  precioUsd?: string;
 }
 
 /** Los datos de una acción sobre una empresa, como los entrega su diálogo. */
@@ -159,6 +163,16 @@ export function crearControlador(api: SdkPlataforma, opciones: { hrefInicio: str
       const detalle = await leer(() => p.org(id));
       return detalle.ok ? { ok: true, aviso, datos: detalle.datos } : { ok: true, aviso };
     },
+    /** #67 RF-80: habilita o deshabilita el trabajo nocturno con motivo; si sale bien, vuelve a leer el detalle. Sin aviso: la Spec no trae su texto. */
+    async trabajoNocturno(id: string, habilitado: boolean, motivo: string): Promise<Resultado<DetalleEmpresa>> {
+      try {
+        await p.nightWork(id, habilitado, motivo.trim());
+      } catch (e) {
+        return fallo(e);
+      }
+      const detalle = await leer(() => p.org(id));
+      return detalle.ok ? { ok: true, datos: detalle.datos } : { ok: true };
+    },
     /** Entrar como soporte (RF-17): la sesión queda como cookie de usuario y se va al inicio del nicho. */
     async entrarComoSoporte(id: string, motivo: string): Promise<Resultado> {
       try {
@@ -185,6 +199,9 @@ export function crearControlador(api: SdkPlataforma, opciones: { hrefInicio: str
         limites: { trabajosMes: entero(b.trabajosMes), miembros: entero(b.miembros) },
         visible: b.visible,
         orden: entero(b.orden),
+        // la variante y el precio en dólares, si el formulario los trae (RF-44)
+        ...(b.idsProveedor ? { idsProveedor: { lemonsqueezy: b.idsProveedor.lemonsqueezy.trim() } } : {}),
+        ...(b.precioUsd !== undefined ? { precioUsd: b.precioUsd.trim() } : {}),
       };
       try {
         if (b.id) await p.updatePlan(b.id, campos);

@@ -21,12 +21,16 @@ import type {
   EmpresaResumen,
   EntradaContacto,
   EnvioAvisoPlataforma,
+  EstadoCarpeta,
+  EstadoTrabajoNocturno,
   Equipo,
   FilaBitacoraPlataforma,
   FolderEntryInfo,
   InboxItem,
   IntakeProposal,
   Invitacion,
+  ItemNoche,
+  ListaNocheGuardada,
   InvitacionOperador,
   PasoSegundoFactor,
   Job,
@@ -46,9 +50,15 @@ import type {
   PlazoOperacion,
   PreferenciaAviso,
   PreparedReply,
+  PreparedSend,
+  JobSend,
+  EquivalenceProposal,
+  SavedEquivalence,
+  ProveedorCarpeta,
   PublicUser,
   ReplyKind,
   ResumenPlataforma,
+  RespuestaPerfilFacturacion,
   Role,
   SesionActiva,
   Session,
@@ -69,6 +79,14 @@ export { CODIGO_SESION_INACTIVA, PLAZOS_INACTIVIDAD, PLAZO_INACTIVIDAD_OMISION, 
 export { ACEPTAR_TERMINOS } from "./types";
 /** Texto del 409 del cierre sin el documento generado (RF-71), la misma fuente que usa el servidor */
 export { DOCUMENTO_SIN_GENERAR } from "./types";
+/** Aviso y botón de una salida o copia que no llegó a la carpeta y tope de reintentos automáticos (#67 RF-76), la misma fuente que usa el servidor */
+export { MAX_REINTENTOS_CARPETA, NO_SE_PUDO_GUARDAR_EN_CARPETA, VOLVER_A_GUARDAR } from "./types";
+/** El nombre visible de cada proveedor de la carpeta del cliente (#67 RF-77), la misma fuente que usa el servidor */
+export { NOMBRE_PROVEEDOR_CARPETA } from "./types";
+/** La carpeta de entrada por omisión y el texto con Google Drive conectado (#67 RF-78), la misma fuente que usa el servidor */
+export { CARPETA_VIGILADA_SIN_GOOGLE, RUTA_CARPETA_VIGILADA } from "./types";
+/** La marca de cada página de la vista previa de la noche (#67 RF-80), la misma fuente que usa el servidor */
+export { BORRADOR_SIN_REVISAR } from "./types";
 /** Una lista que llega como lista o como su texto JSON (campos `refs` y `rows` de un mantenedor, RF-61), la misma fuente que usa el servidor */
 export { listFrom } from "./engine/values";
 /** Tramos de página de un PDF (marca `[Página N]` del lector) y qué archivo es una imagen (RF-65), la misma fuente que usa el servidor */
@@ -85,6 +103,15 @@ export class ApiError extends Error {
     super(message);
   }
 }
+
+/**
+ * Los rótulos de los dos datos de facturación de una empresa de fuera de Chile (RF-44 · respuesta P2, con las palabras de
+ * RF-44): los usan el formulario de Empresa y el detalle de la consola
+ */
+export const ROTULOS_PERFIL_INTERNACIONAL = { pais: "País", nombreLegal: "Nombre legal" } as const;
+
+/** El mensaje canónico de una llamada que no llegó al servidor (sin red); una pantalla que recibe un corte lo reutiliza */
+export const SIN_CONEXION = "No hay conexión con el servidor. Revisa tu conexión e inténtalo de nuevo.";
 
 let BASE = "/api";
 export function setApiBase(base: string) {
@@ -105,7 +132,7 @@ async function send(path: string, init: RequestInit = {}): Promise<Response> {
   try {
     res = await fetch(`${BASE}${path}`, { credentials: "same-origin", ...init, headers: init.body instanceof FormData ? init.headers : { "Content-Type": "application/json", ...(init.headers ?? {}) } });
   } catch {
-    throw new ApiError(0, "No hay conexión con el servidor. Revisa tu conexión e inténtalo de nuevo.");
+    throw new ApiError(0, SIN_CONEXION);
   }
   if (!res.ok) {
     let msg = "Algo no salió bien. Inténtalo de nuevo.";
@@ -309,6 +336,18 @@ export const api = {
 
   outputUrl: (id: string, outputId: string, format: OutputFormat, download = true) => `${BASE}/jobs/${id}/outputs/${outputId}?format=${format}${download ? "&download=1" : ""}`,
   outputBlocks: (id: string, outputId: string) => request<DocBlock[]>(`/jobs/${id}/outputs/${outputId}?format=blocks`),
+  /** «Volver a guardar» una salida en la carpeta (#67 RF-76): un intento, editor o admin; devuelve el trabajo */
+  saveOutputToFolder: (id: string, outputId: string) => request<Job>(`/jobs/${id}/outputs/${encodeURIComponent(outputId)}/folder`, { method: "POST", body: jsonBody({}) }),
+
+  // trabajo nocturno (#67 RF-80): apagado, la lista llega vacía y lo demás responde 404
+  /** La lista «Para la noche» y el resultado de la última noche (todo rol) */
+  night: () => request<EstadoTrabajoNocturno>("/night"),
+  /** Reemplaza la lista por `jobIds`, en ese orden (editor con la cuenta activa); dice cuáles no entraron y qué les falta */
+  saveNight: (jobIds: string[]) => request<ListaNocheGuardada>("/night", { method: "PUT", body: jsonBody({ jobIds }) }),
+  /** «Ahora»: procesa la lista ya, en su orden, por el camino de día; devuelve lo que quedó en la lista */
+  nightNow: () => request<{ cola: ItemNoche[] }>("/night/now", { method: "POST" }),
+  /** Los bloques de la vista previa de la noche, marcados «Borrador sin revisar»: no se descarga */
+  nightPreview: async (id: string) => (await request<{ blocks: DocBlock[] }>(`/jobs/${encodeURIComponent(id)}/night-preview`)).blocks,
 
   compare: (id: string, file: File, configId?: string) => {
     const fd = new FormData();
@@ -329,6 +368,24 @@ export const api = {
     request<{ jobId: string; comparison: CompareResult | null }>(`/inbox/${encodeURIComponent(id)}/associate`, { method: "POST", body: jsonBody({ jobId }) }),
   /** Borra el correo y su adjunto, sin vuelta atrás */
   discardInboxMail: (id: string) => request<{ ok: true }>(`/inbox/${encodeURIComponent(id)}`, { method: "DELETE" }),
+
+  // envío del documento generado (#67 RF-81): una plantilla sin `send` responde 404
+  /** El envío listo para confirmar: destinatarios del mantenedor, sobre, texto fijo y adjunto (`motivo` si no se puede) */
+  prepareSend: (id: string) => request<PreparedSend>(`/jobs/${encodeURIComponent(id)}/send`),
+  /** Envía la salida Word con el texto exacto al ítem elegido del mantenedor; devuelve el envío registrado */
+  sendOutput: (id: string, input: { destinoId: string; texto: string }) => request<JobSend>(`/jobs/${encodeURIComponent(id)}/send`, { method: "POST", body: jsonBody(input) }),
+
+  // correcciones que se repiten (#67 RF-82)
+  /** Las propuestas de equivalencia de la persona de la sesión */
+  equivalenceProposals: () => request<{ proposals: EquivalenceProposal[] }>("/equivalences"),
+  /** Guarda la propuesta como equivalencia de la empresa: se aplica en las próximas lecturas */
+  acceptEquivalence: (id: string) => request<{ id: string; status: "aceptada" }>(`/equivalences/${encodeURIComponent(id)}/accept`, { method: "POST" }),
+  /** Descarta la propuesta: no se vuelve a proponer */
+  dismissEquivalence: (id: string) => request<{ id: string; status: "descartada" }>(`/equivalences/${encodeURIComponent(id)}/dismiss`, { method: "POST" }),
+  /** Las equivalencias aceptadas de la empresa */
+  savedEquivalences: () => request<{ equivalences: SavedEquivalence[] }>("/equivalences/accepted"),
+  /** Quita una equivalencia aceptada: deja de aplicarse en las próximas lecturas, sin cambiar lo ya leído */
+  removeEquivalence: (id: string) => request<{ ok: true }>(`/equivalences/${encodeURIComponent(id)}`, { method: "DELETE" }),
 
   // cierre dentro del mismo trabajo (#66 RF-71): un archivo por petición
   uploadClosingFile: (id: string, file: File) => {
@@ -392,8 +449,11 @@ export const api = {
   // cuenta, facturación y avisos por correo
   /** Estado de la cuenta de la empresa: plan, uso y límites (RF-11) */
   account: () => request<Cuenta>("/account"),
-  /** Datos de facturación de la empresa (RF-19, solo admin); campo sin dato: `""` */
-  billingProfile: () => request<PerfilFacturacion>("/account/billing-profile"),
+  /**
+   * Datos de facturación de la empresa (RF-19, solo admin); campo sin dato: `""`. Con Lemon Squeezy elegido trae
+   * `internacional: true`: el formulario pide país y nombre legal (RF-44 · respuesta P2)
+   */
+  billingProfile: () => request<RespuestaPerfilFacturacion>("/account/billing-profile"),
   /** Guarda los datos de facturación (RF-19, solo admin); el núcleo valida el RUT y el correo */
   saveBillingProfile: (input: PerfilFacturacion) => request<PerfilFacturacion>("/account/billing-profile", { method: "PUT", body: jsonBody(input) }),
 
@@ -436,8 +496,18 @@ export const api = {
   /** Crea el trabajo de muestra; sin muestras en el producto responde 404 */
   createSampleJob: () => request<{ id: string }>("/onboarding/sample-job", { method: "POST" }),
 
+  // carpeta del cliente (#67 RF-77, solo admin): interna, OneDrive o Google Drive
+  /** El estado de la carpeta de la empresa y los proveedores disponibles; nunca trae la credencial */
+  folderConnection: () => request<EstadoCarpeta>("/carpeta"),
+  /** La URL de autorización del proveedor, a la que la pantalla redirige; sin las variables del proveedor, 404 */
+  connectFolder: (input: { proveedor: ProveedorCarpeta; carpeta: string }) => request<{ url: string }>("/carpeta/conectar", { method: "POST", body: jsonBody(input) }),
+  /** Desconecta la carpeta (vuelve a la interna) y devuelve el estado nuevo */
+  disconnectFolder: () => request<EstadoCarpeta>("/carpeta", { method: "DELETE" }),
+
   settings: () => request<Org>("/settings"),
-  updateSettings: (patch: Partial<OrgSettings> & { orgName?: string }) => request<Org>("/settings", { method: "PATCH", body: jsonBody(patch) }),
+  /** `carpetaVigilada` (#67 RF-78) va sin `activadaPor`: lo pone el servidor */
+  updateSettings: (patch: Omit<Partial<OrgSettings>, "carpetaVigilada"> & { orgName?: string; carpetaVigilada?: { activa: boolean; ruta?: string } }) =>
+    request<Org>("/settings", { method: "PATCH", body: jsonBody(patch) }),
 
   // privacidad (solo admin)
   /** URL de descarga del .zip con todos los datos de la organización */
@@ -490,6 +560,9 @@ export const api = {
     // acciones sobre una empresa (RF-16, RF-17): todas con motivo
     orgAction: (id: string, accion: AccionEmpresaPlataforma, cuerpo: Record<string, unknown> & { motivo: string }) =>
       request<unknown>(`/plataforma/orgs/${encodeURIComponent(id)}/${accion}`, { method: "POST", body: jsonBody(cuerpo) }),
+    /** Habilita o deshabilita el trabajo nocturno de la empresa, con motivo (#67 RF-80) */
+    nightWork: (id: string, habilitado: boolean, motivo: string) =>
+      request<{ trabajoNocturno: boolean }>(`/plataforma/orgs/${encodeURIComponent(id)}/night-work`, { method: "POST", body: jsonBody({ habilitado, motivo }) }),
     /** Entrar como soporte: deja la cookie de usuario de la app por 30 minutos, solo lectura */
     impersonate: (id: string, motivo: string) =>
       request<{ ok: true }>(`/plataforma/orgs/${encodeURIComponent(id)}/impersonate`, { method: "POST", body: jsonBody({ motivo }) }),

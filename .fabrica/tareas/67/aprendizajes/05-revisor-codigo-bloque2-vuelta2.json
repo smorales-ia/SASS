@@ -1,0 +1,55 @@
+{
+  "version": 3,
+  "issue": 67,
+  "agente": "revisor-codigo",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-26T04:40:00Z",
+  "paso": "revision",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "util": "si" },
+      { "ruta": "docs/brain/reglas/capa-servidor.md", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-codigo-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Al entregar fuera, un enlace viejo a la carpeta interna sigue visible: revisar quién lee deliveredTo cuando cambia el destino",
+      "firma": "ui/campo-con-nuevo-significado-sin-revisar-lectores",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-77"],
+      "evidencia": [{ "ruta": "capausuario_nicho_juridico/app/(app)/operaciones/[id]/page.tsx", "linea": 193 }],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "inferida"
+    },
+    {
+      "id": "revisor-codigo-02",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Actualizar un registro de id fijo desde una tarea en curso pide comprobar que sigue siendo la misma conexión",
+      "firma": "api/escritura-tardia-con-id-fijo",
+      "alcance": "proyecto",
+      "evidencia": [{ "ruta": "capabase_core/src/carpeta/conexion.ts", "linea": 250 }],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "inferida"
+    },
+    {
+      "id": "revisor-codigo-03",
+      "tipo": "hallazgo_revisor",
+      "resumen": "mismoTexto de auth/google.ts se reescribió en el módulo de la carpeta en vez de importarse",
+      "firma": "metodo/funcion-reescrita",
+      "alcance": "proyecto",
+      "evidencia": [{ "comando": "grep -n 'function mismoTexto' capabase_core/src/auth/google.ts capabase_core/src/carpeta/conexion.ts", "extracto": "auth/google.ts:111 y carpeta/conexion.ts:123, cuerpos iguales" }],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

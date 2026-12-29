@@ -1,0 +1,87 @@
+{
+  "version": 3,
+  "issue": 67,
+  "agente": "aprobador",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-26T07:15:00Z",
+  "paso": "aprobacion-vuelta-2",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · §Escala de severidad · §Carril", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/01-spec.md", "seccion": "§3 SÍ/NO · §4 · C1-C26 · S1, S7, S10, S12", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/04-gate.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/05-rev-codigo.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/05-rev-seguridad.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/05-rev-ux.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/05-rev-ui.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/01-spec-INT-1.md", "seccion": "menciones de aislamiento.test.ts", "util": "si" },
+      { "ruta": "capabase_core/src/engine/capabase.ts", "seccion": "crearDesdeCarpeta, completarDesdeCarpeta, insumosNuevos, deleteJob, limpiarTrabajo", "util": "si" },
+      { "ruta": "capabase_core/src/plataforma/limites.ts", "seccion": "trabajosDelMes", "util": "si" },
+      { "ruta": "capabase_core/src/tareas/carpeta-vigilada.ts", "seccion": "empresa() :165-185", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "aprobador-01",
+      "tipo": "motivo_vuelta_aprobador",
+      "resumen": "Una creación sin sesión que inserta el registro y después guarda los archivos no deshace el insert si lo segundo falla: borrador huérfano que la ronda repite y que gasta cupo; C16 solo probaba la falla del primer insert",
+      "sintoma": "rev-codigo media en capabase.ts:2338: createJob y luego insumosNuevos/sumarTomados sin try/catch",
+      "causa_raiz": "El criterio de error (C16) fija la falla en el primer `insert` de `jobs`; ni la spec ni el test piden la falla parcial posterior, y el constructor siguió el test",
+      "solucion": "otra_vuelta: try/catch con limpiarTrabajo + remove del trabajo y relanzar",
+      "prevencion": "En una spec con una creación de varios pasos sin sesión (tarea de fondo), el redactor-spec escribe un criterio de falla en el paso intermedio (no solo en el primero) y el probador-rojo la simula",
+      "firma": "spec/falla-parcial-creacion-en-tarea",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-78"],
+      "evidencia": [
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 2338, "extracto": "const job = await this.createJob(...); await this.sumarTomados(job, await this.insumosNuevos(job, archivos), POR_CARPETA_VIGILADA);" }
+      ],
+      "costo": { "vueltas_aprobador": 1 },
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "un test que haga fallar storage.put del insumo una vez y mida jobs vacío tras la ronda",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "aprobador-02",
+      "tipo": "motivo_vuelta_aprobador",
+      "resumen": "Un ayudante nuevo copió de `importFromFolder` el salto del nombre repetido; con S7 (mismo nombre y otro tamaño cuenta como nuevo) el archivo se marca visto y se cuenta como asociado sin entrar",
+      "sintoma": "rev-codigo media en capabase.ts:2356: `insumosNuevos` hace continue si el nombre ya está",
+      "causa_raiz": "Se reutilizó la regla de deduplicación por nombre de la importación manual, donde la persona ve el resultado, en una ronda automática cuya huella ya deduplica",
+      "solucion": "otra_vuelta: numberedName para el primer nombre libre",
+      "prevencion": "Al reutilizar un ayudante de una acción manual en una tarea de fondo, contrastar su regla de descarte con la de idempotencia de la tarea: dos reglas de «ya lo tengo» que no coinciden pierden datos en silencio",
+      "firma": "metodo/dedup-nombre-vs-huella",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-78"],
+      "evidencia": [
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 2356, "extracto": "if (j.files.some((f) => f.name === name) || added.some((f) => f.name === name)) continue;" }
+      ],
+      "costo": { "vueltas_aprobador": 1 },
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "test con ode-a.txt de otro tamaño sobre una operación que ya lo tiene: 2 archivos",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "aprobador-03",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "Qué hace la carpeta vigilada si quien la activó sale de la empresa o pasa a lector: hoy se detiene sin aviso; cambiar el creador, apagar el ajuste o avisar es decisión del responsable",
+      "sintoma": "rev-codigo, rev-ux (media) y rev-seguridad (baja) en carpeta-vigilada.ts:175-176",
+      "causa_raiz": "S10 fija createdBy = activadaPor y la spec no cubre el ciclo de vida de esa persona",
+      "solucion": "descartado en este bloque con razón; pregunta para Pendientes del PR / INT-1",
+      "firma": "spec/autor-de-tarea-de-fondo-sin-ciclo-de-vida",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-78"],
+      "evidencia": [
+        { "ruta": "capabase_core/src/tareas/carpeta-vigilada.ts", "linea": 176, "extracto": "if (!autor || autor.orgId !== org.id || autor.role === \"lector\") { console.error(...); return; }" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    }
+  ]
+}

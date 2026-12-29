@@ -16,7 +16,7 @@
  *   aplicar(eventos)         aplica eventos con el aplicador del motor sobre un store en memoria
  *   contarCobros()           cuántos cobros tiene la empresa en ese store
  */
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { createHmac } from "node:crypto";
 import os from "node:os";
 import path from "node:path";
@@ -276,6 +276,39 @@ describe("RF-18 · batería de contrato", () => {
       expect(fallas[0][1], defecto).toContain("total con IVA");
     }
     expect(casosContrato(armarArnes()).map((c) => c.nombre)).toEqual(NOMBRES);
+  });
+
+  it("RF-43 · C15 · la batería exime de reanudar a quien declara que no puede", async () => {
+    const CASO = NOMBRES[4];
+    const no409 = () => Promise.reject(new HttpError(409, "No se puede reanudar"));
+    /** El caso de cambiar, cancelar y reanudar sobre el adaptador de ensayo con `cambios` */
+    const caso = (cambios: Record<string, unknown>, defecto?: Defecto) => {
+      const arnes = armarArnes(defecto);
+      Object.assign(arnes.adaptador, cambios);
+      const casos = casosContrato(arnes);
+      expect(casos.map((c) => c.nombre)).toEqual(NOMBRES);
+      return { arnes, correr: () => casos.find((c) => c.nombre === CASO)!.correr() };
+    };
+
+    // (a) declara que no puede y rechaza con 409 sin peticiones: cumple
+    const reanudar = vi.fn(no409);
+    await expect(caso({ sinReanudar: true, reanudar }).correr()).resolves.not.toThrow();
+    expect(reanudar, "la batería exige el 409: llama a reanudar").toHaveBeenCalledTimes(1);
+
+    // (b) el mismo sin declararlo
+    await expect(caso({ reanudar: no409 }).correr()).rejects.toThrow("reanudar debe hacer su petición al proveedor");
+
+    // declara que no puede, pero resuelve, rechaza con otro status o pide algo antes de rechazar
+    await expect(caso({ sinReanudar: true, reanudar: async () => undefined }).correr(), "resuelve").rejects.toBeTruthy();
+    await expect(caso({ sinReanudar: true, reanudar: () => Promise.reject(new HttpError(500, "x")) }).correr(), "status 500").rejects.toBeTruthy();
+    const conPeticion = async () => {
+      await globalThis.fetch(`${BASE}/suscripciones/sus_org_arnes/reanudar`, { method: "POST" });
+      throw new HttpError(409, "No se puede reanudar");
+    };
+    await expect(caso({ sinReanudar: true, reanudar: conPeticion }).correr(), "con petición").rejects.toBeTruthy();
+
+    // la exención es solo de reanudar: cancelar sigue exigiendo su petición (defecto «g»)
+    await expect(caso({ sinReanudar: true, reanudar: no409 }, "g").correr()).rejects.toThrow("cancelar debe hacer su petición al proveedor");
   });
 
   it("C25 · la batería no entra al código de producción", async () => {

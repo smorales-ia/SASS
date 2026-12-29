@@ -1,0 +1,45 @@
+{
+  "version": 3,
+  "issue": 67,
+  "agente": "probador-gate",
+  "modelo": "claude-haiku-5-5",
+  "fecha": "2026-12-26T12:00:00Z",
+  "paso": "gate",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Carril, §Candado, §Dónde se compila", "util": "si" },
+      { "ruta": ".fabrica/brain/reglas.md", "seccion": "§comandos: FA-131, FA-135, FA-137, FA-141", "util": "si" },
+      { "ruta": "docs/brain/reglas/comandos.md", "seccion": "RO-26, RO-36", "util": "si" },
+      { "ruta": ".github/workflows/gate.yml", "seccion": "cabecera y pasos de gate (factory.config.json)", "util": "si" },
+      { "ruta": "factory.config.json", "seccion": "gate.completo, gate.liviano, gate.entorno", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/01-spec.md", "seccion": "bloque 3, RF-78, C1 a C26", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "probador-gate-01",
+      "tipo": "error_gate",
+      "resumen": "test: 1 prueba de avisos-preferencias falla: el conteo de apagables suma 10 y espera 9 tras agregar carpeta_vigilada",
+      "sintoma": "pnpm run test (TZ=UTC) sale con código 1: 'AssertionError: expected [ …(10) ] to have a length of 9 but got 10' en test/avisos-preferencias.test.ts:130; 1336 de 1337 pruebas pasan.",
+      "causa_raiz": "El bloque 3 agregó el aviso carpeta_vigilada como apagable (catalogo.ts) y el conteo de RF-27 C1 de esa prueba no se actualizó; la spec §4 solo nombra la línea 230 y APAGABLES de ese archivo.",
+      "solucion": "Pendiente para el constructor (vuelta 2): subir a 10 el conteo de apagables de la línea 130 del test, en la misma pasada que la línea 230. No lo edita el probador.",
+      "firma": "tests/conteo-avisos-apagables",
+      "alcance": "proyecto",
+      "evidencia": [
+        {
+          "ruta": "capabase_core/test/avisos-preferencias.test.ts",
+          "linea": 130,
+          "comando": "TZ=UTC pnpm run test",
+          "extracto": "FAIL test/avisos-preferencias.test.ts > RF-27 · preferencias de avisos > C1 · GET lista los eventos con lo que se puede apagar. AssertionError: expected [ …(10) ] to have a length of 9 but got 10. Test Files 1 failed | 113 passed (114). ERR_PNPM_RECURSIVE_RUN_FIRST_FAIL"
+        }
+      ],
+      "destino_sugerido": "test",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Que el conteo de apagables de RF-27 C1 se derive de catalogoAvisos y no de un número fijo.",
+      "severidad": "media",
+      "confianza": "medida"
+    }
+  ]
+}

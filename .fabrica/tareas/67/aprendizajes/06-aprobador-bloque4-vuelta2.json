@@ -1,0 +1,96 @@
+{
+  "version": 3,
+  "issue": 67,
+  "agente": "aprobador",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-26T08:55:00Z",
+  "paso": "aprobacion-vuelta-2",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · §Escala de severidad · §Carril", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/estado.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/01-spec.md", "seccion": "§3 · §4 · C19 a C25 · S6 a S8", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/02-pruebas.md", "seccion": "Lo que las pruebas dan por hecho (C23)", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/03-construccion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/04-gate.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/05-rev-ui.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/05-rev-ux.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/05-rev-codigo.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/05-rev-seguridad.json", "util": "si" },
+      { "ruta": "capa_estructura_sass/src/plataforma/detalle-empresa.tsx", "seccion": "diff del bloque", "util": "si" },
+      { "ruta": "capa_estructura_sass/src/plataforma/contenedor.tsx", "seccion": "líneas 55-76, 295-330", "util": "si" },
+      { "ruta": "capa_estructura_sass/src/plataforma/controlador.ts", "seccion": "líneas 44-80, 140-175", "util": "si" },
+      { "ruta": "capa_estructura_sass/src/plataforma/trabajo-nocturno.test.tsx", "util": "si" },
+      { "ruta": "capa_estructura_sass/src/marco/trabajo-nocturno.tsx", "util": "si" },
+      { "ruta": "capabase_core/src/noche/noche.ts", "seccion": "líneas 200-300", "util": "si" },
+      { "ruta": "capabase_core/src/engine/capabase.ts", "seccion": "líneas 585-612, 2530-2680, 3765-3800", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/app/(app)/operaciones/[id]/revision/page.tsx", "seccion": "líneas 88-110, 270-300", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "aprobador-01",
+      "tipo": "motivo_vuelta_aprobador",
+      "resumen": "La spec y la prueba C23 fijaron que `DetalleEmpresa` (componente por props de la consola) llame al SDK por sí mismo porque `contenedor.tsx` no estaba en §4; rev-ui lo marcó alta por el innegociable de stack-app y la vuelta 3 tiene que pasar la acción por controlador y contenedor y corregir C23",
+      "sintoma": "05-rev-ui.json alta en detalle-empresa.tsx:464 (`api.plataforma.nightWork` directo, la única mutación así en plataforma/); 02-pruebas.md: «C23: DetalleEmpresa llama al SDK por sí mismo (no hay prop nueva: contenedor.tsx no está en §4)»",
+      "causa_raiz": "El redactor-spec armó §4 con el componente que pinta la acción y no con el contenedor que la conecta; el probador-rojo diseñó la prueba alrededor de esa falta en vez de marcar el choque con la skill",
+      "solucion": "otra_vuelta: pendiente [rev-ui] (prop `onTrabajoNocturno`, método en controlador.ts, cableado en contenedor.tsx; CE1 los marcará y se reporta: gana la skill) y [probador-rojo] (C23 pasa la prop que llama al SDK, conserva las aserciones)",
+      "prevencion": "Cuando una acción nueva va en un componente de `capa_estructura_sass/src/plataforma/` (o de cualquier par componente/contenedor), §4 lleva también `contenedor.tsx` y `controlador.ts`, y la prueba monta el componente con la prop nueva; el probador-rojo que nota que la prueba solo pasa si el componente llama al SDK lo anota como choque con stack-app en «Diferencias con la spec»",
+      "firma": "spec/accion-de-plataforma-sin-contenedor",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["stack-app Innegociables", "RF-80"],
+      "evidencia": [
+        { "ruta": "capa_estructura_sass/src/plataforma/detalle-empresa.tsx", "linea": 464, "extracto": "await api.plataforma.nightWork(empresa.id, habilitar, motivo);" },
+        { "ruta": ".fabrica/tareas/67/02-pruebas.md", "linea": 60, "extracto": "C23: `DetalleEmpresa` llama al SDK por sí mismo (no hay prop nueva: `contenedor.tsx` no está en §4)" }
+      ],
+      "costo": { "vueltas_aprobador": 1 },
+      "destino_sugerido": "ampliar_regla",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -c 'api\\.' capa_estructura_sass/src/plataforma/*.tsx sin contenedor.tsx ni tests = 0",
+      "severidad": "alta",
+      "confianza": "medida"
+    },
+    {
+      "id": "aprobador-02",
+      "tipo": "motivo_vuelta_aprobador",
+      "resumen": "La lista «Para la noche» se reemplaza entera en cada PUT y cada botón solo se bloquea a sí mismo: dos clics seguidos en filas distintas pierden la primera marca sin aviso; además el panel ignora `rechazadas` y «Ahora» no recarga Operaciones",
+      "sintoma": "rev-ux y rev-ui, media en trabajo-nocturno.tsx:178 (`marcar.ejecutar([...ids, jobId])` con los ids del render) y :77; rev-ux operaciones/page.tsx:182",
+      "causa_raiz": "Regla D aplicada por botón y no por recurso: el recurso que se escribe (la lista entera) es compartido, así que el «en vuelo» también tiene que serlo",
+      "solucion": "Pendientes: «escribiendo» compartido que deshabilita todo lo que cambia la lista, ids al ejecutar, rechazadas en el panel con el literal existente y `onProcesado` → `list.reload()`",
+      "prevencion": "Cuando una ruta PUT reemplaza una colección entera y varias piezas la escriben, la spec agrega un criterio de doble clic entre piezas (Regla D, «doble envío imposible») y el constructor comparte el estado en vuelo",
+      "firma": "ui/regla-d-recurso-compartido",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["Regla D", "RF-80"],
+      "evidencia": [
+        { "ruta": "capa_estructura_sass/src/marco/trabajo-nocturno.tsx", "linea": 178, "extracto": "onClick={() => void marcar.ejecutar([...ids, jobId])}" }
+      ],
+      "costo": { "vueltas_aprobador": 1 },
+      "destino_sugerido": "ampliar_regla",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "aprobador-03",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Un proceso en segundo plano nuevo del motor (la lectura de la noche) quedó fuera de `this.running`, el registro que la baja de la empresa espera; podría reescribir archivos después del borrado",
+      "sintoma": "rev-codigo media en capabase.ts:2610; `lanzar` (capabase.ts:591) sí registra y limpia",
+      "causa_raiz": "El constructor reutilizó `runExtraction` fuera de la cola (desvío de S7) sin reutilizar el registro y la limpieza que la cola trae",
+      "solucion": "Pendiente: envolver `procesarDeNoche` con el mismo patrón de `lanzar`",
+      "prevencion": "Todo camino que corre lectura o generación fuera de la cola de RF-79 se registra en `this.running` y limpia `orgs/<id>` si la empresa ya no existe",
+      "firma": "core/proceso-fuera-de-running",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-75", "RF-79"],
+      "evidencia": [
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 463, "extracto": "procesarDeNoche: (job, noche, por) => this.procesarDeNoche(job, noche, por)," }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -n 'running.set' capabase_core/src/engine/capabase.ts: un registro por cada camino que llama runExtraction o runGeneration",
+      "severidad": "media",
+      "confianza": "medida"
+    }
+  ]
+}

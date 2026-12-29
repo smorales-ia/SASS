@@ -25,7 +25,8 @@
  *
  * Devuelve cuántos eventos fueron nuevos (los que no estaban en `eventos_cobro`): lo anota la sincronización de la consola.
  *
- * Montos como texto: el del evento se guarda tal cual y solo se escribe con separador de miles para el aviso.
+ * Montos como texto: el del evento se guarda tal cual y solo se escribe con separador de miles para el aviso. Un pago en
+ * dólares (Lemon Squeezy, RF-44 · respuesta P0) queda en `USD` sin neto ni IVA y el aviso lo muestra «US$ 49.00».
  */
 import type { Avisos } from "../avisos/avisos";
 import { enlaceApp } from "../plataforma/acciones";
@@ -36,8 +37,9 @@ import type { Cobro, Org } from "../types";
 import { formatMonthLong, formatNumber } from "../util/chile";
 import { newId, nowIso } from "../util/misc";
 import { netoEIva, precioConIva } from "./iva";
+import { cobraEnUsd } from "./lemonsqueezy";
 import { MOTIVO_DEVUELTO, moraPorRechazo } from "./morosidad";
-import type { EventoCobro } from "./proveedor";
+import { idEnProveedor, type EventoCobro } from "./proveedor";
 
 /** Un registro de `eventos_cobro`: qué evento llegó, de qué proveedor y de qué empresa (sin montos ni datos de personas) */
 interface RegistroEventoCobro {
@@ -67,7 +69,7 @@ export class AplicadorCobro {
       const org = await this.o.store.collection<Org>("orgs").get(ev.orgId);
       if (!org) continue; // una empresa que ya no existe: el evento queda registrado y nada más
       if (ev.tipo === "pago_confirmado") await this.confirmado(proveedorId, id, org, ev);
-      else if (ev.tipo === "pago_rechazado") await this.rechazado(id, org, ev);
+      else if (ev.tipo === "pago_rechazado") await this.rechazado(proveedorId, id, org, ev);
       else if (ev.tipo === "suscripcion_cancelada" && ev.suscripcionExterna) await this.o.suscripciones.canceladaEnProveedor(org.id, ev.suscripcionExterna);
     }
     return nuevos;
@@ -78,12 +80,12 @@ export class AplicadorCobro {
    * con su motivo fijo y, solo si dejó la cuenta en mora, avisa a los operadores (`operador_pago_devuelto`, un aviso por
    * evento); un correo caído no hace fallar la aplicación
    */
-  private async rechazado(registro: string, org: Org, ev: Extract<EventoCobro, { tipo: "pago_rechazado" }>): Promise<void> {
+  private async rechazado(proveedorId: string, registro: string, org: Org, ev: Extract<EventoCobro, { tipo: "pago_rechazado" }>): Promise<void> {
     const enMora = await moraPorRechazo(this.o, org, ev.devuelto ? MOTIVO_DEVUELTO : ev.motivo, new Date(), ev.fecha);
     if (!enMora || !ev.devuelto) return;
-    // texto canónico: solo se le pone el separador de miles; sin importe, la variable sale `______` (ADR-010)
+    // texto canónico en la moneda de la pasarela (CLP con miles; USD «US$ 49.00», RF-44); sin importe, `______` (ADR-010)
     const importe = ev.monto;
-    const conMiles = importe ? `$${formatNumber(importe)}` : undefined;
+    const conMiles = importe ? montoAviso(importe, cobraEnUsd(proveedorId) ? "USD" : "CLP") : undefined;
     try {
       await this.o.avisos.emitir("operador_pago_devuelto", { orgId: org.id, periodo: registro, empresa: org.name, monto: conMiles, enlace: enlaceApp("/plataforma") });
     } catch (e) {
@@ -106,24 +108,35 @@ export class AplicadorCobro {
 
   private async confirmado(proveedorId: string, registro: string, org: Org, ev: Extract<EventoCobro, { tipo: "pago_confirmado" }>): Promise<void> {
     const cobros = this.o.store.paraEmpresa(org.id).collection<Cobro>("cobros");
+    const enUsd = ev.moneda === "USD";
     if (!(await cobros.get(ev.idExterno))) {
-      // neto e IVA desglosados del total pagado con la tasa vigente (RF-57 · respuesta P1)
-      await cobros.insert({ id: newId("cob_"), orgId: org.id, monto: ev.monto, ...netoEIva(ev.monto), moneda: "CLP", estado: "pagado", proveedor: proveedorId, fecha: ev.fecha, periodo: ev.periodo, idExterno: ev.idExterno });
+      // CLP: neto e IVA desglosados del total pagado con la tasa vigente (RF-57 · respuesta P1); USD (Lemon Squeezy): el
+      // monto que informa la pasarela, sin desglose de IVA chileno (RF-44 · respuesta P0)
+      const moneda = enUsd ? { moneda: "USD" as const } : { ...netoEIva(ev.monto), moneda: "CLP" as const };
+      await cobros.insert({ id: newId("cob_"), orgId: org.id, monto: ev.monto, ...moneda, estado: "pagado", proveedor: proveedorId, fecha: ev.fecha, periodo: ev.periodo, idExterno: ev.idExterno });
     }
-    const importe = ev.monto; // texto canónico: `formatNumber` solo le pone el separador de miles («49000» → «49.000»)
-    const conMiles = formatNumber(importe);
+    const importe = montoAviso(ev.monto, ev.moneda);
     let pagado: Parameters<DepsAplicar["suscripciones"]["pagoConfirmado"]>[3];
     if (ev.suscripcionExterna) {
-      // el total con IVA vigente de cada plan: una renovación pasa al plan próximo solo si se cobró ese total (RF-24 · RF-57)
-      const precios = new Map((await todosLosPlanes(this.o.store)).map((p) => [p.id, precioConIva(p.precioMensual).precioTotal]));
-      pagado = { suscripcionExterna: ev.suscripcionExterna, monto: ev.monto, precioDe: (id) => precios.get(id) };
+      // el total con IVA vigente de cada plan: una renovación pasa al plan próximo solo si se cobró ese total (RF-24 · RF-57);
+      // con una pasarela que informa la variante pagada (Lemon Squeezy), si se pagó la variante de ese plan (RF-44)
+      const planes = await todosLosPlanes(this.o.store);
+      const precios = new Map(planes.map((p) => [p.id, precioConIva(p.precioMensual).precioTotal]));
+      const variantes = new Map(planes.map((p) => [p.id, idEnProveedor(p, proveedorId)]));
+      pagado = {
+        suscripcionExterna: ev.suscripcionExterna,
+        monto: ev.monto,
+        precioDe: (id) => precios.get(id),
+        ...(ev.intento ? { intento: ev.intento } : {}),
+        ...(ev.variante ? { variante: ev.variante, varianteDe: (id: string) => variantes.get(id) || undefined } : {}),
+      };
     }
     const { sus, salioDe, calzo } = await this.o.suscripciones.pagoConfirmado(org.id, proveedorId, new Date(), pagado);
     if (!calzo) {
       // ni renovación ni intento (#63 RF-18 · P1–P2): el cobro queda registrado, la cuenta no cambia y se avisa a los
       // operadores, un aviso por pago; un correo caído no hace fallar la aplicación
       try {
-        await this.o.avisos.emitir("operador_pago_sin_plan", { orgId: org.id, periodo: registro, empresa: org.name, monto: `$${conMiles}`, enlace: enlaceApp("/plataforma") });
+        await this.o.avisos.emitir("operador_pago_sin_plan", { orgId: org.id, periodo: registro, empresa: org.name, monto: importe, enlace: enlaceApp("/plataforma") });
       } catch (e) {
         console.error(`[capabase] no se pudo avisar a los operadores el pago sin plan de ${org.id}: ${(e as Error)?.message ?? e}`);
       }
@@ -134,11 +147,21 @@ export class AplicadorCobro {
       orgId: org.id,
       periodo: ev.periodo,
       periodoTexto: formatMonthLong(ev.periodo),
-      monto: `$${conMiles}`,
+      monto: importe,
       plan: plan?.nombre,
       empresa: org.name,
     });
     // el período de la clave es el registro del evento: cada reactivación por un pago distinto avisa una vez
     if (salioDe === "impago" || salioDe === "cancelacion") await this.o.avisos.emitir("cuenta_reactivada", { orgId: org.id, periodo: registro, empresa: org.name });
   }
+}
+
+/**
+ * El monto de un pago para un aviso, desde su texto canónico: CLP con separador de miles («49000» → «$49.000»); USD con
+ * el prefijo de la respuesta RF-44 · P3 y punto y dos decimales («49.00» → «US$ 49.00»), sin pasar por número
+ */
+function montoAviso(canonico: string, moneda: "CLP" | "USD"): string {
+  if (moneda !== "USD") return `$${formatNumber(canonico)}`;
+  const [entero = "", dec = ""] = canonico.trim().split(".");
+  return `US$ ${entero || "0"}.${dec.padEnd(2, "0")}`;
 }

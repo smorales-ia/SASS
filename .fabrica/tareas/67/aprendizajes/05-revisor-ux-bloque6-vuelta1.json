@@ -1,0 +1,37 @@
+{
+  "version": 3,
+  "issue": 67,
+  "agente": "revisor-ux",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-26T11:45:00Z",
+  "paso": "revision",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "util": "si" },
+      { "ruta": "CLAUDE.md", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/67/01-spec.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/03-construccion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/04-gate.json", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/67/contexto.md", "util": "parcial" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-ux-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Al quitar una acción en pantalla quedó un mensaje del servidor que todavía manda a usarla (Reanúdalo para cambiar de plan).",
+      "firma": "ui/mensaje-pide-accion-retirada",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": "capabase_core/src/cobro/cambios.ts", "linea": 36, "extracto": "Tu plan tiene una cancelación pendiente. Reanúdalo para cambiar de plan." }
+      ],
+      "destino_sugerido": "bitacora",
+      "prevencion": "Si una spec retira una acción para un caso, buscar en los textos del núcleo y de la interfaz el verbo de esa acción antes de cerrar el alcance.",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    }
+  ]
+}

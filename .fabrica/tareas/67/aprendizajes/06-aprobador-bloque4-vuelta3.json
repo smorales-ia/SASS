@@ -1,0 +1,72 @@
+{
+  "version": 3,
+  "issue": 67,
+  "agente": "aprobador",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-26T09:20:00Z",
+  "paso": "aprobacion-vuelta-3",
+  "vuelta": 3,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · §Escala de severidad · §Carril", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/estado.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/01-spec.md", "seccion": "C1..C27 (encabezados) · C25", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/02-pruebas.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/03-construccion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/04-gate.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/05-rev-codigo.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/05-rev-seguridad.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/05-rev-ux.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/05-rev-ui.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/06-aprobacion.json", "seccion": "vuelta 2", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "aprobador-01",
+      "tipo": "regla_aplicada",
+      "resumen": "La skill stack-app ganó sobre §4: la acción nocturna de la consola pasó al contenedor y el test C23 se corrigió por [probador-rojo] en la misma vuelta",
+      "sintoma": "Vuelta 2 del bloque 4: detalle-empresa.tsx importaba api y C23 exigía que la pantalla llamara al SDK, porque contenedor.tsx no estaba en §4",
+      "causa_raiz": "La spec de RF-80 dejó fuera de §4 el contenedor y el controlador de la consola; el probador siguió el §4 en vez de la skill",
+      "solucion": "Pendiente de código para el constructor junto con un [probador-rojo] para C23 en la misma vuelta; en la vuelta 3 grep -c 'api\\.' detalle-empresa.tsx = 0 y el gate quedó verde",
+      "prevencion": "Cuando una spec toca una pantalla común con una acción nueva, su §4 incluye el contenedor y el controlador que llaman al SDK",
+      "firma": "spec/accion-de-pantalla-sin-contenedor-en-s4",
+      "alcance": "factory",
+      "reglas_relacionadas": ["RF-80"],
+      "evidencia": [
+        { "comando": "grep -c 'api\\.' capa_estructura_sass/src/plataforma/detalle-empresa.tsx", "extracto": "0" },
+        { "ruta": "capa_estructura_sass/src/plataforma/contenedor.tsx", "linea": 328, "extracto": "onTrabajoNocturno={async ({ habilitado, motivo }) => {" }
+      ],
+      "costo": { "vueltas_aprobador": 0 },
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "En una spec cuyo §4 crea una prop on<Accion> en un componente de capa_estructura_sass/src/plataforma/, §4 lista también contenedor.tsx y controlador.ts",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "aprobador-02",
+      "tipo": "leccion",
+      "resumen": "Otra vez, dos arreglos de rev-codigo de la vuelta 2 (relectura en aLaColaDeDia y registro en running) se cierran por lectura, sin un caso propio en el candado",
+      "sintoma": "Vuelta 3 del bloque 4: los cambios en noche.ts (aLaColaDeDia relee la operación) y capabase.ts:469 (running.set) están en el diff y el gate está verde en 31b0605 (= código de HEAD), pero ningún test mide la carrera con iniciarLectura ni que deleteOrg espere la corrida nocturna",
+      "causa_raiz": "El aprobador de la vuelta 2 pidió los arreglos de código sin un [probador-rojo] que sumara el caso; ya pasó en el bloque 3 (firma metodo/pendiente-de-codigo-sin-caso-en-candado)",
+      "solucion": "listo igual: gate ok, 4 revisores aprobado, sin altas ni medias; el caso faltante queda como deuda para INT-1",
+      "prevencion": "En una otra_vuelta, cada pendiente [rev-codigo] que cambia un comportamiento sin test en el candado va con un [probador-rojo] que agrega el caso",
+      "firma": "metodo/pendiente-de-codigo-sin-caso-en-candado",
+      "alcance": "factory",
+      "reglas_relacionadas": ["RF-80"],
+      "evidencia": [
+        { "comando": "grep -n 'running.set' capabase_core/src/engine/capabase.ts", "extracto": "469:        this.running.set(job.id, p);\n615:    this.running.set(t.jobId, p);" },
+        { "comando": "git diff 31b0605 HEAD --stat -- . ':(exclude).fabrica'", "extracto": "(vacío)" }
+      ],
+      "costo": { "vueltas_aprobador": 0 },
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/agents/aprobador.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "En 06-aprobacion.json con decision otra_vuelta, cada pendiente [rev-codigo] que cambia comportamiento cita un test existente o va acompañado de un [probador-rojo]",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

@@ -4,7 +4,7 @@ import { useCallback, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { isFieldActive } from "@capabase/core";
-import { api, type Job } from "@capabase/core/client";
+import { ApiError, BORRADOR_SIN_REVISAR, api, type Job } from "@capabase/core/client";
 import { AlertCircle, AlertTriangle, ArrowDown, CheckCircle2, FileText, Gavel, Loader2, PanelRightOpen, ScanText, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -13,11 +13,13 @@ import { Label } from "@/components/ui/label";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Switch } from "@/components/ui/switch";
 import { BottomBar } from "@/components/app/bottom-bar";
+import { DocumentPreview } from "@/components/app/document-preview";
 import { OperationHeader, outputNoun } from "@/components/app/operation-header";
 import { EmptyState, ErrorState, LoadingState } from "@/components/app/states";
 import { useTrail } from "@/components/app/trail";
 import { CrossChecks } from "@/components/review/cross-checks";
-import { FieldRow } from "@/components/review/field-row";
+import { EquivalenceProposals } from "@/components/review/equivalence-proposals";
+import { FieldRow, comoLeido } from "@/components/review/field-row";
 import { SourceViewer } from "@/components/review/source-viewer";
 import { useSession } from "@/components/session-provider";
 import { currentValues, toEditable, toSubmit, type PackField } from "@/lib/field-values";
@@ -25,6 +27,7 @@ import { errorMessage } from "@/lib/format";
 import { ordenarPorNivel } from "@/lib/nivel-lectura";
 import { useJob } from "@/lib/use-job";
 import { useMediaQuery } from "@/lib/use-media-query";
+import { useResource } from "@/lib/use-resource";
 import { cn } from "@/lib/utils";
 
 const EDITABLE: Job["status"][] = ["pendiente_revision", "aprobada", "generada", "error_generacion"];
@@ -83,6 +86,30 @@ export default function RevisionPage() {
   return <Review job={job} setJob={setData} />;
 }
 
+/**
+ * La vista previa de la noche (#67 RF-80): las hojas con la marca «Borrador sin revisar» en cada una (las marcas del núcleo
+ * en los saltos de página se quitan: la pinta cada hoja). Sin enlaces de descarga. Si ya no existe (404), no se muestra
+ */
+function VistaPreviaNoche({ jobId, version }: { jobId: string; version: string }) {
+  const previa = useResource(() => api.nightPreview(jobId), [jobId, version]);
+  if (previa.error) {
+    if (previa.error instanceof ApiError && previa.error.status === 404) return null;
+    return <ErrorState error={previa.error} onRetry={() => void previa.reload()} />;
+  }
+  if (!previa.data) return null;
+  const blocks = previa.data.filter((b) => !(b.type === "notice" && b.text === BORRADOR_SIN_REVISAR));
+  return (
+    // alto acotado con desplazamiento propio: los avisos y los datos por confirmar quedan a la vista aunque tenga varias hojas
+    <section
+      aria-label={BORRADOR_SIN_REVISAR}
+      tabIndex={0}
+      className="max-h-[60svh] overflow-y-auto rounded-xl border outline-none focus-visible:ring-2 focus-visible:ring-ring"
+    >
+      <DocumentPreview blocks={blocks} label={BORRADOR_SIN_REVISAR} marca={BORRADOR_SIN_REVISAR} />
+    </section>
+  );
+}
+
 function Review({ job, setJob }: { job: Job; setJob: (j: Job) => void }) {
   const router = useRouter();
   const { pack, canEdit } = useSession();
@@ -103,10 +130,16 @@ function Review({ job, setJob }: { job: Job; setJob: (j: Job) => void }) {
   const [approving, setApproving] = useState(false);
   const [approveError, setApproveError] = useState<string | null>(null);
   const queue = useRef<Promise<unknown>>(Promise.resolve());
+  // #67 RF-82: cuántas correcciones de valor tiene el trabajo; sube con todo guardado de un valor (también «Usar este
+  // valor» de los cruces) y, al cambiar, se vuelven a leer las propuestas de equivalencia
+  const correcciones = Object.values(job.fields).reduce((n, f) => n + (f.history?.length ?? 0), 0);
 
   // Primero los datos de nivel más bajo (RF-65): así salen los grupos, sus datos y «Siguiente pendiente». El orden se fija
-  // al abrir la revisión: un dato corregido pierde su nivel, pero su fila no salta bajo el cursor
-  const [orden] = useState(() => ordenarPorNivel(fields, job).map((f) => f.key));
+  // al abrir la revisión: un dato corregido pierde su nivel, pero su fila no salta bajo el cursor. Uno con la equivalencia
+  // de la empresa (#67 RF-82) sigue siendo leído: conserva su nivel
+  const [orden] = useState(() =>
+    ordenarPorNivel(fields, { ...job, fields: Object.fromEntries(Object.entries(job.fields).map(([k, f]) => [k, comoLeido(f)])) }).map((f) => f.key),
+  );
   const values = currentValues(job);
   const posicion = (key: string) => {
     const i = orden.indexOf(key);
@@ -266,6 +299,9 @@ function Review({ job, setJob }: { job: Job; setJob: (j: Job) => void }) {
           </Alert>
         ) : null}
 
+        {/* #67 RF-80: lo que dejó la noche, marcado en cada hoja; no se descarga ni llega a la carpeta (RN-11) */}
+        {job.vistaPrevia ? <VistaPreviaNoche jobId={job.id} version={job.vistaPrevia.id} /> : null}
+
         {job.issues.length ? (
           <section aria-label="Avisos de la revisión" className="space-y-2 rounded-xl border border-border bg-card p-4">
             <p className="text-sm font-semibold text-primary">
@@ -299,6 +335,8 @@ function Review({ job, setJob }: { job: Job; setJob: (j: Job) => void }) {
         <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,0.85fr)]">
           <div className="min-w-0 space-y-7">
             <CrossChecks job={job} fields={fields} canEdit={canEdit} encolar={encolar} />
+            {/* #67 RF-82: las correcciones repetidas que se pueden guardar como equivalencia de la empresa */}
+            <EquivalenceProposals version={correcciones} />
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-card px-3 py-2">
               <p className="min-w-0 flex-1 text-xs text-muted-foreground">
                 <Gavel className="mr-1.5 inline size-3.5 align-[-2px] text-gold-ink" aria-hidden />

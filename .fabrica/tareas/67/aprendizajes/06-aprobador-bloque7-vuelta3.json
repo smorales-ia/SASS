@@ -1,0 +1,48 @@
+{
+  "version": 3,
+  "issue": 67,
+  "agente": "aprobador",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-26T14:20:00Z",
+  "paso": "aprobacion-vuelta-3",
+  "vuelta": 3,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · §Escala de severidad", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/estado.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/02-pruebas.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/03-construccion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/04-gate.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/05-rev-codigo.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/05-rev-seguridad.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/05-rev-ux.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/05-rev-ui.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/06-aprobacion.json", "seccion": "vuelta 2", "util": "si" },
+      { "ruta": "capabase_core/test/cobro-usd.test.ts", "seccion": ":187-214 (casos nuevos C13 y C12)", "util": "si" },
+      { "ruta": "capabase_core/src/plataforma/suscripciones.ts", "seccion": ":190-196", "util": "si" },
+      { "ruta": "capabase_core/src/cobro/aplicar.ts", "seccion": ":85-90", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "aprobador-01",
+      "tipo": "leccion",
+      "resumen": "Bloque 7 (Lemon Squeezy) cierra listo en la vuelta 3: gate verde sobre 337bdd1 (después solo commits de .fabrica), cuatro revisores aprobados, ninguna alta ni media abierta, C1..C29 con test y C30 con el diff de manifiestos vacío",
+      "sintoma": "La vuelta 3 existió solo para sumar dos casos de prueba que fijan arreglos del núcleo de la vuelta 2; el constructor no cambió código",
+      "causa_raiz": "Ya capturada en 06-aprobador-bloque7-vuelta2.json (arreglo del núcleo pedido sin su pendiente de prueba en la misma vuelta)",
+      "solucion": "Ninguna nueva; el descarte de controlador.ts fuera de §4 sigue para el director antes de la auditoría",
+      "prevencion": "El director suma a §4 de la spec de la tanda los archivos que un descarte del aprobador deja fuera (controlador.ts) antes de lanzar la auditoría, para que CE1 no falle en el bloque de integración",
+      "firma": "aprobacion/descarte-ce1-pendiente-del-director",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/67/04-gate.json", "linea": 3, "extracto": "\"sha\": \"337bdd1170ec692a06b389522ff801e963ac3547\"" },
+        { "ruta": ".fabrica/tareas/67/05-rev-codigo.json", "linea": 6, "extracto": "\"archivo\": \"capa_estructura_sass/src/plataforma/controlador.ts\"" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

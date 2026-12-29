@@ -1,0 +1,49 @@
+{
+  "version": 3,
+  "issue": 67,
+  "agente": "probador-rojo",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-26T10:00:00Z",
+  "paso": "pruebas",
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Candado por agente", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/01-spec.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/contexto.md", "util": "parcial" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "probador-rojo-01",
+      "tipo": "dato_brain_falso",
+      "resumen": "La spec da por hecho que GeneratedOutput.hash es el sha256 del archivo Word; es el sha256 del texto extraído.",
+      "firma": "spec/hash-de-salida-es-del-texto",
+      "evidencia": [
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 3294, "extracto": "hash = sha256(text);" }
+      ],
+      "solucion": "El test compara bytes con el archivo guardado y el sha256 del texto con el hash.",
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida",
+      "alcance": "proyecto"
+    },
+    {
+      "id": "probador-rojo-02",
+      "tipo": "regla_contradictoria",
+      "resumen": "Las specs piden casos-*.ts de aislamiento que el candado del probador no deja escribir; van en aislamiento.test.ts.",
+      "firma": "spec/casos-aislamiento-fuera-del-candado",
+      "evidencia": [
+        { "ruta": "capabase_core/test/aislamiento.test.ts", "linea": 3, "extracto": "el candado del probador solo deja escribir `*.test.ts`" },
+        { "comando": "pnpm exec vitest run test/envio-documento.test.ts test/equivalencias.test.ts test/correo.test.ts test/solo-lectura.test.ts test/aislamiento.test.ts", "extracto": "Tests  43 failed | 47 passed (90)" }
+      ],
+      "prevencion": "Que la spec ponga los casos de aislamiento en aislamiento.test.ts.",
+      "destino_sugerido": "ampliar_regla",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida",
+      "alcance": "factory"
+    }
+  ]
+}

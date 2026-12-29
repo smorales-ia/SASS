@@ -1,0 +1,85 @@
+{
+  "version": 3,
+  "issue": 67,
+  "agente": "revisor-seguridad",
+  "modelo": "claude-fable-5-1",
+  "fecha": "2026-12-26T03:35:00Z",
+  "paso": "revision",
+  "vuelta": 3,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · §Escala de severidad · §Vueltas", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/01-spec.md", "seccion": "§3 SÍ/NO · §6 Riesgos", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/03-construccion.md", "seccion": "Pendientes del aprobador (vuelta 2)", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/04-gate.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/06-aprobacion.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/05-rev-seguridad.json", "seccion": "vuelta 2, para contrastar con el disco (FA-111)", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-005-doppler-secretos.md", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-004-ambientes-dev-qa-prd.md", "util": "parcial" },
+      { "ruta": ".fabrica/brain/decisiones/DF-001-airtable-cerebro-make-transporte.md", "util": "no" },
+      { "ruta": "docs/brain/reglas/capa-servidor.md", "seccion": "RO-106 · RO-118", "util": "si" },
+      { "ruta": "capabase_core/src/api/rutas.ts", "seccion": "filas de jobs/:id/*", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "seguridad-01",
+      "tipo": "regla_aplicada",
+      "resumen": "Un pendiente del aprobador se cierra midiendo la premisa completa, no solo la línea agregada: los 5 llamadores de encolar con su guardia, con Grep",
+      "causa_raiz": "La vuelta 2 dejó una premisa de 4 de 5 llamadores; la vuelta 3 agregó la guardia que faltaba en `regenerate` (capabase.ts:2676). Grep `await this.encolar(` da 5 llamadores y cada uno tiene antes su guardia de estado.",
+      "prevencion": "Al releer un pendiente propio, repetir la medición que lo originó (la lista de llamadores), no solo comprobar que la línea pedida existe.",
+      "firma": "metodo/pendiente-se-cierra-con-la-medicion-que-lo-abrio",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "reglas_relacionadas": ["RF-79"],
+      "evidencia": [
+        { "comando": "grep -n 'await this.encolar(' capabase_core/src/engine/capabase.ts", "extracto": "2208 · 2507 · 2579 · 2664 · 2687" },
+        { "comando": "grep -n 'j.status === \"generando\" || j.status === \"extrayendo\"' capabase_core/src/engine/capabase.ts", "extracto": "2651 (approve) · 2676 (regenerate); las otras tres guardias en :2198, :2499 y :2569" },
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 2676, "extracto": "if (j.status === \"generando\" || j.status === \"extrayendo\") return j;" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Los dos grep de arriba: tantos llamadores de `encolar` como guardias de estado antes de ellos.",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "seguridad-02",
+      "tipo": "regla_aplicada",
+      "resumen": "Primer comando del revisor: el diff entre el sha del gate y HEAD excluyendo .fabrica, vacío; si no, el gate no probó lo que se revisa",
+      "causa_raiz": "04-gate.json trae `sha` ac51f7f y HEAD es c000143: el diff de código entre ambos es vacío (el último commit solo agrega informes).",
+      "prevencion": "Repetir en cada vuelta; es barato y evita revisar un código distinto del probado.",
+      "firma": "metodo/revisar-el-sha-que-probo-el-gate",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "evidencia": [
+        { "comando": "git diff ac51f7f00a3c5d4ec690c0cbc0eb71072572da53 HEAD --stat -- . ':(exclude).fabrica'", "extracto": "(sin salida)" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/agents/revisor-seguridad.md",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "seguridad-03",
+      "tipo": "leccion",
+      "resumen": "Un hallazgo bajo de observabilidad que sobrevive tres vueltas sin entrar a los pendientes conviene anotarlo como pendiente del PR o del bloque de integración, no repetirlo vuelta a vuelta",
+      "sintoma": "Las fallas de la cola (capabase.ts:498, :513, :565) siguen solo en `console.error` sin `avisarError`; el aprobador no lo tomó en las vueltas 1 y 2 porque es `baja`, y la vuelta 3 solo tenía un pendiente.",
+      "prevencion": "El revisor propone en la sugerencia el destino (bloque de integración o «Pendientes» del PR) para que el aprobador lo registre en `descartes` o lo pase al bloque que corresponde.",
+      "firma": "metodo/baja-persistente-va-a-pendientes-del-pr",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "evidencia": [
+        { "comando": "grep -n 'console.error(.\\[capabase\\] cola' capabase_core/src/engine/capabase.ts", "extracto": "498 · 513 · 565" },
+        { "comando": "grep -n 'avisarError(' capabase_core/src/engine/capabase.ts", "extracto": "3271 (solo la purga)" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Grep `avisarError(` en capabase.ts: aparece junto a cada `console.error` de la cola.",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

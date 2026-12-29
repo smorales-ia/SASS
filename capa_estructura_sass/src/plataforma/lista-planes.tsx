@@ -2,7 +2,8 @@
 
 /**
  * Planes del catálogo (RF-16, desde `v0/plataforma`): tabla, crear y editar; un plan no se borra, se oculta con
- * «Visible». El id de un plan nuevo lo arma el controlador desde su nombre (S7).
+ * «Visible». El id de un plan nuevo lo arma el controlador desde su nombre (S7). El formulario edita además la variante
+ * del plan en Lemon Squeezy y su precio en dólares (RF-44).
  */
 import * as React from "react";
 import { Info, Pencil, Plus } from "lucide-react";
@@ -43,8 +44,14 @@ function aBorrador(plan: Plan | undefined, siguienteOrden: number): Omit<Borrado
     miembros: plan ? String(plan.limites.miembros) : "",
     visible: plan?.visible ?? true,
     orden: String(plan?.orden ?? siguienteOrden),
+    // RF-44: la variante en Lemon Squeezy y el precio en dólares que ven las empresas con ese cobro
+    idsProveedor: { lemonsqueezy: plan?.idsProveedor?.lemonsqueezy ?? "" },
+    precioUsd: plan?.precioUsd ?? "",
   };
 }
+
+/** Precio en dólares con punto y dos decimales (RF-44), o vacío */
+const precioUsdValido = (v: string) => v === "" || /^(?:0|[1-9]\d*)\.\d{2}$/.test(v);
 
 /** Un entero mayor que 0 escrito con dígitos. */
 const enteroPositivo = (v: string) => /^0*[1-9]\d*$/.test(v);
@@ -87,7 +94,13 @@ export function ListaPlanes({ planes, onGuardar, cargando, error, onReintentar, 
   }
 
   const precioValido = b.precioMensual === "" || /^\d+$/.test(b.precioMensual);
-  const valido = b.nombre.trim().length > 0 && precioValido && enteroPositivo(b.trabajosMes) && enteroPositivo(b.miembros) && /^\d+$/.test(b.orden);
+  const valido =
+    b.nombre.trim().length > 0 &&
+    precioValido &&
+    precioUsdValido(b.precioUsd ?? "") &&
+    enteroPositivo(b.trabajosMes) &&
+    enteroPositivo(b.miembros) &&
+    /^\d+$/.test(b.orden);
   const set = <K extends keyof typeof b>(k: K, v: (typeof b)[K]) => setB((x) => ({ ...x, [k]: v }));
 
   return (
@@ -159,6 +172,26 @@ export function ListaPlanes({ planes, onGuardar, cargando, error, onReintentar, 
             aria-describedby="plan-precio-ayuda"
           />
         </CampoConEtiqueta>
+        <div className="grid grid-cols-1 gap-4 min-[400px]:grid-cols-2">
+          <CampoConEtiqueta id="plan-variante-ls" etiqueta="Id de la variante en Lemon Squeezy">
+            <Input
+              id="plan-variante-ls"
+              inputMode="numeric"
+              value={b.idsProveedor?.lemonsqueezy ?? ""}
+              onChange={(e) => set("idsProveedor", { lemonsqueezy: e.target.value.replace(/\D/g, "") })}
+            />
+          </CampoConEtiqueta>
+          <CampoConEtiqueta id="plan-precio-usd" etiqueta="Precio en dólares" ayuda="Solo para mostrar. Con punto y dos decimales, por ejemplo 49.00.">
+            <Input
+              id="plan-precio-usd"
+              inputMode="decimal"
+              value={b.precioUsd ?? ""}
+              onChange={(e) => set("precioUsd", e.target.value.replace(/[^\d.]/g, ""))}
+              aria-describedby="plan-precio-usd-ayuda"
+              aria-invalid={!precioUsdValido(b.precioUsd ?? "") || undefined}
+            />
+          </CampoConEtiqueta>
+        </div>
         <div className="grid grid-cols-1 gap-4 min-[400px]:grid-cols-2">
           <CampoConEtiqueta id="plan-trabajos" etiqueta={porMes}>
             <Input id="plan-trabajos" inputMode="numeric" value={b.trabajosMes} onChange={(e) => set("trabajosMes", e.target.value.replace(/\D/g, ""))} />

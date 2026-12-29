@@ -61,7 +61,8 @@ export interface FieldDef {
 /** Valores canónicos: siempre string (números con punto decimal, fechas ISO, booleanos "true"/"false"). */
 export type FieldValue = string | null;
 
-export type FieldOrigin = "ai" | "heuristic" | "catalog" | "user" | "default";
+/** `equivalence` (#67 RF-82): el valor leído se reemplazó por una equivalencia aceptada de la empresa */
+export type FieldOrigin = "ai" | "heuristic" | "catalog" | "user" | "default" | "equivalence";
 
 export interface FieldChange {
   at: string;
@@ -93,6 +94,8 @@ export interface FieldState {
   /** Aviso del lector ("ilegible", "dos valores distintos"...) */
   note?: string;
   history: FieldChange[];
+  /** #67 RF-82: con `origin: "equivalence"`, la equivalencia aplicada y el valor que se leyó */
+  equivalence?: { id: string; from: string };
 }
 
 // ───────────────────────── Documentos de entrada ─────────────────────────
@@ -233,6 +236,19 @@ export interface OutputTemplate {
    * cada archivo del cierre
    */
   closing?: ClosingDef;
+  /**
+   * Envío del documento generado (#67 RF-81): `catalog` = el mantenedor de los destinatarios, `emailField` = el campo con
+   * su correo y `text` = el texto fijo del correo, que la persona edita antes de confirmar. Sin esto, el documento no se
+   * envía desde la app (`jobs/:id/send` responde 404)
+   */
+  send?: TemplateSend;
+}
+
+/** Declaración del envío del documento generado de una plantilla (#67 RF-81) */
+export interface TemplateSend {
+  catalog: string;
+  emailField: string;
+  text: string;
 }
 
 /** Declaración del cierre de una plantilla (#66 RF-71) */
@@ -556,7 +572,52 @@ export interface Pack {
   defaultRetentionDays?: number;
   /** Mantenedores (ids) que la anonimización conserva con su título (#66 RF-75); sin el campo, ninguno */
   anonymizeKeeps?: string[];
+  /**
+   * Insumos exigidos que le faltan a un trabajo (#67 RF-80): los nombres que se muestran. `catalogos` es como
+   * `RenderContext.catalogs`. Un trabajo con faltantes no entra a la lista «Para la noche»; sin el campo, no falta nada.
+   * No sale en `PackInfo`
+   */
+  missingInputs?: (job: Job, catalogos: RenderContext["catalogs"]) => string[];
+  /**
+   * Correcciones que se repiten (#67 RF-82): sin el campo, no se cuentan, no se proponen ni se aplican. Con él, cuenta todo
+   * campo cuyo tipo no sea RUT, monto, fecha, número ni porcentaje y cuya clave no esté en `exclude`. No sale en `PackInfo`
+   */
+  equivalences?: { exclude: string[] };
 }
+
+/** #67 RF-82: en qué va un registro de correcciones repetidas */
+export type EquivalenceStatus = "contando" | "propuesta" | "aceptada" | "descartada";
+
+/**
+ * #67 RF-82: un registro de la colección de empresa `equivalencias`: la misma persona (`userId`) cambió en `jobIds` el
+ * valor leído `from` del campo `field` por `to`. Con 3 trabajos pasa a `propuesta`; la persona la acepta o la descarta
+ */
+export interface FieldEquivalence {
+  id: string;
+  orgId: string;
+  userId: string;
+  field: string;
+  from: string;
+  to: string;
+  jobIds: string[];
+  status: EquivalenceStatus;
+  createdAt: string;
+  updatedAt: string;
+  decidedBy?: string;
+  decidedAt?: string;
+}
+
+/** #67 RF-82: una propuesta de `GET equivalences` */
+export interface EquivalenceProposal {
+  id: string;
+  field: string;
+  label: string;
+  from: string;
+  to: string;
+}
+
+/** #67 RF-82: una equivalencia aceptada de la empresa en `GET equivalences/accepted` */
+export type SavedEquivalence = EquivalenceProposal;
 
 /** Una columna del Excel de la lista (#66 RF-74): su encabezado y su valor, calculado sobre el resumen de cada trabajo */
 export interface ReportColumn {
@@ -698,6 +759,7 @@ export interface PackInfo {
       | "matrixBy"
       | "intake"
       | "closing"
+      | "send"
     >
   >;
   compare: CompareConfig[];
@@ -779,7 +841,42 @@ export interface StoredFile {
    * como `GeneratedOutput.deliveredTo`; la baja y la retención la borran. Sin el campo, no se copió o se subió antes
    */
   folderCopy?: string;
+  /** #67 RF-77: la copia quedó en la carpeta externa de ese proveedor (sin el campo, en la interna) */
+  folderCopyIn?: ProveedorCarpeta;
+  /** #67 RF-77: id y marca de cambio del ítem que creó la copia externa; la baja y la retención lo borran por su id */
+  folderCopyItem?: ItemCarpeta;
+  /** #67 RF-76: la copia en la carpeta no se pudo guardar; el motivo para la pantalla, nunca el error crudo */
+  folderCopyError?: string;
 }
+
+/** #67 RF-77: un proveedor externo de la carpeta del cliente */
+export type ProveedorCarpeta = "onedrive" | "google_drive";
+/** #67 RF-77: el nombre visible de cada proveedor (pantalla, aviso `carpeta_vencida` y bitácora) */
+export const NOMBRE_PROVEEDOR_CARPETA: Record<ProveedorCarpeta, string> = { onedrive: "OneDrive", google_drive: "Google Drive" };
+
+/** #67 RF-77: el ítem que la app creó en la carpeta externa: su id y la marca de cambio que dio el proveedor */
+export interface ItemCarpeta {
+  id: string;
+  marca: string;
+}
+
+/** #67 RF-77: `GET carpeta`, el estado público de la carpeta de la empresa; nunca trae la credencial */
+export interface EstadoCarpeta {
+  proveedor: "interna" | ProveedorCarpeta;
+  estado: "conectada" | "vencida" | null;
+  carpeta?: string;
+  conectadaPor?: string;
+  conectadaEn?: string;
+  /** Los proveedores con sus variables puestas (el interruptor de ADR-050) */
+  disponibles: ProveedorCarpeta[];
+}
+
+/** #67 RF-76: el texto del aviso de una salida o una copia que no llegó a la carpeta (Spec §1.15 · RF-76) */
+export const NO_SE_PUDO_GUARDAR_EN_CARPETA = "No se pudo guardar en la carpeta";
+/** #67 RF-76: el botón que vuelve a intentar la entrega de una salida (Spec §1.15 · RF-76) */
+export const VOLVER_A_GUARDAR = "Volver a guardar";
+/** #67 RF-76 · S1: reintentos automáticos después de la primera falla; el botón no cuenta ni lo reinicia */
+export const MAX_REINTENTOS_CARPETA = 5;
 
 export interface GeneratedOutput {
   id: string;
@@ -800,6 +897,15 @@ export interface GeneratedOutput {
   matrix?: { id: string; version: number; hash: string };
   /** Id de la salida del cierre que la reemplazó en la carpeta de entrega (#66 RF-71); sigue en el historial */
   replacedBy?: string;
+  /** #67 RF-77: se entregó en la carpeta externa de ese proveedor (sin el campo, en la interna) */
+  deliveredIn?: ProveedorCarpeta;
+  /** #67 RF-77: id y marca de cambio del ítem creado fuera; la baja, la retención y el cierre lo borran por su id */
+  deliveredItem?: ItemCarpeta;
+  /**
+   * #67 RF-76: la entrega a la carpeta falló; el documento sigue generado. `reason` es el motivo para la pantalla,
+   * `attempts` los reintentos automáticos hechos (hasta `MAX_REINTENTOS_CARPETA`) y `at`, el último intento
+   */
+  folderError?: { reason: string; attempts: number; at: string };
 }
 
 // ───────────────────────── Matrices (RF-58) ─────────────────────────
@@ -943,6 +1049,93 @@ export interface Job {
    * no borra su copia, pero la baja y la retención sí
    */
   copiasSueltas?: string[];
+  /**
+   * #67 RF-77: copias en la carpeta externa de insumos ya quitados: el proveedor y el ítem que creó la app. La baja y la
+   * retención las borran por su id, solo si siguen sin cambios
+   */
+  copiasExternasSueltas?: Array<{ proveedor: ProveedorCarpeta; item: ItemCarpeta }>;
+  /** #67 RF-80: en la lista «Para la noche» de su empresa, en el lugar `orden` (desde 1), y quién lo marcó */
+  noche?: { orden: number; marcadaPor: string; marcadaEn: string };
+  /** #67 RF-80: lo que dejó la noche `noche` (AAAA-MM-DD de Santiago del día en que empezó) con el trabajo */
+  nocheResultado?: { noche: string; estado: EstadoNoche; motivo?: string };
+  /**
+   * #67 RF-80: la vista previa de la noche, «Borrador sin revisar». Vive en la carpeta interna del trabajo, fuera de
+   * `outputs`: no se descarga ni llega a la carpeta de entrega (RN-11). Aprobar y dar de baja el trabajo la borran
+   */
+  vistaPrevia?: { id: string; path: string; createdAt: string; hash: string };
+  /** #67 RF-81: envíos confirmados del documento generado, en orden de envío */
+  envios?: JobSend[];
+}
+
+/**
+ * #67 RF-81: un envío confirmado del documento generado: quién lo confirmó, cuándo, a quién (dirección e ítem del
+ * mantenedor), el texto exacto, el asunto, la salida que se adjuntó y el nombre del adjunto
+ */
+export interface JobSend {
+  por: string;
+  en: string;
+  para: string;
+  cc: string;
+  asunto: string;
+  texto: string;
+  destinoId: string;
+  destinoNombre: string;
+  salidaId: string;
+  adjunto: string;
+}
+
+/** #67 RF-81: un destinatario del mantenedor del envío, con correo válido */
+export interface SendRecipient {
+  id: string;
+  nombre: string;
+  correo: string;
+}
+
+/** #67 RF-81: por qué el documento todavía no se puede enviar, en el orden en que se evalúa */
+export type SendBlocker = "sin_aprobar" | "sin_correo" | "sin_destinatarios";
+
+/** #67 RF-81: `GET jobs/:id/send`, el envío listo para confirmar; `adjunto` = nombre del Word, `null` sin salida aprobada */
+export interface PreparedSend {
+  enviable: boolean;
+  motivo: SendBlocker | null;
+  destinatarios: SendRecipient[];
+  cc: string;
+  responderA: string;
+  remitente: string;
+  asunto: string | null;
+  texto: string;
+  adjunto: string | null;
+}
+
+/** #67 RF-80: lo que dejó la noche con un trabajo */
+export type EstadoNoche = "lista" | "con_alertas" | "no_procesada";
+
+/** #67 RF-80: la marca de cada página de la vista previa de la noche (Spec RF-80) */
+export const BORRADOR_SIN_REVISAR = "Borrador sin revisar";
+
+/** #67 RF-80: un trabajo de la lista «Para la noche» */
+export interface ItemNoche {
+  jobId: string;
+  nombre: string;
+  orden: number;
+}
+
+/** #67 RF-80: `GET night`; con el trabajo nocturno apagado, `habilitado: false` y la lista vacía */
+export interface EstadoTrabajoNocturno {
+  habilitado: boolean;
+  cola: ItemNoche[];
+  ultimaNoche: null | {
+    noche: string;
+    listas: Array<{ jobId: string; nombre: string }>;
+    conAlertas: Array<{ jobId: string; nombre: string; motivo?: string }>;
+    noProcesadas: Array<{ jobId: string; nombre: string; motivo: string }>;
+  };
+}
+
+/** #67 RF-80: `PUT night`; `rechazadas` son las que no entraron por insumos exigidos que faltan */
+export interface ListaNocheGuardada {
+  cola: ItemNoche[];
+  rechazadas: Array<{ jobId: string; nombre: string; faltan: string[] }>;
 }
 
 /** Versión liviana para listados */
@@ -991,6 +1184,11 @@ export interface Org {
    * `equipoHecho` y `primerTrabajoHecho` solo la tarea diaria `bienvenida` (RF-33), y no se borran
    */
   bienvenida?: { equipoOmitido?: true; oculta?: true; equipoHecho?: true; primerTrabajoHecho?: true };
+  /**
+   * Trabajo nocturno (#67 RF-80): sin el campo, apagado. Solo lo cambia el operador (`POST plataforma/orgs/:id/night-work`,
+   * con motivo); un admin no lo cambia por `PATCH settings`
+   */
+  trabajoNocturno?: { habilitado: boolean; cambiadoEn: string };
 }
 
 export interface OrgSettings {
@@ -1014,7 +1212,26 @@ export interface OrgSettings {
    * de mayor a menor. Solo un admin; sin la clave guardada vale `[7, 1]`
    */
   diasAvisoVencimiento?: number[];
+  /**
+   * Carpeta vigilada (#67 RF-78): si está `activa`, cada 15 minutos el servidor revisa la carpeta de entrada `ruta`
+   * (relativa a la raíz de la carpeta de la empresa) y crea o completa borradores. Solo un admin; `activadaPor` lo pone
+   * el servidor. Sin la clave, apagada
+   */
+  carpetaVigilada?: CarpetaVigilada;
 }
+
+/** #67 RF-78: el ajuste de la carpeta vigilada de una empresa */
+export interface CarpetaVigilada {
+  activa: boolean;
+  ruta: string;
+  /** Id de quien guardó el ajuste: figura como creador de las operaciones que crea la ronda */
+  activadaPor: string;
+}
+
+/** #67 RF-78: la carpeta de entrada de una empresa que no eligió otra (y de una ruta vacía) */
+export const RUTA_CARPETA_VIGILADA = "Entrada";
+/** #67 RF-78 (respuesta INT-1 · P3): el 400 del ajuste y el texto de la pantalla con Google Drive conectado */
+export const CARPETA_VIGILADA_SIN_GOOGLE = "La carpeta vigilada todavía no funciona con Google Drive.";
 
 /** Días de aviso de vencimientos de una empresa sin la clave guardada (#66 RF-72) */
 export const DIAS_AVISO_VENCIMIENTO_OMISION: readonly number[] = [7, 1];
@@ -1194,6 +1411,16 @@ export interface Plan {
    */
   precioIva?: string;
   precioTotal?: string;
+  /**
+   * El id del plan en cada pasarela que cobra por un producto propio (Lemon Squeezy, RF-44: su variante, solo dígitos;
+   * `""` = sin variante, el plan se cobra a mano). Lo edita la consola; nunca sale en `GET plans` ni en `GET account`
+   */
+  idsProveedor?: { lemonsqueezy?: string };
+  /**
+   * Precio mensual en dólares, solo para mostrar (RF-44 · respuesta P3): texto canónico con punto y dos decimales
+   * («49.00»); `""` = sin precio en dólares. `GET plans` y `GET account` lo entregan solo con Lemon Squeezy elegido
+   */
+  precioUsd?: string;
 }
 
 export type EstadoCuenta = "prueba" | "activa" | "pago_pendiente" | "suspendida";
@@ -1282,16 +1509,25 @@ export interface Cuenta {
    * `activa` desde `periodoFin`. Sin la clave en los demás casos
    */
   volverAContratar?: true;
+  /**
+   * El adaptador de cobro de la suscripción no deshace una cancelación (Flow, respuesta RF-43 · P0): la pantalla no ofrece
+   * reanudar. Sin la clave en los demás casos
+   */
+  sinReanudar?: true;
 }
 
 // ───────────────────────── Consola de la plataforma (RF-15, RF-16) ─────────────────────────
 
-/** Un cobro de una empresa (colección por empresa `cobros`). `monto`: CLP en texto canónico sin decimales (RN-05) */
+/**
+ * Un cobro de una empresa (colección por empresa `cobros`). `monto`: CLP en texto canónico sin decimales (RN-05), o USD
+ * con punto y dos decimales («49.00») en un cobro de Lemon Squeezy (RF-44 · respuesta P0), que no lleva `neto` ni `iva`.
+ * Un cobro guardado sin `moneda` se lee CLP
+ */
 export interface Cobro {
   id: string;
   orgId: string;
   monto: string;
-  moneda: "CLP";
+  moneda: "CLP" | "USD";
   estado: "pendiente" | "pagado" | "rechazado" | "anulado";
   /** `manual` = registrado a mano desde la consola */
   proveedor: string;
@@ -1316,6 +1552,8 @@ export interface CobroHistorial {
   fecha: string;
   periodo?: string;
   monto: string;
+  /** La moneda del cobro (RF-44): solo si la empresa tiene algún cobro en dólares; sin la clave, CLP */
+  moneda?: Cobro["moneda"];
   estado: Cobro["estado"];
   folio?: string;
 }
@@ -1337,6 +1575,12 @@ export interface ResumenPlataforma {
   altas30: number;
   ingresoMensual: string;
   cobrosMes: string;
+  /**
+   * Lo mismo en dólares, sumado aparte (RF-44 · respuesta P0): `precioUsd` de los planes de las empresas `activa` que pagan
+   * con Lemon Squeezy y los cobros `USD` del mes. Solo si hay alguna de esas empresas o de esos cobros; si no, sin las claves
+   */
+  ingresoMensualUsd?: string;
+  cobrosMesUsd?: string;
   /** El último respaldo de la base y si está atrasado (RF-49) */
   respaldo?: EstadoRespaldo;
 }
@@ -1371,7 +1615,19 @@ export interface PerfilFacturacion {
   direccion: string;
   comuna: string;
   correoFacturacion: string;
+  /**
+   * Los datos de una empresa de fuera de Chile (RF-44 · respuesta P2): con Lemon Squeezy elegido, contratar exige país,
+   * nombre legal, dirección y correo de facturación en vez de los datos chilenos. Solo están si se guardaron
+   */
+  pais?: string;
+  nombreLegal?: string;
 }
+
+/**
+ * `GET account/billing-profile`: el perfil y, con Lemon Squeezy elegido, `internacional: true` (la pantalla pide país y
+ * nombre legal, RF-44 · respuesta P2). Sin la clave con otro proveedor
+ */
+export type RespuestaPerfilFacturacion = PerfilFacturacion & { internacional?: true };
 
 /** Un aviso como lo ve el operador: el registro del envío, nunca su asunto ni su cuerpo */
 export interface AvisoConsola {
@@ -1396,6 +1652,8 @@ export interface DetalleEmpresa {
   cobros: Cobro[];
   avisos: AvisoConsola[];
   bitacora: AuditEvent[];
+  /** Trabajo nocturno habilitado (#67 RF-80); el núcleo siempre lo envía */
+  trabajoNocturno?: boolean;
 }
 
 // ───────────────────────── Documento renderizable ─────────────────────────

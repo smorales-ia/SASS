@@ -1,0 +1,91 @@
+{
+  "version": 3,
+  "issue": 67,
+  "agente": "redactor-spec",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-26T02:00:00Z",
+  "paso": "spec",
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".fabrica/tareas/67/issue.md", "seccion": "Respuestas", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/01-spec-INT-1.md", "seccion": "§2, §6 y §7 (P4)", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/01-spec-RF-78.md", "seccion": "C21, rótulo en las preferencias", "util": "si" },
+      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "seccion": "RF-80 (línea 220)", "util": "si" },
+      { "ruta": "capabase_core/src/engine/capabase.ts", "seccion": "process, deleteJob, limpiarTrabajo, jobDir, orgFolderRoot", "util": "si" },
+      { "ruta": "capabase_core/src/tareas/tareas.ts", "seccion": "correr (cuerpo de cada tarea)", "util": "si" },
+      { "ruta": "capa_estructura_sass/src/componentes/configuracion/etiquetas-avisos.ts", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "redactor-spec-01",
+      "tipo": "decision_tomada",
+      "resumen": "Respuestas RF-80 · P1 y P2 aplicadas: los textos propuestos quedan fijos y el correo de la mañana va a quien marcó cada operación",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/67/issue.md", "linea": 28, "extracto": "RF-80 · P1: sí, los textos quedan así." },
+        { "ruta": ".fabrica/tareas/67/issue.md", "linea": 29, "extracto": "RF-80 · P2: a quien marcó cada operación, como en S6." }
+      ],
+      "firma": "spec/respuestas-trabajo-nocturno",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-80"],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "capabase_core/test/trabajo-nocturno.test.ts › C16 (destinatarios U y V, nadie más)",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-02",
+      "tipo": "decision_tomada",
+      "resumen": "Respuesta INT-1 · P4 aplicada: resumen_noche lleva el rótulo «Resultado de la noche» en las preferencias (C26)",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/67/issue.md", "linea": 45, "extracto": "INT-1 · P4: sí, se agrega el rótulo «Resultado de la noche»." },
+        { "ruta": "capa_estructura_sass/src/componentes/configuracion/etiquetas-avisos.ts", "linea": 36, "extracto": "export function rotuloAviso(evento: string, valores: ValoresRotulo): string" }
+      ],
+      "firma": "spec/rotulo-aviso-nuevo",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-30", "RF-80"],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "pagina-avisos.test.tsx › C26",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-03",
+      "tipo": "leccion",
+      "resumen": "Una spec que suma una tarea o un aviso debe buscar en las pruebas el último elemento de la lista: cinco pruebas fijaban TAREAS o el catálogo a mano y faltaban en §4",
+      "sintoma": "La primera versión de la spec de RF-80 listaba 4 pruebas de listas; INT-1 encontró 5 más que quedarían en rojo en el gate del bloque",
+      "causa_raiz": "Se buscó por nombre de archivo de prueba y no por el último valor de la lista (resumen_mensual)",
+      "prevencion": "Grep del último elemento de la lista en la carpeta de pruebas antes de escribir §4",
+      "evidencia": [
+        { "ruta": "capabase_core/test/respaldo.test.ts", "linea": 152, "extracto": "expect(lista.filter((n) => n !== \"respaldo\" && n !== \"vencimientos\" && n !== \"resumen_mensual\")).toEqual([...])" },
+        { "ruta": "capabase_core/test/registro-errores.test.ts", "linea": 285, "extracto": "const nombres = [\"purga\", ..., \"resumen_mensual\"];" }
+      ],
+      "firma": "spec/listas-fijas-en-pruebas",
+      "alcance": "factory",
+      "reglas_relacionadas": ["RO-99"],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/spec-factory/SKILL.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Grep del último nombre de TAREAS y de catalogoAvisos en capabase_core/test/ y comparar con las filas de §4",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-04",
+      "tipo": "leccion",
+      "resumen": "El redactor de spec no tiene Bash: no pudo correr los grep y el git diff de C25 antes de escribirlos (FA-16)",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/67/01-spec-RF-80.md", "extracto": "C25 · cuatro comandos grep/git diff que se miden después de construir" }
+      ],
+      "firma": "factory/redactor-sin-bash",
+      "alcance": "factory",
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

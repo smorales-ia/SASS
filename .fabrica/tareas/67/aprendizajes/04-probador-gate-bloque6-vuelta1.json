@@ -1,0 +1,18 @@
+{
+  "version": 3,
+  "agente": "probador-gate",
+  "issue": 67,
+  "modelo": "claude-haiku-5-5",
+  "fecha": "2026-12-26T11:43:00Z",
+  "paso": "gate",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Carril, §Dónde se compila", "util": "si" },
+      { "ruta": "docs/brain/reglas/comandos.md", "seccion": "RO-36 · gate local", "util": "si" },
+      { "ruta": ".fabrica/brain/reglas.md", "seccion": "FA-131, FA-135, FA-138, FA-141", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": []
+}

@@ -58,7 +58,18 @@ factor, RF-51) · `auth/google`, `auth/google/vuelta` y `auth/google/cuenta` (in
 `LLM_BASE_URL`, `LLM_API_KEY`, `LLM_MODEL`, `LLM_MODEL_FAST`, `LLM_MODEL_PRECISE`, `CAPABASE_DATA_DIR`, `SESSION_SECRET`, `CAPABASE_ALLOW_SIGNUP`, `DATABASE_URL`, `DATABASE_SSL`, `DATABASE_SSL_CA`, `STORAGE_S3_BUCKET`, `STORAGE_S3_ENDPOINT`,
 `STORAGE_S3_REGION`, `STORAGE_S3_ACCESS_KEY_ID`, `STORAGE_S3_SECRET_ACCESS_KEY`, `STORAGE_S3_PREFIX`,
 `STORAGE_S3_FORCE_PATH_STYLE`, `CORREO_PROVEEDOR`, `BREVO_API_KEY`, `CORREO_REMITENTE`, `CORREO_WEBHOOK_URL`,
-`CORREO_WEBHOOK_SECRETO`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`.
+`CORREO_WEBHOOK_SECRETO`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `CAPABASE_CLAVE_CIFRADO`,
+`CARPETA_ONEDRIVE_CLIENT_ID`, `CARPETA_ONEDRIVE_CLIENT_SECRET`, `CARPETA_GOOGLE_CLIENT_ID`, `CARPETA_GOOGLE_CLIENT_SECRET`.
+
+Carpeta del cliente (`src/carpeta/`, RF-77): cada empresa guarda en la carpeta interna (`orgs/<org>/carpeta`) o conecta su
+OneDrive o su Google Drive desde Empresa. Un proveedor existe solo si `CAPABASE_CLAVE_CIFRADO` y sus dos variables
+(`CARPETA_ONEDRIVE_*` o `CARPETA_GOOGLE_*`) tienen texto; se leen en cada petición. Sin ellas, `POST carpeta/conectar`
+responde 404 y todas las empresas usan la interna. Son variables aparte de `GOOGLE_CLIENT_*`: el ingreso con Google y la
+carpeta se prenden por separado. La URI de vuelta que se registra en los dos proveedores es `CAPABASE_APP_URL` +
+`/api/carpeta/vuelta`. `CAPABASE_CLAVE_CIFRADO` cifra el token de renovación de cada conexión; cambiarla deja las conexiones
+sin poder leerse (las empresas vuelven a la interna hasta conectar de nuevo). Ella y los dos `*_CLIENT_SECRET` son
+secretos: solo en el servidor (Doppler). Lo que se confirma con las cuentas reales está en `POR_CONFIRMAR_ONEDRIVE` y
+`POR_CONFIRMAR_GOOGLE_DRIVE`.
 
 Ingreso con Google (`src/auth/google.ts`, RF-50): activo solo si `GOOGLE_CLIENT_ID` y `GOOGLE_CLIENT_SECRET` tienen texto
 (`ingresoGoogleActivo`); sin ellas, las rutas `auth/google*` responden 404 y las pantallas no muestran el botón. La URI de

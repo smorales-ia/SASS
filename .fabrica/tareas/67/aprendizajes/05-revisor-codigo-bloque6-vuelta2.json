@@ -1,0 +1,35 @@
+{
+  "version": 3,
+  "issue": 67,
+  "agente": "revisor-codigo",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-26T12:08:00Z",
+  "paso": "revision",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · §Escala de severidad", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/06-aprobacion.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/03-construccion.md", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-codigo-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Una vuelta que cambia comportamiento por pedido de revisores quedó sin prueba: el candado y §4 no dejaban al constructor agregarla",
+      "causa_raiz": "Los pendientes del aprobador pedían código nuevo sin pedir a la vez el caso al probador-rojo",
+      "firma": "factory/vuelta-sin-prueba-nueva",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/67/03-construccion.md", "extracto": "los dos cambios de comportamiento de esta vuelta (...) no tienen un caso en los tests del candado" },
+        { "ruta": "capabase_core/src/cobro/cambios.ts", "linea": 103 }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    }
+  ]
+}

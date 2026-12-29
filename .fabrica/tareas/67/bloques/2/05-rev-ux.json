@@ -1,0 +1,55 @@
+{
+  "revisor": "ux",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "capausuario_nicho_juridico/app/(app)/operaciones/[id]/page.tsx",
+      "linea": 280,
+      "detalle": "Con un conector externo la tarjeta sigue titulando «Quedó en la carpeta del comprador»; el enlace engañoso a la carpeta interna ya no se muestra. El aprobador descartó el cambio de título en la vuelta 2 (sin literal aprobado); queda para el responsable.",
+      "sugerencia": "Antes de encender un conector, titular «Quedó en {NOMBRE_PROVEEDOR_CARPETA[latest.deliveredIn]}», p. ej. «Quedó en OneDrive»."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capausuario_nicho_juridico/lib/pack.ts",
+      "linea": 490,
+      "detalle": "La portada dice que al vencer el plazo se borran los archivos que la app guardó en tu carpeta, sin la salvedad de la carpeta externa que sí trae la política. Hoy es cierto porque los conectores están apagados.",
+      "sugerencia": "Antes de encender un conector, sumar «En OneDrive o Google Drive, solo los que nadie cambió.» o confirmar con el responsable que queda así."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capa_estructura_sass/src/componentes/configuracion/seccion-carpeta.tsx",
+      "linea": 68,
+      "detalle": "«Desconectar» actúa con un clic y no dice que lo ya guardado fuera deja de borrarse desde la app mientras siga desconectada. Se puede volver a conectar y la spec no pide confirmación.",
+      "sugerencia": "Evaluar una confirmación: «Los documentos nuevos se guardarán en la carpeta interna. Los que ya están en {proveedor} no se borrarán desde la app mientras esté desconectada.»"
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capa_estructura_sass/src/componentes/configuracion/seccion-carpeta.tsx",
+      "linea": 72,
+      "detalle": "«Conectar de nuevo» se ofrece aunque el proveedor esté apagado y en ese caso respondería «Ruta no encontrada».",
+      "sugerencia": "Mostrarlo solo si `estado.disponibles` incluye el proveedor."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capa_estructura_sass/src/componentes/configuracion/seccion-carpeta.tsx",
+      "linea": 28,
+      "detalle": "La descripción de la sección y «La conectó {correo} el {fecha}.» no son literales de la Spec ni de las respuestas; son correctos en tono y contenido.",
+      "sugerencia": "Anotarlos en el PR como textos propuestos para el responsable."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capa_estructura_sass/src/marco/carpeta-pendiente.tsx",
+      "linea": 52,
+      "detalle": "Con varias salidas pendientes los botones tienen el mismo nombre para un lector de pantalla; al guardar con éxito el botón se desmonta y el foco se pierde.",
+      "sugerencia": "Enlazar cada botón con el nombre de su salida por `aria-describedby` y llevar el foco a un elemento estable tras el éxito."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capa_estructura_sass/src/contenedores/configuracion/pagina-empresa.tsx",
+      "linea": 107,
+      "detalle": "La sección «Carpeta de entrega» no tiene estado de carga: aparece de golpe bajo el resto.",
+      "sugerencia": "Mostrar `TarjetaSeccion` con `ListaCargando` mientras carga."
+    }
+  ]
+}

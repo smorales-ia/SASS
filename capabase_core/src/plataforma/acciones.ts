@@ -2,7 +2,8 @@
  * Acciones de la consola del operador (Spec RF-16 · RN-04): las 6 acciones sobre una empresa (suspender, reactivar,
  * cambiar plan, extender la prueba, registrar un pago manual y sincronizar), siempre con motivo y con su registro en la
  * bitácora de plataforma y en la de la empresa; y las acciones de la plataforma que dejan registro sin motivo: crear y
- * editar un plan y reintentar un aviso. El orden es siempre el mismo: motivo (400) → empresa (404) → datos de la acción
+ * editar un plan y reintentar un aviso. Aparte, habilitar o deshabilitar el trabajo nocturno (#67 RF-80), también con
+ * motivo y las dos bitácoras. El orden es siempre el mismo: motivo (400) → empresa (404) → datos de la acción
  * (400) → regla del estado (409) → cambio → bitácoras → avisos. Nada se escribe si algo falla antes del cambio.
  */
 import type { Store } from "../store/store";
@@ -40,6 +41,8 @@ export interface OpcionesAcciones {
    * `cobro/morosidad.ts`, RF-23). `null` con cobro manual; si el proveedor falla, `HttpError(502)` sin cambios
    */
   sincronizarCobro: (sus: Suscripcion) => Promise<{ proveedor: string; nuevos: number } | null>;
+  /** Quita las marcas «Para la noche» de las operaciones de la empresa (`noche/noche.ts`, #67 RF-80 · S4) */
+  quitarMarcasNoche: (orgId: string) => Promise<void>;
 }
 
 export class AccionesConsola {
@@ -110,6 +113,25 @@ export class AccionesConsola {
         return s.deEmpresa(orgId);
       }
     }
+  }
+
+  /**
+   * `POST plataforma/orgs/:id/night-work` (#67 RF-80): habilita o deshabilita el trabajo nocturno de la empresa, con motivo y
+   * su registro en las dos bitácoras, en el orden de las demás acciones. `habilitado` distinto de `true` deshabilita; al
+   * deshabilitar se quitan las marcas «Para la noche» (S4). No cambia el plan ni crea un cobro
+   */
+  async trabajoNocturno(op: Operador, orgId: string, input: Record<string, unknown>): Promise<{ trabajoNocturno: boolean }> {
+    const motivo = exigirMotivo(input.motivo);
+    await this.empresa(orgId);
+    const habilitado = input.habilitado === true;
+    await this.o.store.collection<Org>("orgs").update(orgId, (o) => {
+      o.trabajoNocturno = { habilitado, cambiadoEn: new Date().toISOString() };
+    });
+    if (!habilitado) await this.o.quitarMarcasNoche(orgId);
+    const texto = habilitado ? "trabajo nocturno habilitado" : "trabajo nocturno deshabilitado";
+    await this.o.bitacora.anotar(op, { accion: "night-work", orgId, motivo, detalle: habilitado ? "habilitado" : "deshabilitado" });
+    await this.o.bitacora.anotarEnEmpresa(orgId, op, texto, motivo);
+    return { trabajoNocturno: habilitado };
   }
 
   /** `POST plataforma/plans`, con su registro en la bitácora de plataforma (sin empresa) */

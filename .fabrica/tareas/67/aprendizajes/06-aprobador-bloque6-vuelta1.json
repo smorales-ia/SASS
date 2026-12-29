@@ -1,0 +1,68 @@
+{
+  "version": 3,
+  "issue": 67,
+  "agente": "aprobador",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-26T11:55:00Z",
+  "paso": "aprobacion-vuelta-1",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · §Escala de severidad · §Carril", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/estado.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/01-spec.md", "seccion": "§3 NO · §5 C1-C21 · §8", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/02-pruebas.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/03-construccion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/04-gate.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/05-rev-codigo.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/05-rev-seguridad.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/05-rev-ux.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/05-rev-ui.json", "util": "si" },
+      { "ruta": "capabase_core/src/cobro/proveedor.ts", "seccion": "contrato de anular (:69-73)", "util": "si" },
+      { "ruta": "capabase_core/src/cobro/cambios.ts", "seccion": "cambiarPlan y reanudarPlan (:93-126)", "util": "si" },
+      { "ruta": "capabase_core/src/cobro/flow.ts", "seccion": "anular, sincronizar, leerMontoClp", "util": "si" },
+      { "ruta": "capabase_core/src/cobro/contratar.ts", "seccion": "anularAnteriores (:90-108)", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "aprobador-01",
+      "tipo": "motivo_vuelta_aprobador",
+      "resumen": "Otra vuelta en el bloque 6 (Flow): el 409 de cambiar de plan pide reanudar cuando el proveedor no reanuda, anular no cumple el contrato y hay una regex copiada",
+      "sintoma": "Gate verde y ninguna alta. Quedan tres medias: rev-ux por cambios.ts:36 con sinReanudar, y rev-codigo por flow.ts:257 (anular) y flow.ts:328 (leerMontoClp copiada de mercadopago.ts:323)",
+      "causa_raiz": "La spec dejó afuera el 409 de cambio (§3 NO, §8) por falta de texto, aunque el núcleo ya tenía canceladaHasta. Además limitó el cambio de mercadopago.ts a un export, lo que empujó a copiar el ayudante. El constructor implementó anular según C10 sin leer el contrato de la interfaz",
+      "solucion": "Los cuatro pendientes de 06-aprobacion.json, en archivos de §4. El choque spec-skill se anota como desvío",
+      "prevencion": "Cuando un bloque quita una acción (reanudar), el redactor de la spec busca en el núcleo cada mensaje que la nombra (grep del verbo) y le da a cada uno un literal existente, para no dejarlo en §8. Antes de implementar un método opcional de una interfaz, el constructor lee su comentario de contrato",
+      "firma": "spec/accion-quitada-mensajes-que-la-nombran",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": "capabase_core/src/cobro/cambios.ts", "linea": 36, "extracto": "const CANCELACION_PENDIENTE = \"Tu plan tiene una cancelación pendiente. Reanúdalo para cambiar de plan.\";" },
+        { "ruta": "capabase_core/src/cobro/proveedor.ts", "linea": 70, "extracto": "Si ya estaba anulada, termina sin cambios; si no puede, rechaza." }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "verificable_con_codigo": true,
+      "severidad": "media",
+      "confianza": "medida",
+      "costo": { "vueltas_aprobador": 1 }
+    },
+    {
+      "id": "aprobador-02",
+      "tipo": "leccion",
+      "resumen": "Si un pendiente cambia la conducta en un archivo de §4 y los tests de §4 están en el candado, el constructor no puede sumar el test: solo se verifica con grep y la suite",
+      "sintoma": "Los pendientes de cambiarPlan y anular cambian la conducta. Los tres archivos de test de §4 están en el candado y uno nuevo rompería CE1",
+      "causa_raiz": "Fuera de la etapa 2 no hay una vía para pedir un test gemelo nuevo que no sea de un test mal escrito ([probador-rojo])",
+      "solucion": "Verificación por lectura, grep y la suite entera en verde, como en los bloques anteriores de la tanda",
+      "prevencion": "Evaluar un prefijo de pendiente que relance la etapa 2 para sumar un gemelo a un test del candado cuando un revisor pide un cambio de conducta",
+      "firma": "factory/pendiente-sin-test-por-candado",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/67/02-pruebas.md", "linea": 61, "extracto": "## Candado" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "inferida"
+    }
+  ]
+}

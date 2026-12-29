@@ -4,7 +4,7 @@ import type { Plan } from "@capabase/core/client";
 
 import { Button } from "../ui/button";
 import { Skeleton } from "../ui/skeleton";
-import { formatoCLP, formatoNumero } from "../lib/formato";
+import { NOTA_IMPUESTOS_USD, formatoCLP, formatoNumero, formatoUSD, precioEnDolares } from "../lib/formato";
 
 export interface TarjetaPlanProps {
   plan: Plan;
@@ -16,11 +16,14 @@ export interface TarjetaPlanProps {
 
 /**
  * Un plan del catálogo público: nombre, descripción, precio mensual desde su texto canónico (RN-05; sin precio,
- * «A convenir», RN-07), límites con la unidad del pack y el botón «Crear cuenta» o, sin precio, «Contactar».
+ * «A convenir», RN-07), límites con la unidad del pack y el botón «Crear cuenta» o, sin precio, «Contactar». Con
+ * `precioUsd` (Lemon Squeezy, RF-44 · respuesta P3), el precio en dólares con la nota de impuestos en vez de «+ IVA».
  */
 export function TarjetaPlan({ plan, hrefCrearCuenta, hrefContacto, jobNounPlural }: TarjetaPlanProps) {
   const unidad = jobNounPlural?.trim() || "trabajos";
   const tienePrecio = plan.precioMensual.trim() !== "";
+  // el servidor entrega `precioUsd` solo con Lemon Squeezy elegido (RF-44); un plan sin precio sigue «A convenir»
+  const enUsd = precioEnDolares(plan);
   const idTitulo = `plan-${plan.id}-titulo`;
 
   return (
@@ -33,11 +36,24 @@ export function TarjetaPlan({ plan, hrefCrearCuenta, hrefContacto, jobNounPlural
       </div>
 
       <div className="flex flex-col gap-1 border-y py-5">
-        <p className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
-          <span className="text-3xl font-semibold tracking-tight tabular-nums">{formatoCLP(plan.precioMensual)}</span>
-          {tienePrecio ? <span className="text-sm text-muted-foreground">+ IVA</span> : null}
-        </p>
-        <p className="text-sm text-muted-foreground">{tienePrecio ? "Por mes" : "Precio según volumen y condiciones"}</p>
+        {enUsd ? (
+          <>
+            {/* precio en dólares con Lemon Squeezy (RF-44 · respuesta P3): sin IVA chileno */}
+            <p className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+              <span className="text-3xl font-semibold tracking-tight tabular-nums">{formatoUSD(plan.precioUsd ?? "")}</span>
+              <span className="text-sm text-muted-foreground"> al mes</span>
+            </p>
+            <p className="text-sm text-muted-foreground">{NOTA_IMPUESTOS_USD}</p>
+          </>
+        ) : (
+          <>
+            <p className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+              <span className="text-3xl font-semibold tracking-tight tabular-nums">{formatoCLP(plan.precioMensual)}</span>
+              {tienePrecio ? <span className="text-sm text-muted-foreground">+ IVA</span> : null}
+            </p>
+            <p className="text-sm text-muted-foreground">{tienePrecio ? "Por mes" : "Precio según volumen y condiciones"}</p>
+          </>
+        )}
       </div>
 
       <ul className="flex flex-col gap-3 text-sm" aria-label={`Incluye el plan ${plan.nombre}`}>

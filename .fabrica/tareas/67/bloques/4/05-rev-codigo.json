@@ -1,0 +1,34 @@
+{
+  "revisor": "codigo",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/engine/capabase.ts",
+      "linea": 469,
+      "detalle": "El envoltorio de `procesarDeNoche` hace `running.set(job.id, p)` aunque la lectura vaya a salir sin hacer nada. `PUT night` acepta una operación en `generando` (o `extrayendo`); si la corrida nocturna la encuentra así y la cola de este proceso la tiene en `running` (`lanzar`), el envoltorio pisa esa promesa y al terminar borra la entrada: una baja de la empresa en ese momento ya no espera la corrida de la cola. No deja archivos sueltos, porque `lanzar` borra `orgs/<id>` al terminar si la empresa ya no existe.",
+      "sugerencia": "En la dependencia `procesarDeNoche`, antes de registrar: `if (this.running.has(job.id)) return;` (la marca se conserva y la revisión de la hora siguiente la toma)."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/engine/capabase.ts",
+      "linea": 2655,
+      "detalle": "Sigue de la vuelta 2: la noche no pasa por la cola de RF-79 (desvío de S7, declarado en 03-construccion.md): no renueva toma ni reintenta, y el arranque de otra instancia la marca interrumpida. Ningún Cn falla y `cola/cola.ts` no está en §4.",
+      "sugerencia": "Sin cambio en este bloque; llevarlo a «Pendientes» del PR."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/noche/noche.ts",
+      "linea": 247,
+      "detalle": "Sigue de la vuelta 2: `deNoche` no vuelve a mirar la hora; con una lista larga sigue procesando como noche después de las 06:00 y el resumen se atrasa.",
+      "sugerencia": "Opcional: cortar el `for` cuando `momentoNoche(new Date())` ya no sea `noche`."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/noche/noche.ts",
+      "linea": 31,
+      "detalle": "Sigue de la vuelta 2: «Ruta no encontrada», «No encontramos este documento» y «Algo no salió bien. Inténtalo de nuevo.» quedan escritos otra vez (ya están en el motor y en el handler) (FA-05).",
+      "sugerencia": "En una limpieza posterior, moverlos a una fuente común de textos del núcleo; no cambia el comportamiento."
+    }
+  ]
+}

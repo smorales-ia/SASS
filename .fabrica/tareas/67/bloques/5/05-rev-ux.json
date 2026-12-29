@@ -1,0 +1,27 @@
+{
+  "revisor": "ux",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "capausuario_nicho_juridico/components/app/enviar-documento.tsx",
+      "linea": 65,
+      "detalle": "Si falla api.prepareSend, el aviso ya sale, pero un error del servidor dice «Algo no salió bien. Inténtalo de nuevo.» sin decir que se trata del envío ni ofrecer con qué reintentar (solo recargar la página). El aprobador dejó fuera «Reintentar» porque la spec no fija ese texto.",
+      "sugerencia": "En una tarea posterior, si la spec fija el texto, un botón «Reintentar» bajo el aviso que llame a preparado.reload()."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capausuario_nicho_juridico/components/app/enviar-documento.tsx",
+      "linea": 159,
+      "detalle": "Sigue de la vuelta 1: el selector «Notaría» parte en blanco, sin placeholder, y «Enviar» queda deshabilitado sin indicar que falta elegir.",
+      "sugerencia": "<SelectValue placeholder=\"Elige una notaría\" />"
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capausuario_nicho_juridico/components/app/equivalencias-guardadas.tsx",
+      "linea": 146,
+      "detalle": "Sigue de la vuelta 1: cada fila tiene un «Quitar» con el mismo nombre accesible, y el diálogo de confirmación (textos fijados por la spec) no dice qué equivalencia se va a quitar.",
+      "sugerencia": "aria-label «Quitar: <dato>, <valor leído>» en el botón."
+    }
+  ]
+}

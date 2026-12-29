@@ -3,7 +3,7 @@
  * común, sin términos de un rubro. El motor (`engine/capabase.ts`) guarda y borra; aquí viven las listas y las funciones
  * puras.
  */
-import type { Job, StoredFile } from "../types";
+import type { ItemCarpeta, Job, ProveedorCarpeta, StoredFile } from "../types";
 import { jobCode } from "../util/misc";
 
 /**
@@ -38,8 +38,29 @@ export function modoRetencionValido(v: unknown): v is "borrar" | "anonimizar" {
  * las copias de los insumos subidos que guardan `folderCopy`, también las de insumos ya quitados (`copiasSueltas`)
  */
 export function copiasRegistradas(job: Pick<Job, "files" | "outputs" | "copiasSueltas">): string[] {
-  const rutas = [...(job.outputs ?? []).map((o) => o.deliveredTo), ...(job.files ?? []).map((f) => f.folderCopy), ...(job.copiasSueltas ?? [])];
+  // #67 RF-77: lo entregado fuera (`deliveredIn`, `folderCopyIn`) no es de la interna: una ruta externa nunca borra aquí
+  const rutas = [...(job.outputs ?? []).filter((o) => !o.deliveredIn).map((o) => o.deliveredTo), ...(job.files ?? []).filter((f) => !f.folderCopyIn).map((f) => f.folderCopy), ...(job.copiasSueltas ?? [])];
   return [...new Set(rutas.filter((r): r is string => !!r))];
+}
+
+/**
+ * #67 RF-77 · S6: los ítems que la app creó para un trabajo en una carpeta externa (salidas, copias de insumos y copias
+ * sueltas de insumos quitados), con su proveedor, sin repetir. Nada se busca por nombre ni por ruta: lo que no está aquí
+ * no se toca
+ */
+export function itemsExternos(job: Pick<Job, "files" | "outputs" | "copiasExternasSueltas">): Array<{ proveedor: ProveedorCarpeta; item: ItemCarpeta }> {
+  const todos = [
+    ...(job.outputs ?? []).map((o) => (o.deliveredIn && o.deliveredItem ? { proveedor: o.deliveredIn, item: o.deliveredItem } : null)),
+    ...(job.files ?? []).map((f) => (f.folderCopyIn && f.folderCopyItem ? { proveedor: f.folderCopyIn, item: f.folderCopyItem } : null)),
+    ...(job.copiasExternasSueltas ?? []),
+  ].filter((x): x is { proveedor: ProveedorCarpeta; item: ItemCarpeta } => !!x && typeof x.item?.id === "string");
+  const vistos = new Set<string>();
+  return todos.filter((x) => {
+    const clave = `${x.proveedor}:${x.item.id}`;
+    if (vistos.has(clave)) return false;
+    vistos.add(clave);
+    return true;
+  });
 }
 
 /** Insumos subidos antes de `folderCopy`: solo se borra en la carpeta un archivo con su nombre y los mismos bytes */

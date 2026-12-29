@@ -1,0 +1,13 @@
+{
+  "revisor": "seguridad",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/test/integracion-cierre5.test.ts",
+      "linea": 161,
+      "detalle": "Las mutaciones con cookie de los dos tests de integración del núcleo no mandan la cabecera `Origin` (`integracion-cierre5.test.ts:161` arma solo `x-forwarded-for`, `cookie` y `Content-Type`; `integracion-cierre5-cobro.test.ts:137-142` igual, salvo las `cabeceras` propias de las notificaciones). El guardia CSRF del handler solo decide cuando la cabecera viene (`capabase_core/src/api/handler.ts:118-121`: `if (origin && …)`), así que C10 y C11 miden sesión, rol, empresa y cuenta suspendida pero no ejercitan ese guardia. RO-118 pide que «una prueba que mute con cookie manda la cabecera `Origin` para ejercitarla». El guardia sigue cubierto en `origin/dev` por `contacto.test.ts` y `operadores.test.ts`, y el test del nicho sí la manda (`capausuario_nicho_juridico/tests/cierre5-integracion.test.ts:51,67`). No es una falla del código de producción ni un Cn sin cumplir.",
+      "sugerencia": "En una vuelta futura o en la próxima tanda, sumar `origin: \"http://localhost\"` a las cabeceras de `llamar` en los dos tests del núcleo (como hace el del nicho) para que el camino medido sea el del navegador real. No bloquea."
+    }
+  ]
+}

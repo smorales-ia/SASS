@@ -6,7 +6,7 @@ import type { Plan } from "@capabase/core/client";
 import { ListaError, ListaVacia } from "../../comun/estados-lista";
 import { BotonAccion, MensajeError } from "../../comun/piezas";
 import { useAccion } from "../../comun/use-accion";
-import { formatoCLP, formatoNumero } from "../../lib/formato";
+import { NOTA_IMPUESTOS_USD, formatoCLP, formatoNumero, formatoUSD, precioEnDolares } from "../../lib/formato";
 import { cn } from "../../lib/utils";
 import { Badge } from "../../ui/badge";
 import { Button } from "../../ui/button";
@@ -129,12 +129,23 @@ function TarjetaPlan({
         <p className="text-sm leading-relaxed text-pretty text-muted-foreground">{plan.descripcion}</p>
       </div>
 
-      <p className="flex items-baseline gap-1.5">
-        <span className="text-2xl font-semibold tabular-nums">{formatoCLP(plan.precioMensual)}</span>
-        {/* precio neto (RF-57) */}
-        {conPrecio ? <span className="text-sm text-muted-foreground">+ IVA</span> : null}
-        {conPrecio ? <span className="text-sm text-muted-foreground">al mes</span> : null}
-      </p>
+      {precioEnDolares(plan) ? (
+        <div className="flex flex-col gap-0.5">
+          {/* precio en dólares con Lemon Squeezy (RF-44 · respuesta P3) */}
+          <p className="flex items-baseline gap-1.5">
+            <span className="text-2xl font-semibold tabular-nums">{formatoUSD(plan.precioUsd ?? "")}</span>
+            <span className="text-sm text-muted-foreground">al mes</span>
+          </p>
+          <p className="text-sm text-muted-foreground">{NOTA_IMPUESTOS_USD}</p>
+        </div>
+      ) : (
+        <p className="flex items-baseline gap-1.5">
+          <span className="text-2xl font-semibold tabular-nums">{formatoCLP(plan.precioMensual)}</span>
+          {/* precio neto (RF-57) */}
+          {conPrecio ? <span className="text-sm text-muted-foreground">+ IVA</span> : null}
+          {conPrecio ? <span className="text-sm text-muted-foreground">al mes</span> : null}
+        </p>
+      )}
 
       <ul className="flex flex-col gap-2 text-sm" aria-label={`Límites del plan ${plan.nombre}`}>
         <li className="flex items-center gap-2">

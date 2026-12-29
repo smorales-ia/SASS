@@ -1,0 +1,32 @@
+{
+  "version": 3,
+  "agente": "recepcion",
+  "modelo": "claude-haiku-5-5",
+  "fecha": "2026-12-25T13:00:00Z",
+  "paso": "recepcion",
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Candado por agente, §Contrato de riesgo", "util": "si" },
+      { "ruta": "CLAUDE.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/issue.md", "util": "si" },
+      { "ruta": "docs/brain/INDICE.md", "util": "parcial" },
+      { "ruta": "docs/brain/spec-mapa.md", "seccion": "filas RF-43, RF-44, RF-76 a RF-82, RN-11", "util": "si" },
+      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "seccion": "§1.10 y §1.15 (tramos del mapa)", "util": "si" },
+      { "ruta": "docs/brain/decisiones/ADR-050-cierre-del-producto.md", "util": "si" },
+      { "ruta": "docs/brain/decisiones/README.md", "util": "si" },
+      { "ruta": "capa_estructura_sass/06-plan-cierre-tandas.md", "seccion": "tabla de tandas", "util": "si" },
+      { "ruta": "factory.config.json", "seccion": "commits, interfaces", "util": "si" },
+      { "ruta": ".fabrica/plantillas/00-recepcion.md", "util": "si" },
+      { "ruta": ".fabrica/aprendizajes.schema.json", "util": "si" },
+      { "ruta": ".claude/skills/reglas-proyecto/SKILL.md", "seccion": "Qué mira cada agente", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Dónde vive hoy la carpeta de entrega del cliente en el código (para RF-77)?",
+        "donde_busco": ["docs/brain/INDICE.md", "Glob capabase_core/src/**/*.ts"],
+        "respuesta_hallada_en": "no hay módulo de carpeta; solo storage/storage.ts (bucket). Sin fila del INDICE."
+      }
+    ]
+  },
+  "items": []
+}

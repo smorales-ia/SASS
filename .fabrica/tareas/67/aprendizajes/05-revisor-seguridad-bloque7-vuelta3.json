@@ -1,0 +1,88 @@
+{
+  "version": 3,
+  "issue": 67,
+  "agente": "revisor-seguridad",
+  "modelo": "claude-fable-5-1",
+  "fecha": "2026-12-26T14:25:00Z",
+  "paso": "revision",
+  "vuelta": 3,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · §Vueltas · §Escala de severidad · FA-111 · FA-141 · FA-147", "util": "si" },
+      { "ruta": "CLAUDE.md", "seccion": "Reglas de oro", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/67/01-spec.md", "seccion": "RF-44 §3, §4, C12-C13, §6 S3", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/03-construccion.md", "seccion": "Archivos de la vuelta 3 · Pendientes del aprobador", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/04-gate.json", "seccion": "sha 337bdd1", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/06-aprobacion.json", "seccion": "pendientes de la vuelta 2 (los dos del probador-rojo)", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/05-rev-seguridad.json", "seccion": "vuelta 2 (dos bajas)", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/02-pruebas.md", "seccion": "Vuelta 3 · pendientes · Candado", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/contexto.md", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/67/issue.md", "seccion": "cabecera (sin llave ni adjuntos)", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-005-doppler-secretos.md", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-004-ambientes-dev-qa-prd.md", "util": "parcial" },
+      { "ruta": ".fabrica/brain/decisiones/DF-001-airtable-cerebro-make-transporte.md", "seccion": "Para la fábrica", "util": "parcial" },
+      { "ruta": "docs/brain/reglas/capa-servidor.md", "seccion": "RO-110 · RO-118", "util": "si" },
+      { "ruta": "factory.config.json", "seccion": "repo.rama_integracion", "util": "si" },
+      { "ruta": ".fabrica/aprendizajes.schema.json", "seccion": "$defs.item · alcance (versión 3)", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "seguridad-01",
+      "tipo": "regla_aplicada",
+      "resumen": "En una vuelta que solo suma tests, el revisor de seguridad mide con el diff desde el commit de la vuelta anterior que el código de producción no cambió y revisa el test nuevo entero",
+      "sintoma": "Ninguno: la regla se aplicó. `git diff 826a534..HEAD --stat ':(exclude).fabrica'` dio un solo archivo, `capabase_core/test/cobro-usd.test.ts` (+30); el gate probó `337bdd1` y los commits posteriores (`e59489c`) solo tocan `.fabrica/`. Los dos hallazgos bajos de las vueltas 1 y 2 siguen en las mismas líneas (`lemonsqueezy.ts:278`, `facturacion.ts:60-63`) porque sus archivos no cambiaron.",
+      "prevencion": "En una vuelta K>1 sin cambios de código (03-construccion.md lo dice), la captura cita el stat del diff desde el commit de la vuelta anterior; si solo salen tests, el informe repite los hallazgos previos con la nota «el archivo no cambió» y revisa el test nuevo entero (datos, almacén, lecturas de env).",
+      "firma": "metodo/vuelta-solo-tests-diff-desde-commit-anterior",
+      "alcance": "factory",
+      "evidencia": [
+        { "comando": "git diff 826a534..HEAD --stat ':(exclude).fabrica'", "extracto": "capabase_core/test/cobro-usd.test.ts | 30 ++++++++++++++++++++++++++++++ · 1 file changed, 30 insertions(+)" },
+        { "comando": "git log --oneline 826a534..HEAD", "extracto": "e59489c chore gate vuelta 3 · 337bdd1 fix vuelta 3 (sin cambios de código) · 0cfc32e test corrige prueba · 1087b39 aprobacion v2 · 58a4386 revision v2 · 11ae2df gate v2" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "seguridad-02",
+      "tipo": "regla_aplicada",
+      "resumen": "El test nuevo que fija el calce solo contra intentos no pagados cierra el hallazgo bajo de la metadata ajena: ahora una regresión en suscripciones.ts:194 se detecta",
+      "sintoma": "Ninguno. `cobro-usd.test.ts:187-206` contrata, paga el intento, deja la cuenta en `sub_2`/`profesional` y vuelve a aplicar un pago con el mismo `intento` y `suscripcionExterna: \"sub_1\"`: afirma `suscripcionExterna: \"sub_2\"`, plan sin cambio, dos cobros y un `operador_pago_sin_plan` con `monto: \"US$ 49.00\"`. En la vuelta 2 la captura seguridad-02 lo dejó como «candidato a test»; el probador-rojo lo sumó en `0cfc32e` y 02-pruebas.md:77-78 dice que la mutación deja 1 fallido.",
+      "prevencion": "Cuando un hallazgo de seguridad queda acotado por una condición del código sin prueba, el revisor lo anota como candidato a test en la captura y el aprobador lo pide al probador-rojo: en la vuelta siguiente el revisor verifica que el caso nuevo afirma exactamente lo que la condición protege (aquí, que la suscripción pagada y el plan no cambian).",
+      "firma": "api/calce-intento-solo-no-pagados",
+      "alcance": "plataforma:lemonsqueezy",
+      "reglas_relacionadas": ["RF-44", "RF-18"],
+      "evidencia": [
+        { "ruta": "capabase_core/test/cobro-usd.test.ts", "linea": 201, "extracto": "expect(await e.sus()).toMatchObject({ planId: \"profesional\", suscripcionExterna: \"sub_2\" });" },
+        { "ruta": "capabase_core/src/plataforma/suscripciones.ts", "linea": 194, "extracto": "(i) => i.proveedor === proveedorId && i.suscripcionExterna === claveIntento && calzaPlan(i.planId, i.monto) && !(pagado.intento && i.pagado)," }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "`cd capabase_core && TZ=UTC pnpm exec vitest run test/cobro-usd.test.ts -t 'suscripción vieja'` en verde; al quitar `&& !(pagado.intento && i.pagado)` de `suscripciones.ts:194` el caso falla.",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "seguridad-03",
+      "tipo": "regla_aplicada",
+      "resumen": "El test nuevo usa solo MemoryStore, carpeta temporal y valores de prueba obvios; sin secretos, sin env real y sin rutas de la fábrica en el bloque",
+      "sintoma": "Ninguno. `cobro-usd.test.ts:88-94` arma `MemoryStore` y `mkdtemp`; las variables van por `cobroFromEnv(ENV_LS)` con valores inventados (`:27-28`) y `vi.stubEnv` (`:57-58`); el RUT es `11.111.111-1`, los correos terminan en `.test` o son el marcador `persona@ejemplo.cl` que ya usan 20 tests vigentes del paquete. El barrido de lo agregado del bloque 7 (`Bearer`/`x-api-key` con valor, `sk_`, `eyJ`, `AKIA`, `BEGIN`, `process.env`, `dangerouslySetInnerHTML`, `eval`, `child_process`) solo da el `Bearer ${c.clave}` del adaptador y su aserción con `APIKEY` de prueba; `git diff --name-only` del bloque no toca `.claude/`, `.github/`, `scripts/fabrica/`, `factory.config.json`, `.env*`, `adjuntos/` ni `idea_base/`.",
+      "prevencion": "Un test del núcleo que toca cobros se revisa por tres cosas: almacén en memoria o temporal (nunca una URL de base), variables por `stubEnv`/objeto propio con valores inventados y datos de persona con marca de prueba. El barrido de secretos se hace sobre las líneas `+` del diff del bloque entero, no solo del commit de la vuelta.",
+      "firma": "tests/cobros-en-memoria-y-valores-inventados",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-110", "RO-118", "RF-44"],
+      "evidencia": [
+        { "ruta": "capabase_core/test/cobro-usd.test.ts", "linea": 90, "extracto": "const store = new MemoryStore();" },
+        { "comando": "git diff 3f78702^..HEAD --name-only | grep -E '^(\\.claude/|\\.github/|scripts/fabrica/|scripts/brain/|factory\\.config\\.json|\\.fabrica/llave\\.json|\\.fabrica/brain/|plataformas/)'", "extracto": "(ninguna)" },
+        { "comando": "git diff origin/dev...HEAD --name-status | grep -iE '\\.env|adjuntos|\\.data/|idea_base'", "extracto": "(ninguno)" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "`grep -nE 'DATABASE_URL|postgres://|PostgresStore' capabase_core/test/cobro-usd.test.ts` sin resultado.",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

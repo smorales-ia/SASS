@@ -1,0 +1,27 @@
+{
+  "revisor": "ui",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "capa_estructura_sass/src/componentes/configuracion/seccion-carpeta.tsx",
+      "linea": 67,
+      "detalle": "«Conectar OneDrive», «Conectar Google Drive», «Desconectar» y «Conectar de nuevo» quedan en 40 px a 375 px: es el alto por defecto de BotonAccion (h-10), igual que en las tarjetas vecinas, pero menor que 44 px.",
+      "sugerencia": "Si se corrige, hacerlo en BotonAccion (h-11 sm:h-10) para todas las pantallas, en un cambio aparte."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capa_estructura_sass/src/componentes/configuracion/seccion-carpeta.tsx",
+      "linea": 79,
+      "detalle": "El estado «vencida» es un párrafo plano, igual a la vista a «conectada»; el paquete tiene Alerta con tono warning (icono y texto) para este tipo de estado.",
+      "sugerencia": "Envolver el mismo texto en <Alerta tono=\"warning\">."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capa_estructura_sass/src/marco/carpeta-pendiente.tsx",
+      "linea": 43,
+      "detalle": "Tras un intento fallido, el aviso repite lo ya visible: el título «No se pudo guardar en la carpeta», la línea «nombre: motivo» y bajo el botón el mismo título con el mismo motivo. Con varias salidas pendientes, además, todos los botones tienen el mismo nombre accesible.",
+      "sugerencia": "Opcional: enlazar cada botón con la línea de su salida mediante aria-describedby. El texto del error puede quedar como está."
+    }
+  ]
+}

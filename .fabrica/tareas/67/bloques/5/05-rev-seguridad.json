@@ -1,0 +1,45 @@
+{
+  "revisor": "seguridad",
+  "veredicto": "aprobado",
+  "bloque": "5/8 · RF-81 envío a la notaría · RF-82 correcciones que se repiten",
+  "vuelta": 2,
+  "sha_revisado": "175631d2a6c7f0924259638c1c9248ecb0d806e0",
+  "resumen": "La vuelta 2 (a81fe40..HEAD) toca 6 archivos y no agrega superficie: ninguna ruta, cuerpo, variable, fetch ni escritura nueva. En el núcleo solo cambia `envio.ts`, que deja de copiar la validación de correo y usa `snapshotRecipient` de `respuesta.ts` (misma expresión `EMAIL_RE`, mismo `trim`, `respuesta.ts` sin cambios): el destinatario sigue saliendo del ítem del mantenedor de la propia empresa. Los otros 5 archivos son de pantalla (jurídico): `comoLeido` y `shownValue` solo cambian cómo se muestra un valor, el `pack` de `useSession()` es el `PackInfo` público de `GET pack`, el `Alert` nuevo de `enviar-documento.tsx` muestra `errorMessage(preparado.error)`, que en una falla de `api.prepareSend` es siempre un `ApiError` del SDK con el texto del núcleo o el canónico (`client.ts:117-139`), y los `AlertDialogTrigger` no cambian quién decide (el servidor revalida: 403/404/409/400). Barrido total contra `origin/dev`: sin secretos, sin `.env*`, sin `.claude/`, `.github/`, hooks, `railway.json`, `.data/` ni `idea_base/`; los tests nuevos usan `MemoryStore`, carpeta temporal, correo doble y datos inventados (`*.test`, `example.com`, RUT 11.111.111-1). Las 7 rutas del bloque siguen con fila en `RUTAS`, caso de aislamiento, cuenta activa y rol editor antes de buscar en las 4 mutaciones (RO-118), 404 para lo ajeno por `paraEmpresa` y CSRF en todo lo que no es GET (`handler.ts:911`). Quedan los mismos tres hallazgos bajos de la vuelta 1, con sus líneas al día.",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/engine/capabase.ts",
+      "linea": 3740,
+      "detalle": "`sendOutput` acepta `texto` de cualquier largo: `body()` lee `req.json()` sin tope (`handler.ts:223`, resto conocido de RO-110 que la spec reconoce en §6) y el texto completo se guarda en `job.envios[].texto` y viaja al proveedor en `textContent`/`htmlContent`. No hay fuga ni escritura ajena; es una vía para engordar el trabajo guardado y el cuerpo que se manda a Brevo. Sin cambios en la vuelta 2.",
+      "sugerencia": "Cuando se cierre el tope de las rutas JSON con sesión (issue pedido `api/json-publico-sin-tope`), sumar un tope propio al texto del envío (p. ej. unos miles de caracteres) con un 400 cuyo texto fije la spec. No se arregla en este bloque: pediría un mensaje nuevo que la spec no tiene."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/engine/capabase.ts",
+      "linea": 3051,
+      "detalle": "`savedEquivalences` (`GET equivalences/accepted`) devuelve `from` y `to` de todas las equivalencias aceptadas de la empresa a cualquier sesión con rol lector, incluida la sesión de soporte del operador (RO-118: «la sesión de soporte es lector»; el handler solo le bloquea lo que no es GET, `handler.ts:908`). Los valores son texto leído de documentos de clientes (RUT, monto, fecha, número y porcentaje y las claves de `SIN_EQUIVALENCIA` quedan fuera, lo que acota el dato). Lo decide la spec (RF-82 · C22, Respuesta P2: lista para todo rol), así que no es un incumplimiento; se deja a la vista. Sin cambios en la vuelta 2.",
+      "sugerencia": "Si en INT-1 o en una tarea posterior se revisa qué GET ve la sesión de soporte (RO-118: «las GET que entregan todo exigen rol»), incluir esta ruta en esa lista. Sin cambio en este bloque."
+    },
+    {
+      "severidad": "baja",
+      "archivo": ".fabrica/tareas/67/01-spec.md",
+      "linea": 423,
+      "detalle": "La política de privacidad del nicho (`capausuario_nicho_juridico/components/app/privacidad.tsx`) no nombra que la escritura (con datos personales de compradores) puede salir por correo a un tercero que la persona elige (RF-81). La spec lo deja fuera de alcance en §8 para `smorales-ia`; la skill `reglas-proyecto` §Mensajes pide que un texto legal solo prometa lo que el código hace, y hoy no promete nada que este envío contradiga, pero tampoco lo informa.",
+      "sugerencia": "Llevarlo a «Pendientes» del PR para que `smorales-ia` decida si suma una frase a la política de privacidad (envío a un tercero elegido por la persona, con copia a quien confirma). Fuera del alcance del bloque."
+    }
+  ],
+  "verificado_sin_hallazgo": [
+    "Vuelta 2 (`git diff a81fe40..HEAD ':(exclude).fabrica'`): 6 archivos, 82 líneas agregadas; ninguna con `process.env`, `NEXT_PUBLIC_*`, `fetch(`, `dangerouslySetInnerHTML`, clave, token, `Bearer` ni `api-key` con valor.",
+    "Secretos y rutas prohibidas en el diff total (`git diff origin/dev...HEAD`): ningún `.env*`, `.claude/`, `.github/`, hook, `railway.json`, `settings.json`, `llave.json`, `.data/` ni `idea_base/`; las líneas que nombran `CLIENT_SECRET`, `CAPABASE_CLAVE_CIFRADO` o `refreshToken` son nombres de variables y tipos de los bloques 2 y 3 ya revisados, sin valores. `BREVO_API_KEY: \"clave-falsa-de-prueba\"` en `correo.test.ts:22` es un valor de prueba obvio.",
+    "envio.ts:30 (`recipientOf`): `snapshotRecipient({ selectionSnapshots: { item: item.data } }, `item.${send.emailField}`)` lee `item.data[emailField]` y aplica la misma `EMAIL_RE` y `trim` que antes (`respuesta.ts:14-15, 26-32`, sin cambios en el diff). El ítem sigue saliendo de `catalogItems(s.org.id).get(destinoId)` con `item.catalogId === catalog.id` (`capabase.ts:3741-3743`); `para-empresa.ts:28` filtra el `get` por empresa.",
+    "enviar-documento.tsx:65-75: el `Alert` nuevo muestra `errorMessage(preparado.error)`; `api.prepareSend` solo falla con `ApiError` (`client.ts:125` sin red con el texto canónico; `:128-139` con el `error` del núcleo o el canónico). `lib/format.ts:4-8` devuelve el mismo `e.message` que `mensajeDeError` de `capa_estructura_sass/src/comun/use-accion.ts:8-10`: ningún texto técnico nuevo llega a la pantalla. `lib/format.ts` no está en el diff.",
+    "enviar-documento.tsx:132-136 y equivalencias-guardadas.tsx:145-149: `AlertDialogTrigger asChild` solo abre el diálogo; `canEdit` sigue ocultando botones y el servidor revalida (`sendOutput` 403/404/409/400, `removeEquivalence` 403/404).",
+    "revision/page.tsx:135 y :140-142: `correcciones` se deriva de `job.fields[*].history` y `comoLeido` solo cambia `origin` en una copia para ordenar; nada se envía al servidor distinto de antes (`api.reviewFields(job.id, changes)` en :181).",
+    "equivalence-proposals.tsx:36,49 y equivalencias-guardadas.tsx:45,67: `pack` de `useSession()` es el `PackInfo` de `GET pack` (ruta pública, `handler.ts:376`), sin `missingInputs` ni `equivalences`; `shownValue` (`lib/field-values.ts:43-47`) solo formatea. field-row.tsx:238 muestra `equivalence.from` con `shownValue`, mismo dato que antes.",
+    "Capa de servidor (sin cambios en la vuelta, re-verificado en HEAD): `sendOutput` (:3733-3735), `ownProposal` (:3023-3028) y `removeEquivalence` (:3064-3068) llaman `exigirCuentaActiva` y `requireRole(s, \"editor\")` antes del primer `get`; `getJob` (:1591-1595) responde 404 a lo ajeno; `handler.ts:905-911` bloquea la sesión de soporte en todo lo que no es GET y exige mismo origen en las mutaciones con cookie; `postgres-store.ts:174` usa parámetros (`$1`, `$2`).",
+    "Correo (sin cambios en la vuelta): `htmlCorreo` escapa cada línea del texto (`correo.ts`), la firma HMAC del webhook se calcula sobre el cuerpo con `adjuntos` (`:118-120`), `enviarPost` nunca pone la clave ni la dirección en el `Error` (`:127-136`), la consola enmascara la dirección y no imprime adjuntos (`:87`, `:139-143`).",
+    "Tests del bloque: `envio-documento.test.ts`, `equivalencias.test.ts`, `envio-notaria.test.ts` y `equivalencias.test.ts` (jurídico) usan `MemoryStore` o `mkdtemp`; sin `PostgresStore`, `DATABASE_URL`, `process.env` ni `fetch` real; dominios `@prueba.test`, `@destino.test`, `@example.com`; RUT 11.111.111-1 y 22.222.222-2; `muestras/Operación de ejemplo` (RO-86), nunca `idea_base/`.",
+    "Adjuntos del pedido (FA-147): la tarea no tiene carpeta `adjuntos/` ni `00-adjuntos.md`; ningún archivo de `adjuntos/` en el diff ni código que lea esa carpeta.",
+    "Permisos de la factory: ningún cambio en `.claude/`, `.github/`, hooks ni guardia. `04-gate.json` tiene `sha` 175631d (el commit de código de la vuelta); HEAD 4a3fad9 solo agrega `.fabrica/`."
+  ]
+}

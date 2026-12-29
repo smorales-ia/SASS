@@ -1,0 +1,87 @@
+{
+  "version": 3,
+  "issue": 67,
+  "agente": "redactor-spec",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-26T02:00:00Z",
+  "paso": "spec",
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/issue.md", "seccion": "Respuestas RF-79 · P1, P2", "util": "si" },
+      { "ruta": "docs/brain/spec-mapa.md", "seccion": "RF-79, §1.15", "util": "si" },
+      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "seccion": "§1.15 (212-223)", "util": "si" },
+      { "ruta": "capabase_core/src/engine/capabase.ts", "seccion": "launch, init, process, approve, failJob, cancel, deleteJob, deleteOrg (líneas re-medidas)", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/01-spec-RF-80.md", "seccion": "§3 NO, S9", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/01-spec-RF-76.md", "seccion": "§6", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/67/01-spec-INT-1.md", "seccion": "citas a RF-79", "util": "si" },
+      { "ruta": ".fabrica/aprendizajes.schema.json", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "redactor-spec-01",
+      "tipo": "decision_tomada",
+      "resumen": "El responsable fijó RF-79: una empresa tiene a lo más un trabajo en curso en toda la cola, aunque nadie más espere (antes S1, P1); va en C3 y C18.",
+      "firma": "spec/cola-capacidad-por-empresa",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-79"],
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/67/issue.md", "linea": 20, "extracto": "RF-79 · P1: siempre de a uno por empresa, como en S1." },
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "linea": 219, "extracto": "ninguna empresa ocupa toda la capacidad" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "La Spec §1.15 RF-79 podría decir «una empresa, un trabajo en curso a la vez» para que la próxima lectura no repita la pregunta.",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-02",
+      "tipo": "decision_tomada",
+      "resumen": "El responsable fijó RF-79 «se reintenta hasta 3 veces» = 1 intento más 3 reintentos (4 corridas); va en C4, C6, C15 y C16.",
+      "firma": "spec/cola-numero-de-reintentos",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-79"],
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/67/issue.md", "linea": 21, "extracto": "RF-79 · P2: 1 intento más 3 reintentos, como en S4." },
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "linea": 219, "extracto": "cada uno se reintenta hasta 3 veces" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-03",
+      "tipo": "leccion",
+      "resumen": "Al reescribir una spec de tanda con Respuestas, conservar la numeración de Cn y Sn que cita la spec INT-1: los nuevos van al final y los supuestos resueltos se nombran sin renumerar.",
+      "firma": "spec/respuestas-conservar-numeracion",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/67/01-spec-INT-1.md", "linea": 419, "extracto": "une RF-76 · S2 y su NO de `TAREAS`, RF-78 · S3 y su NO de rutas, RF-79 · C9 y S5" },
+        { "ruta": ".claude/skills/spec-factory/SKILL.md", "extracto": "esa pregunta sale de §8 y su supuesto de §7" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-04",
+      "tipo": "regla_aplicada",
+      "resumen": "RO-106: la toma de la cola se arma con update (FOR UPDATE en Postgres) y se prueba en los tres almacenes, no con insert «Duplicado».",
+      "firma": "spec/cola-toma-atomica-tres-almacenes",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-106"],
+      "evidencia": [
+        { "ruta": "capabase_core/src/store/postgres-store.ts", "linea": 205, "extracto": "select data from ... where collection = $1 and id = $2 for update" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "media",
+      "confianza": "medida"
+    }
+  ]
+}

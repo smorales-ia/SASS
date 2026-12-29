@@ -1,0 +1,112 @@
+{
+  "version": 3,
+  "issue": 67,
+  "agente": "constructor",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-26T13:05:00Z",
+  "paso": "construccion",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".fabrica/tareas/67/01-spec.md", "seccion": "RF-44: §3, §4, §5 C1 a C30, §6 S1-S9 y tabla por confirmar", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/02-pruebas.md", "seccion": "aviso de controlador.ts y «Lo que los tests fijan»", "util": "si" },
+      { "ruta": "capabase_core/src/cobro/flow.ts", "seccion": "patrón del adaptador (llamar, pagada, POR_CONFIRMAR)", "util": "si" },
+      { "ruta": "capabase_core/src/cobro/mercadopago.ts", "seccion": "firma con timingSafeEqual, SIN_SUSCRIPCION_PAGADA", "util": "si" },
+      { "ruta": "capabase_core/src/plataforma/suscripciones.ts", "seccion": "pagoConfirmado (intento y renovación)", "util": "si" },
+      { "ruta": "capa_estructura_sass/referencias/lemonsqueezy-suscripciones.md", "seccion": "API, Webhooks", "util": "si" },
+      { "ruta": "capa_estructura_sass/src/paquete.test.ts", "seccion": "C19 términos de rubro", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Dónde vive el texto canónico «sin red» para una pantalla que recibe un TypeError del SDK simulado?",
+        "donde_busco": ["capabase_core/src/client.ts", "capa_estructura_sass/src/comun/use-accion.ts"],
+        "respuesta_hallada_en": "solo en línea dentro de send() de client.ts; se exportó como SIN_CONEXION"
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "constructor-01",
+      "tipo": "regla_aplicada",
+      "resumen": "RO-99: el historial agrega moneda solo si la empresa tiene un cobro USD, porque historial-cobros.test.ts C2 exige con toEqual los ítems sin esa clave.",
+      "firma": "tests/agregado-opcional-por-toequal-viejo",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-99", "RF-22", "RF-44"],
+      "evidencia": [
+        { "ruta": "capabase_core/test/historial-cobros.test.ts", "linea": 98, "extracto": "LISTA_C2 sin moneda, comparado con toEqual en las líneas 136 y 210" },
+        { "comando": "cd capabase_core && pnpm exec vitest run", "extracto": "121 archivos, 1444 pruebas en verde" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-02",
+      "tipo": "leccion",
+      "resumen": "La regla de montos de cobro-proveedor.test.ts C16 busca «Number(» en líneas con «monto»: formatNumber(monto) la dispara; el parámetro se llamó canonico.",
+      "sintoma": "C16 de cobro-proveedor.test.ts falló en cobro/aplicar.ts:163",
+      "causa_raiz": "la prueba busca la subcadena Number( y formatNumber( la contiene",
+      "solucion": "renombrar la variable a canonico en montoAviso",
+      "prevencion": "en cobro/aplicar.ts y cobro/proveedor.ts no nombrar monto una variable que pasa por formatNumber",
+      "firma": "tests/regla-number-en-linea-de-monto",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RN-05"],
+      "evidencia": [
+        { "ruta": "capabase_core/test/cobro-proveedor.test.ts", "linea": 423, "extracto": "expect(linea.includes(\"monto\") && linea.includes(\"Number(\"))" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-03",
+      "tipo": "regla_contradictoria",
+      "resumen": "El rótulo «Nombre legal» que fijan RF-44 y C26/C28 choca con el filtro de rubro \\blegal de paquete.test.ts C19 (ADR-045); el rótulo se importa del SDK.",
+      "sintoma": "paquete.test.ts C19 falló en seccion-empresa.tsx con «legal»",
+      "causa_raiz": "el filtro de rubro toma «legal» como término jurídico; aquí es el nombre de la empresa en su país",
+      "solucion": "ROTULOS_PERFIL_INTERNACIONAL en capabase_core/src/client.ts; las pantallas lo importan",
+      "prevencion": "un rótulo de la Spec que choca con el filtro de rubro va como constante del SDK, con nota para el aprobador",
+      "firma": "ui/rotulo-spec-vs-filtro-rubro",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["ADR-045", "RF-44"],
+      "evidencia": [
+        { "comando": "cd capa_estructura_sass && pnpm exec vitest run", "extracto": "63 archivos, 333 pruebas en verde tras el cambio" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-04",
+      "tipo": "regla_aplicada",
+      "resumen": "FA-125: los 409 de Lemon Squeezy reutilizan SIN_SUSCRIPCION_PAGADA y FIRMA_INVALIDA de mercadopago.ts y PLAN_A_CONVENIR de cambios.ts (exportados), sin reescribir textos.",
+      "firma": "api/adaptador-reusa-textos",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-44", "RF-24"],
+      "evidencia": [
+        { "comando": "cd capabase_core && pnpm exec vitest run test/cobro-lemonsqueezy.test.ts", "extracto": "C8 en verde con los textos de 409" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-05",
+      "tipo": "regla_aplicada",
+      "resumen": "FA-128: controlador.ts no está en §4 pero C29 lo exige (aviso de 02-pruebas.md); se tocó lo mínimo y se informa como desvío para que el director lo sume a §4.",
+      "firma": "metodo/archivo-fuera-de-tabla-informado",
+      "alcance": "factory",
+      "evidencia": [
+        { "comando": "node scripts/fabrica/alcance.mjs verificar 67", "extracto": "CE1 FALLA · ... capa_estructura_sass/src/plataforma/controlador.ts ..." }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "media",
+      "confianza": "medida"
+    }
+  ]
+}

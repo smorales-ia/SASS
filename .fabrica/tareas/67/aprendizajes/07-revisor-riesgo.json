@@ -1,0 +1,86 @@
+{
+  "version": 3,
+  "issue": 67,
+  "agente": "revisor-riesgo",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-26T12:00:00Z",
+  "paso": "riesgo",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Contrato de riesgo · Tanda", "util": "si" },
+      { "ruta": "CLAUDE.md", "util": "parcial" },
+      { "ruta": "factory.config.json", "seccion": "repo.rama_integracion · riesgo.reglas_proyecto · frenos.limite_lineas_riesgo", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/01-spec.md", "seccion": "§6 Riesgos y supuestos", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/01-spec-RF-79.md", "seccion": "§6 Riesgos y supuestos", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/01-spec-RF-77.md", "seccion": "§6 Riesgos y supuestos", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/bloques/8/03-construccion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/bloques/3/06-aprobacion.json", "seccion": "descartes", "util": "si" },
+      { "ruta": ".fabrica/aprendizajes.schema.json", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-riesgo-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "riesgo.reglas_proyecto no cubre tres carpetas nuevas del núcleo: capabase_core/src/carpeta/**, cola/** y noche/**",
+      "sintoma": "#67 agrega OAuth con OneDrive y Google Drive (token de renovación cifrado, DELETE en la cuenta del cliente), una cola persistente con reintentos para todos los nichos y un trabajo nocturno que manda correos reales. El script no marca ninguno de esos archivos: el PR sale alto solo por engine/api/cobro/avisos/tareas y la tanda",
+      "causa_raiz": "la lista de reglas_proyecto se escribe por carpeta y no crece cuando el núcleo suma una carpeta nueva (ya pasó con entrada/** en #66)",
+      "prevencion": "sumar capabase_core/src/carpeta/**, capabase_core/src/cola/** y capabase_core/src/noche/** como alto, con excepto_tests; mejor aún, un alto por omisión para cualquier capabase_core/src/** que no tenga regla",
+      "firma": "api/nucleo-carpeta-nueva-sin-regla-riesgo",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "capabase_core/src/carpeta/onedrive.ts", "linea": 145, "extracto": "const res = await t.pedir(url, { method: \"DELETE\", headers: { \"If-Match\": item.marca } });" },
+        { "ruta": "capabase_core/src/carpeta/conexion.ts", "linea": 205, "extracto": "credencial: cifrar(token.refresh_token, cfg.clave)," },
+        { "ruta": "capabase_core/src/cola/cola.ts", "linea": 70, "extracto": "return this.store.collection<TrabajoCola>(\"cola_trabajos\");" },
+        { "comando": "node scripts/fabrica/riesgo.mjs origin/dev HEAD", "extracto": "28 motivos; ninguno para capabase_core/src/carpeta, cola ni noche" }
+      ],
+      "destino_sugerido": "check_ci",
+      "destino_ruta": "factory.config.json",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "en riesgo.reglas_proyecto: { nivel: 'alto', patron: 'capabase_core/src/carpeta/**', excepto_tests: true } (igual para cola/** y noche/**); check: reglaDeRuta('capabase_core/src/cola/cola.ts').nivel === 'alto'. Alternativa: un check que falle si existe una carpeta en capabase_core/src/ que ninguna regla de reglas_proyecto nombra",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-riesgo-02",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Una colección nueva por empresa (vistos_carpeta) entró sin sumarse a POR_EMPRESA de la guardia de aislamiento, y el descarte «para INT-1» no se cumplió",
+      "sintoma": "El aprobador del bloque 3 descartó la media de rev-seguridad por estar fuera de §4 y la dejó para el bloque de integración. INT-1 cerró sin sumarla: aislamiento.test.ts:41 sigue sin vistos_carpeta",
+      "causa_raiz": "un descarte que deja algo «para un bloque posterior» no pasa a la spec de ese bloque, así que nadie lo construye",
+      "prevencion": "un check que liste las colecciones abiertas con paraEmpresa(...).collection(\"x\") en capabase_core/src y exija que cada una esté en POR_EMPRESA",
+      "firma": "datos/coleccion-empresa-fuera-de-guardia",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "capabase_core/src/tareas/carpeta-vigilada.ts", "linea": 130, "extracto": "return this.deps.store.paraEmpresa(orgId).collection<RegistroVisto>(VISTOS);" },
+        { "ruta": "capabase_core/test/aislamiento.test.ts", "linea": 41, "extracto": "const POR_EMPRESA = [\"jobs\", ..., \"conexiones_carpeta\", \"equivalencias\"];" },
+        { "ruta": ".fabrica/tareas/67/bloques/3/06-aprobacion.json", "extracto": "Queda para el bloque de integración INT" }
+      ],
+      "destino_sugerido": "test",
+      "destino_ruta": "capabase_core/test/aislamiento.test.ts",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "test que haga grep de /paraEmpresa\\([^)]*\\)\\.collection<[^>]*>\\(\\s*(\"[a-z_]+\"|[A-Z_]+)/ en capabase_core/src, resuelva las constantes y compare con POR_EMPRESA",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-riesgo-03",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Un *.test-kit.ts dentro de una ruta alta cuenta como código alto aunque la regla tenga excepto_tests",
+      "sintoma": "capabase_core/src/cobro/contrato.test-kit.ts sale alto por cobro/**. No cambió el nivel de #67, que ya era alto por otras rutas",
+      "causa_raiz": "el patrón de test de riesgo.mjs reconoce *.test.* y *.spec.*, pero no *.test-kit.*",
+      "prevencion": "decidir si un kit de pruebas dentro de src/ es test o código. Si es test, sumar *.test-kit.* al patrón",
+      "firma": "factory/riesgo-test-kit-no-es-test",
+      "alcance": "factory",
+      "evidencia": [
+        { "comando": "node scripts/fabrica/riesgo.mjs origin/dev HEAD", "extracto": "capabase_core/src/cobro/contrato.test-kit.ts — alto — cobro y notificaciones de pago" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "si se decide que es test: en riesgo.mjs, el regex de tests acepta /\\.test(-kit)?\\./; check: esTest('a/b.test-kit.ts') === true",
+      "severidad": "baja",
+      "confianza": "inferida"
+    }
+  ]
+}

@@ -1,0 +1,50 @@
+{
+  "version": 3,
+  "issue": 67,
+  "agente": "revisor-ux",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-26T10:40:00Z",
+  "paso": "revision",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/01-spec.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/03-construccion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/04-gate.json", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/67/contexto.md", "util": "parcial" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-ux-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Una relectura atada al guardado de la página no cubre otro componente que llama a la misma mutación",
+      "firma": "ui/relectura-no-cubre-todas-las-mutaciones",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "capausuario_nicho_juridico/components/review/cross-checks.tsx", "linea": 79, "extracto": "await encolar(() => api.reviewFields(job.id, ...))" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "rg 'api\\.reviewFields' en el nicho: cada llamada con value avisa a quien relee las propuestas",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-ux-02",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Un diálogo controlado que se abre con un botón suelto, sin Trigger de Radix, no devuelve el foco al cerrar",
+      "firma": "ui/dialogo-sin-trigger-pierde-foco",
+      "alcance": "plataforma:radix",
+      "evidencia": [
+        { "ruta": "capausuario_nicho_juridico/components/app/enviar-documento.tsx", "linea": 123, "extracto": "<Button variant=\"brand\" ... onClick={() => setAbierto(true)}>" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "inferida"
+    }
+  ]
+}

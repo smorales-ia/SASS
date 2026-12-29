@@ -1,0 +1,51 @@
+{
+  "version": 3,
+  "issue": 67,
+  "agente": "probador-gate",
+  "modelo": "claude-haiku-5-5",
+  "fecha": "2026-12-26T08:15:00Z",
+  "paso": "gate",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Carril, §Candado, §Dónde se compila", "util": "si" },
+      { "ruta": ".fabrica/brain/reglas.md", "seccion": "§comandos: FA-131, FA-135, FA-138, FA-141", "util": "si" },
+      { "ruta": ".github/workflows/gate.yml", "seccion": "pasos de gate (factory.config.json) y alcance", "util": "si" },
+      { "ruta": "factory.config.json", "seccion": "gate.completo, gate.liviano, gate.entorno", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/01-spec.md", "seccion": "bloque 4, RF-80, C1 a C27", "util": "si" },
+      { "ruta": ".fabrica/aprendizajes.schema.json", "seccion": "item, severidad, confianza, alcance", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "probador-gate-01",
+      "tipo": "error_gate",
+      "resumen": "test: 7 pruebas de capabase_core fallan (avisos-catalogo, avisos-textos, tareas-hora, tareas) al agregar tareas y avisos de la noche",
+      "sintoma": "TZ=UTC pnpm run test sale con codigo 1: 'Test Files 4 failed | 111 passed (115)', 'Tests 7 failed | 1348 passed (1355)'. Primer error: 'AssertionError: resumen_noche: expected 'usuario' to be 'admins'' en test/avisos-catalogo.test.ts:84; tambien 'expected [ …(14) ] to have a length of 12' en test/tareas-hora.test.ts:121.",
+      "causa_raiz": "Las listas fijas de tareas y avisos de esas pruebas no coinciden con el catalogo actual del núcleo: el aviso resumen_noche aparece con destinatarios 'usuario' y las tareas suman 14 frente a 12 esperadas. El bloque 4 todavía no agregó la lista que la spec §4 pide actualizar (RO-99); el código y las pruebas de la tanda no coinciden.",
+      "solucion": "Pendiente para el constructor (vuelta 1 del bloque 4): actualizar las listas y conteos fijados en los archivos de §4 de la spec (RO-99: 'contiene' en vez de último lugar o total) y alinear destinatarios de resumen_noche con C16 (usuario). No lo edita el probador.",
+      "firma": "tests/listas-noche-avisos-tareas",
+      "alcance": "proyecto",
+      "evidencia": [
+        {
+          "ruta": "capabase_core/test/avisos-catalogo.test.ts",
+          "linea": 84,
+          "comando": "TZ=UTC pnpm run test",
+          "extracto": "FAIL test/avisos-catalogo.test.ts > RF-29 · catálogo de eventos > C2 · destinatarios según la columna A quién. AssertionError: resumen_noche: expected 'usuario' to be 'admins'. Test Files 4 failed | 111 passed (115). Tests 7 failed | 1348 passed (1355). ERR_PNPM_RECURSIVE_RUN_FIRST_FAIL"
+        },
+        {
+          "ruta": "capabase_core/test/tareas-hora.test.ts",
+          "linea": 121,
+          "comando": "TZ=UTC pnpm run test",
+          "extracto": "FAIL test/tareas-hora.test.ts > RF-28 · revisión cada hora > C5. AssertionError: expected [ …(14) ] to have a length of 12 but got 14"
+        }
+      ],
+      "destino_sugerido": "test",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Que los conteos y listas de RF-28 y RF-29 se deriven de TAREAS y del catalogo de avisos (o se usen 'contiene') en vez de numeros fijos.",
+      "severidad": "media",
+      "confianza": "medida"
+    }
+  ]
+}

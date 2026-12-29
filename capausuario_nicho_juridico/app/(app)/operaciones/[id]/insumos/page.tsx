@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { api, type DocumentTypeDef, type Job } from "@capabase/core/client";
+import { NO_SE_PUDO_GUARDAR_EN_CARPETA, api, type DocumentTypeDef, type Job } from "@capabase/core/client";
 import { AlertTriangle, ArrowRight, CheckCircle2, Circle, Copy, File, FileImage, FileSpreadsheet, FileText, FileUp, FolderOpen, Loader2, Mail, RefreshCw, ScanText, ShieldCheck, Upload, X } from "lucide-react";
 import { toast } from "sonner";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -269,6 +269,12 @@ function InsumosEditor({ job, onChange, onReload }: { job: Job; onChange: (j: Jo
                           </div>
                           {f.readError ? <p className="mt-1 text-xs text-danger">{f.readError}</p> : null}
                           {f.unreadablePages?.length ? <p className="mt-1 text-xs font-medium text-warning">{textoPaginasSinLeer(f.unreadablePages)}</p> : null}
+                          {/* #67 RF-76: la copia a la carpeta falló; el insumo quedó guardado igual */}
+                          {f.folderCopyError ? (
+                            <p className="mt-1 text-xs font-medium text-warning">
+                              {NO_SE_PUDO_GUARDAR_EN_CARPETA}: {f.folderCopyError}
+                            </p>
+                          ) : null}
                         </div>
                         {canEdit ? <RemoveFileButton job={job} fileId={f.id} name={f.name} onRemoved={onChange} /> : null}
                       </CardContent>

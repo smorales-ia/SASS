@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { api } from "@capabase/core/client";
-import { ListaBienvenida, ProximosVencimientos } from "@capabase/estructura/marco";
+import { ListaBienvenida, ProximosVencimientos, ResultadoNoche } from "@capabase/estructura/marco";
 import { AlertTriangle, ArrowRight, ClipboardCheck, Clock3, FileCheck2, FileText, Landmark, MailCheck, Plus, Scale, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -79,6 +79,9 @@ export default function InicioPage() {
           ))
         )}
       </section>
+
+      {/* #67 RF-80: lo que dejó la noche (solo con el trabajo nocturno habilitado y una noche con resultados) */}
+      <ResultadoNoche hrefOperacion={(jobId) => `/operaciones/${jobId}`} />
 
       {/* #66 RF-72: lo que vence en los próximos 14 días, cada fecha con el enlace a su operación */}
       <ProximosVencimientos hrefOperacion={(jobId) => `/operaciones/${jobId}`} />

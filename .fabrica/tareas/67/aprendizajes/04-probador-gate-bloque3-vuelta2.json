@@ -1,0 +1,20 @@
+{
+  "version": 3,
+  "agente": "probador-gate",
+  "issue": 67,
+  "modelo": "claude-haiku-5-5",
+  "fecha": "2026-12-26T07:00:00Z",
+  "paso": "gate",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Carril de la tarea · §Dónde se compila", "util": "si" },
+      { "ruta": "docs/brain/reglas/comandos.md", "seccion": "RO-36 · RO-26", "util": "si" },
+      { "ruta": ".github/workflows/gate.yml", "util": "si" },
+      { "ruta": "factory.config.json", "seccion": "gate", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/01-spec.md", "seccion": "§4 Archivos a tocar", "util": "parcial" }
+    ],
+    "no_encontrado": []
+  },
+  "items": []
+}

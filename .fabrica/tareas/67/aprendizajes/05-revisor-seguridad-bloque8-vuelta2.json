@@ -1,0 +1,113 @@
+{
+  "version": 3,
+  "issue": 67,
+  "agente": "revisor-seguridad",
+  "modelo": "claude-fable-5-1",
+  "fecha": "2026-12-26T16:05:00Z",
+  "paso": "revision",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · §Vueltas · §Escala de severidad · FA-111 · FA-141 · FA-147", "util": "si" },
+      { "ruta": "CLAUDE.md", "seccion": "Reglas de oro (idea_base fuera de git, muestras/ para pruebas)", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/01-spec.md", "seccion": "INT-1 §3, §4, C10, C11, C23, C25", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/03-construccion.md", "seccion": "vuelta 2: sin código de producción; arreglo del probador-rojo en 2465055", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/04-gate.json", "seccion": "sha c7473fc · ok true", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/06-aprobacion.json", "seccion": "pendientes de la vuelta 1 (no-explicit-any y repetir gate y revisores)", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/contexto.md", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/67/tanda.md", "seccion": "bloque 8 en revisión, vuelta 2", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/67/issue.md", "seccion": "cabecera (sin llave ni adjuntos)", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/bloques/7/05-rev-seguridad.json", "seccion": "las dos bajas de bloques anteriores (archivos no tocados por el bloque 8)", "util": "parcial" },
+      { "ruta": ".fabrica/brain/decisiones/DF-005-doppler-secretos.md", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-004-ambientes-dev-qa-prd.md", "util": "parcial" },
+      { "ruta": ".fabrica/brain/decisiones/DF-001-airtable-cerebro-make-transporte.md", "seccion": "Para la fábrica", "util": "parcial" },
+      { "ruta": "docs/brain/reglas/capa-servidor.md", "seccion": "RO-110 · RO-118", "util": "si" },
+      { "ruta": "factory.config.json", "seccion": "repo.rama_integracion = dev", "util": "si" },
+      { "ruta": ".fabrica/aprendizajes.schema.json", "seccion": "$defs.item · alcance (versión 3)", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "seguridad-01",
+      "tipo": "regla_aplicada",
+      "resumen": "El bloque de integración de una tanda solo agrega tests: el barrido de secretos, .env, .claude/.github y escrituras a producción se hace sobre el diff entero de la tanda, y la lectura entera sobre los cuatro archivos del bloque",
+      "sintoma": "Ninguno: la regla se aplicó. `git diff a4f9b71^...HEAD --name-status ':(exclude).fabrica'` da solo los cuatro tests del §4 de INT-1 (A); el diff de la tanda entera (123 archivos) no trae `.env*`, `.claude/`, `.github/`, `scripts/fabrica/`, `.data/` ni `idea_base/`, y el grep de patrones de secreto sobre sus líneas `+` no da nada. El gate probó `c7473fc` y el único commit posterior (`55d7ef6`) solo toca `.fabrica/` (`git diff --stat c7473fc HEAD ':(exclude).fabrica'` vacío).",
+      "prevencion": "En el bloque de integración (INT-1) el revisor de seguridad lee los tests nuevos enteros (almacén, carpeta temporal, `fetch` simulado, variables por `stubEnv`, datos de prueba) y corre el barrido de secretos y rutas prohibidas sobre `git diff origin/<integración>...HEAD`, no solo sobre el bloque: es la última revisión antes del riesgo y la auditoría de toda la tanda.",
+      "firma": "metodo/integracion-tanda-barrido-diff-entero",
+      "alcance": "factory",
+      "evidencia": [
+        { "comando": "git diff a4f9b71^...HEAD --name-status -- . ':(exclude).fabrica'", "extracto": "A capa_estructura_sass/src/contenedores/cierre5-integracion.test.tsx · A capabase_core/test/integracion-cierre5-cobro.test.ts · A capabase_core/test/integracion-cierre5.test.ts · A capausuario_nicho_juridico/tests/cierre5-integracion.test.ts" },
+        { "comando": "git diff origin/dev...HEAD --name-status | grep -iE '\\.env|^\\S+\\s+(\\.claude|\\.github|scripts/fabrica|\\.fabrica/llave)|\\.data/|idea_base'", "extracto": "(ninguno)" },
+        { "comando": "git diff --stat c7473fc HEAD -- . ':(exclude).fabrica'", "extracto": "(vacío: el commit del gate solo toca .fabrica/)" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "seguridad-02",
+      "tipo": "regla_aplicada",
+      "resumen": "Los tests de integración miden lo que la capa de servidor protege: matriz de rol, empresa ajena (404), cuenta suspendida (402), firma del webhook con otro secreto (401), proveedor no elegido (404) y secretos que no se serializan",
+      "sintoma": "Ninguno. `integracion-cierre5.test.ts:644-668` recorre las 16 rutas nuevas con lector, editora, admin de otra empresa y sin cookie y afirma los cuerpos canónicos; `:724-742` repite las escrituras con la suscripción `suspendida` (402) y comprueba que nada cambió; `integracion-cierre5-cobro.test.ts:364` firma el aviso de Lemon Squeezy con `otro_secreto` y espera 401; `:420` y `:431` afirman que `JSON.stringify` del proveedor no contiene ningún valor de sus variables; `integracion-cierre5.test.ts:365` y `:799` afirman que el refresh token simulado no queda en la base ni en los correos. `C23` (`:869`) fija que las rutas públicas son las 21 de `origin/dev`: la tanda no abre ninguna.",
+      "prevencion": "Una tanda que suma rutas al handler cierra con un test de integración que recorra la matriz rol × empresa × cuenta sobre todas las rutas nuevas y fije la lista de rutas públicas literal: así el revisor de seguridad del bloque de integración verifica RO-118 de una vez sobre toda la tanda, en lugar de ruta por ruta.",
+      "firma": "api/matriz-permisos-integracion-tanda",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-118", "RN-01", "RF-13"],
+      "evidencia": [
+        { "ruta": "capabase_core/test/integracion-cierre5.test.ts", "linea": 661, "extracto": "for (const [metodo, ruta, body, lector, editora, adminB, anonimo] of tabla) { … await pide(\"sin cookie\", undefined, metodo, ruta, body, anonimo); }" },
+        { "ruta": "capabase_core/test/integracion-cierre5-cobro.test.ts", "linea": 364, "extracto": "expect((await lsNotifica(w, \"subscription_payment_success\", facturaLs, { org_id: w.oid }, \"otro_secreto\")).status).toBe(401);" },
+        { "ruta": "capabase_core/test/integracion-cierre5.test.ts", "linea": 869, "extracto": "expect(RUTAS.filter((r) => !r.sesion && !r.operador).map(clave).sort()).toEqual([...PUBLICAS_PERMITIDAS].sort());" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "`cd capabase_core && TZ=UTC pnpm exec vitest run test/integracion-cierre5.test.ts -t 'C10'` en verde; al quitar `app.requireRole` de una ruta nueva del handler, el caso falla.",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "seguridad-03",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Los dos tests de integración del núcleo mutan con cookie sin la cabecera Origin, así que el guardia CSRF (que solo decide cuando la cabecera viene) no se ejercita en ellos",
+      "sintoma": "`integracion-cierre5.test.ts:161` y `integracion-cierre5-cobro.test.ts:137-142` arman las cabeceras sin `origin`; `handler.ts:120-121` hace `if (origin && new URL(origin).host !== …) throw 403`, así que sin la cabecera pasa. RO-118 pide que una prueba que mute con cookie la mande. El test del nicho (`cierre5-integracion.test.ts:51,67`) sí la manda y el guardia sigue cubierto por `contacto.test.ts` y `operadores.test.ts` en `origin/dev`. Es una baja: no es un Cn sin cumplir ni una falla de producción.",
+      "causa_raiz": "El ayudante `llamar` de los tests del núcleo se copió del precedente `integracion-cuentas.test.ts`, que tampoco la manda; el precedente del nicho (`cierre4-integracion.test.ts`) sí.",
+      "prevencion": "Cuando el probador-rojo arma el ayudante `llamar` de un test de integración, parte del precedente que manda `origin` (el del nicho) o la suma al del núcleo: `headers: { origin: \"http://localhost\", … }`. Candidato a una línea en RO-118 o en la regla de tests (RO-99): «el ayudante de un test de integración manda `Origin` en toda mutación con cookie».",
+      "firma": "tests/integracion-sin-origin-csrf",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-118"],
+      "fuga": true,
+      "evidencia": [
+        { "ruta": "capabase_core/test/integracion-cierre5.test.ts", "linea": 161, "extracto": "headers: { \"x-forwarded-for\": IP, ...(init.cookie ? { cookie: init.cookie } : {}), ...(init.body !== undefined ? { \"Content-Type\": \"application/json\" } : {}) }," },
+        { "ruta": "capabase_core/src/api/handler.ts", "linea": 121, "extracto": "if (origin && new URL(origin).host !== (req.headers.get(\"x-forwarded-host\") ?? url.host)) throw new HttpError(403, \"Origen no permitido\");" },
+        { "comando": "grep -cE '\\borigin: \"http' capabase_core/test/integracion-cierre5.test.ts capabase_core/test/integracion-cierre5-cobro.test.ts capausuario_nicho_juridico/tests/cierre5-integracion.test.ts", "extracto": "integracion-cierre5.test.ts:0 · integracion-cierre5-cobro.test.ts:0 · cierre5-integracion.test.ts:2" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": "docs/brain/reglas/capa-servidor.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "`grep -L 'origin: \"http' capabase_core/test/integracion-*.test.ts` sin resultado (todos la mandan).",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "seguridad-04",
+      "tipo": "regla_aplicada",
+      "resumen": "Los cuatro tests del bloque usan solo MemoryStore, carpeta temporal, fetch simulado y datos de prueba obvios; el nombre de la operación del nicho es la muestra ficticia que ya usaban los tests vigentes",
+      "sintoma": "Ninguno. `integracion-cierre5.test.ts:146-151`, `integracion-cierre5-cobro.test.ts:122-130` y `cierre5-integracion.test.ts:41-45` arman `MemoryStore` + `mkdtemp`; `fetch` va por `vi.stubGlobal` (`:144`, `:101`) o no se usa (nicho: sin conectores ni cobro, correo inyectado); las variables de los proveedores son `clave-api-prueba`, `ls_clave_prueba`, `secreto_prueba`, `token-mp-prueba` por `cobroFromEnv(objeto)` y `variablesCarpeta` (`carpeta-contrato.test.ts:360-367`); el RUT es `11.111.111-1`, la IP `203.0.113.7` (TEST-NET-3), los correos terminan en `.test`; «Camila Rojas Muñoz» y «CONDUCTOR» salen de `muestras/` y de `flujo-escritura.test.ts:70` en `origin/dev` (RO-86), no de `idea_base/`.",
+      "prevencion": "Un dato de persona en un test se contrasta con `git grep` en `origin/<integración>`: si ya está en un test vigente o en `muestras/`, es la muestra ficticia; si es nuevo y no tiene marca de prueba, va al informe como hallazgo FA-147 con archivo y línea, nunca con el dato.",
+      "firma": "tests/datos-inventados-y-muestras-ficticias",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-86"],
+      "evidencia": [
+        { "comando": "git grep -n 'Camila Rojas' origin/dev -- '*.ts' '*.md' | head -3", "extracto": ".fabrica/tareas/65/01-spec-RF-59.md:127 · .fabrica/tareas/66/01-spec-INT-1.md:60 (operación «Camila Rojas Muñoz», revisión de muestra …)" },
+        { "comando": "git grep -n '\"CONDUCTOR\"' origin/dev -- capausuario_nicho_juridico/tests", "extracto": "capausuario_nicho_juridico/tests/flujo-escritura.test.ts:70" },
+        { "ruta": "capabase_core/test/integracion-cierre5.test.ts", "linea": 148, "extracto": "const store = new MemoryStore();" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "`grep -nE 'DATABASE_URL|postgres://|PostgresStore|S3Storage' capabase_core/test/integracion-cierre5*.test.ts capausuario_nicho_juridico/tests/cierre5-integracion.test.ts` sin resultado.",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

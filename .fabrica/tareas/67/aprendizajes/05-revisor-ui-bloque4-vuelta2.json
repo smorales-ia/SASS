@@ -1,0 +1,44 @@
+{
+  "version": 3,
+  "issue": 67,
+  "agente": "revisor-ui",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-26T08:37:00Z",
+  "paso": "revision",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Escala de severidad y §Tanda", "util": "si" },
+      { "ruta": "CLAUDE.md", "util": "parcial" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-ui-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Una pieza por fila que reemplaza la lista entera pierde marcas si dos filas guardan a la vez",
+      "firma": "ui/lista-compartida-pisa-cambios",
+      "alcance": "proyecto",
+      "evidencia": [{ "ruta": "capa_estructura_sass/src/marco/trabajo-nocturno.tsx", "linea": 178 }],
+      "destino_sugerido": "test",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Test con PUT night pendiente: clic en la fila A y en la fila B; el segundo envío incluye A o el botón está deshabilitado",
+      "severidad": "media",
+      "confianza": "inferida"
+    },
+    {
+      "id": "revisor-ui-02",
+      "tipo": "hallazgo_revisor",
+      "resumen": "La spec no listó contenedor ni controlador y la acción de consola terminó llamando al SDK desde el componente",
+      "firma": "spec/archivos-omiten-contenedor",
+      "alcance": "proyecto",
+      "evidencia": [{ "ruta": "capa_estructura_sass/src/plataforma/detalle-empresa.tsx", "linea": 464 }],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep de api. en los .tsx de plataforma fuera de contenedor.tsx",
+      "severidad": "media",
+      "confianza": "medida"
+    }
+  ]
+}

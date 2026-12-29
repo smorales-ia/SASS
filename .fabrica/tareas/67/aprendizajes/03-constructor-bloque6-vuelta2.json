@@ -1,0 +1,82 @@
+{
+  "version": 3,
+  "issue": 67,
+  "agente": "constructor",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-26T12:00:00Z",
+  "paso": "construccion",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".fabrica/tareas/67/06-aprobacion.json", "seccion": "pendientes (4)", "util": "si" },
+      { "ruta": "capabase_core/src/cobro/cambios.ts", "seccion": "cambiarPlan, reglaCambio, exigirEnCurso, proveedorDe", "util": "si" },
+      { "ruta": "capabase_core/src/cobro/proveedor.ts", "seccion": "contrato de anular (líneas 68-71)", "util": "si" },
+      { "ruta": "capabase_core/src/cobro/mercadopago.ts", "seccion": "anular y leerMontoClp", "util": "si" },
+      { "ruta": "capa_estructura_sass/src/ui/dialog.tsx", "seccion": "DialogDescription (radix, admite asChild)", "util": "si" },
+      { "ruta": "capa_estructura_sass/src/contenedores/configuracion-plan.test.tsx", "seccion": "C20 y el caso vigente del texto de la descripción (línea 426)", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "constructor-01",
+      "tipo": "regla_aplicada",
+      "resumen": "FA-125: flow.ts importa leerMontoClp de mercadopago.ts en vez de mantener una copia de la misma regex; montoClp queda local porque su mensaje nombra a Flow.",
+      "firma": "cobro/reusar-leer-monto-clp",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["FA-125", "RF-43"],
+      "evidencia": [
+        { "comando": "grep -c 'function leerMontoClp' capabase_core/src/cobro/flow.ts", "extracto": "0" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-02",
+      "tipo": "regla_aplicada",
+      "resumen": "Skill reglas-proyecto §Mensajes sobre la spec: un 409 no puede pedir una acción que el mismo cambio quita (reanudar con Flow); se usa el literal canceladaHasta del núcleo en cambiarPlan.",
+      "firma": "mensajes/409-sin-accion-imposible",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-43", "RF-24"],
+      "evidencia": [
+        { "comando": "cd capabase_core && TZ=UTC pnpm exec vitest run", "extracto": "Test Files 118 passed (118) · Tests 1416 passed (1416)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-03",
+      "tipo": "leccion",
+      "resumen": "Para que un aviso de un diálogo radix entre en aria-describedby sin anidar p dentro de p, se usa DialogDescription asChild con un div y dos párrafos; los tests que leen texto aplanado siguen verdes.",
+      "firma": "a11y/dialog-description-aschild",
+      "alcance": "plataforma:radix-ui",
+      "reglas_relacionadas": [],
+      "evidencia": [
+        { "comando": "cd capa_estructura_sass && pnpm exec vitest run src/contenedores/configuracion-plan.test.tsx src/componentes/plan", "extracto": "Tests 38 passed (38)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-04",
+      "tipo": "leccion",
+      "resumen": "Un comportamiento nuevo pedido por el aprobador sin caso en los tests del candado se comprueba con un test temporal que se borra (CE1 solo admite archivos de §4) y se avisa en 03-construccion para que el probador lo fije si hace falta.",
+      "firma": "fabrica/comprobacion-temporal-fuera-de-candado",
+      "alcance": "factory",
+      "reglas_relacionadas": ["FA-128"],
+      "evidencia": [
+        { "comando": "cd capabase_core && TZ=UTC pnpm exec vitest run test/zz-tmp-vuelta2.test.ts", "extracto": "Tests 4 passed (4) (archivo borrado después)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

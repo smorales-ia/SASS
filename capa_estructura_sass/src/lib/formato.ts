@@ -46,6 +46,34 @@ export function formatoCLP(monto: string): string {
   return fraccion ? `$${miles},${fraccion}` : `$${miles}`;
 }
 
+/**
+ * Monto en dólares desde su texto canónico (RF-44 · respuesta P3), sin pasarlo a número: punto decimal y dos decimales,
+ * con el prefijo «US$ » («49» → «US$ 49.00», «49.5» → «US$ 49.50»). Sin precio («») → «A convenir».
+ */
+export function formatoUSD(monto: string): string {
+  const [entero = "", decimales = ""] = monto.trim().split(".");
+  const digitos = entero.replace(/\D/g, "").replace(/^0+(?=\d)/, "");
+  if (digitos === "") return "A convenir";
+  const fraccion = decimales.replace(/\D/g, "").padEnd(2, "0");
+  return `US$ ${digitos}.${fraccion}`;
+}
+
+/** Un monto según su moneda: «USD» con `formatoUSD`; otra o ninguna (un cobro guardado sin moneda es CLP), `formatoCLP`. */
+export function formatoMonto(monto: string, moneda?: string): string {
+  return moneda === "USD" ? formatoUSD(monto) : formatoCLP(monto);
+}
+
+/** La nota que acompaña un precio en dólares (RF-44 · respuesta P3) */
+export const NOTA_IMPUESTOS_USD = "Los impuestos de tu país se calculan al pagar.";
+
+/**
+ * Si un plan se muestra en dólares: tiene precio y el servidor le entregó `precioUsd` (solo lo hace con Lemon Squeezy
+ * elegido, RF-44). Un plan sin precio sigue «A convenir» (RN-07).
+ */
+export function precioEnDolares(plan: { precioMensual: string; precioUsd?: string }): boolean {
+  return plan.precioMensual.trim() !== "" && !!plan.precioUsd?.trim();
+}
+
 const hora = new Intl.DateTimeFormat("es-CL", { timeZone: ZONA, hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
 const clave = new Intl.DateTimeFormat("en-CA", { timeZone: ZONA, year: "numeric", month: "2-digit", day: "2-digit" });
 const diaLargo = new Intl.DateTimeFormat("es-CL", { timeZone: ZONA, weekday: "long", day: "numeric", month: "long" });

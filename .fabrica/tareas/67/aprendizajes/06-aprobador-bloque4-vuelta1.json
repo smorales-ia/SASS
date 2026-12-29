@@ -1,0 +1,71 @@
+{
+  "version": 3,
+  "issue": 67,
+  "agente": "aprobador",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-26T08:25:00Z",
+  "paso": "aprobacion-vuelta-1",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · §Escala de severidad · §Carril · §Candado", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/estado.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/01-spec.md", "seccion": "§2 pruebas que fijan listas · §3 SÍ (tarea horaria noche) · C16 · S7", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/02-pruebas.md", "seccion": "RO-99 · Candado · Diferencias con la spec", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/03-construccion.md", "seccion": "Tests que creo mal · Desvíos", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/04-gate.json", "util": "si" },
+      { "ruta": "capabase_core/test/tareas.test.ts", "seccion": "líneas 43-47, 225-245, 340-355", "util": "si" },
+      { "ruta": "capabase_core/test/tareas-hora.test.ts", "seccion": "líneas 20-25, 100-180", "util": "si" },
+      { "ruta": "capabase_core/test/avisos-catalogo.test.ts", "seccion": "líneas 75-90", "util": "si" },
+      { "ruta": "capabase_core/test/avisos-textos.test.ts", "seccion": "líneas 168-185", "util": "si" },
+      { "ruta": "capabase_core/src/avisos/catalogo.ts", "seccion": "línea 79", "util": "si" },
+      { "ruta": "capabase_core/src/tareas/tareas.ts", "seccion": "líneas 27, 46", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "aprobador-01",
+      "tipo": "motivo_vuelta_aprobador",
+      "resumen": "RO-99 a medias por tercera vez en la tanda: el probador-rojo sumó `noche` y `resumen_noche` a las listas, pero dejó 7 aserciones que dan por hecho que `avisos` es la única tarea horaria o que no conocen el evento nuevo; gate rojo 1348/1355 y revisión omitida",
+      "sintoma": "04-gate.json paso test ok:false: tareas.test.ts:238 y :350, tareas-hora.test.ts:121, :130 y :178, avisos-catalogo.test.ts:84 (resumen_noche esperado 'admins'), avisos-textos.test.ts:177",
+      "causa_raiz": "Las filas de §4 nombraban solo las listas literales (`:45`, `:212`, `:23`, `:38`...), no las aserciones derivadas que tratan `avisos` como la única horaria (`n === \"avisos\"`, `DIARIAS.length + 2`) ni la lista `usuario` de C2 o el `ESPERADO` de textos; el probador siguió las filas y su propio caso C16 (destinatarios usuario) quedó en contradicción con avisos-catalogo C2",
+      "solucion": "otra_vuelta con 7 pendientes [probador-rojo]; el código cumple la spec (tarea horaria, catálogo usuario) y no cambia",
+      "prevencion": "Al sumar una tarea horaria o un evento con destinatario o texto propio, el redactor-spec y el probador-rojo buscan con grep, además de las listas, cada `=== \"avisos\"`, `DIARIAS.length +`, lista `usuario` y `ESPERADO` en tareas*.test.ts y avisos-*.test.ts, y los listan en §4; mejor derivar la expectativa de `frecuencia` en vez de nombrar `avisos`. El probador-rojo corre la suite completa del núcleo antes de entregar y separa el rojo esperado del rojo por aserciones viejas",
+      "firma": "tests/ro99-asercion-derivada-olvidada",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-99", "RF-28", "RF-29", "RF-30"],
+      "evidencia": [
+        { "ruta": "capabase_core/test/tareas.test.ts", "linea": 238, "extracto": "expect(b.tareas.filter((x) => x.tarea !== \"avisos\").map((x) => x.estado)).toEqual(Array(NOMBRES.length - 1).fill(\"saltada\"));" },
+        { "ruta": "capabase_core/test/avisos-catalogo.test.ts", "linea": 80, "extracto": "const usuario = [\"vencimiento_proximo\", \"bienvenida\", ...]; // sin resumen_noche" },
+        { "ruta": "capabase_core/src/avisos/catalogo.ts", "linea": 79, "extracto": "resumen_noche: entrada(\"resumen_noche\", { destinatarios: \"usuario\", canales: SOLO_CORREO, apagable: true })" }
+      ],
+      "costo": { "vueltas_aprobador": 1 },
+      "destino_sugerido": "ampliar_regla",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -nE '=== \"avisos\"|DIARIAS.length \\+|const usuario = ' capabase_core/test/tareas*.test.ts capabase_core/test/avisos-*.test.ts: cada aserción contempla las tareas horarias y los eventos de la lista",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "aprobador-02",
+      "tipo": "leccion",
+      "resumen": "En una tanda, el probador-rojo deja en rojo aserciones RO-99 en tres bloques seguidos (2, 3 y 4), y cada vez cuesta una vuelta del aprobador sin cambio de código",
+      "sintoma": "bloques 2, 3 y 4 de #67: la vuelta 1 cierra con gate rojo solo por tests que el probador tocó a medias",
+      "causa_raiz": "El probador-rojo entrega con el rojo de sus casos nuevos sin distinguirlo del rojo de aserciones viejas que la spec ya cumple; el aprobador lo descubre en el gate",
+      "solucion": "Pendientes [probador-rojo] en cada bloque",
+      "prevencion": "Que 02-pruebas.md traiga, por cada test que existía, la aserción que debe pasar a verde con el código pedido y por qué; o que el probador-rojo marque como «rojo por spec» solo lo que el constructor puede poner en verde sin tocar el test",
+      "firma": "factory/probador-rojo-ro99-repetido",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "reglas_relacionadas": ["RO-99"],
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/67/02-pruebas.md", "linea": 27, "extracto": "RO-99 y aislamiento, en rojo hasta que existan la tarea `noche`, el aviso `resumen_noche` y las 4 rutas" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "inferida"
+    }
+  ]
+}

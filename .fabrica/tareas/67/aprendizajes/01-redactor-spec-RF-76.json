@@ -1,0 +1,92 @@
+{
+  "version": 3,
+  "agente": "redactor-spec",
+  "modelo": "claude-opus-5-5",
+  "issue": 67,
+  "fecha": "2026-12-26T12:00:00Z",
+  "paso": "spec",
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Contrato de riesgo", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/issue.md", "seccion": "Respuestas", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/tanda.md", "seccion": "Preguntas para smorales-ia", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/01-spec-RF-77.md", "seccion": "§3, S5, S6", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/01-spec-INT-1.md", "seccion": "C2, C15, P1", "util": "si" },
+      { "ruta": "docs/brain/spec-mapa.md", "seccion": "RF-76, §1.15", "util": "si" },
+      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "seccion": "§1.15", "util": "si" },
+      { "ruta": "capabase_core/src/engine/capabase.ts", "seccion": "generateOne, acceptUploads", "util": "si" },
+      { "ruta": "capabase_core/src/tareas/tareas.ts", "util": "si" },
+      { "ruta": "capabase_core/test/solo-lectura.test.ts", "seccion": "línea 239", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Cómo se llama el campo con el id del archivo externo que la app creó (Respuesta RF-77 · P2)?",
+        "donde_busco": [".fabrica/tareas/67/01-spec-RF-77.md", ".fabrica/tareas/67/issue.md §Respuestas"],
+        "respuesta_hallada_en": "no está aún: lo fija la spec de RF-77 rehecha; C18 y C19 lo miden sin nombrarlo"
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "redactor-spec-01",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "RF-76 no fija la cadencia ni si «hasta 5 veces» cuenta el primer intento; sigue el supuesto: 5 reintentos, uno por revisión horaria (no hubo respuesta).",
+      "firma": "spec/reintento-carpeta-cadencia",
+      "evidencia": [
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "linea": 216, "extracto": "la app reintenta sola hasta 5 veces" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-76", "RF-28"]
+    },
+    {
+      "id": "redactor-spec-02",
+      "tipo": "decision_tomada",
+      "resumen": "La Respuesta RF-77 · P2 (borrar en la carpeta externa lo creado y sin cambios, por id) obliga a que lo vuelto a guardar por RF-76 guarde el mismo id que la entrega al generar.",
+      "firma": "spec/respuesta-hermana-mismo-bloque",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/67/issue.md", "linea": 23, "extracto": "identificados por el id que guardó al crearlos" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "media",
+      "confianza": "medida",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-76", "RF-77", "RF-75"]
+    },
+    {
+      "id": "redactor-spec-03",
+      "tipo": "leccion",
+      "resumen": "En una tanda, un criterio «git diff de <archivo> vacío» choca con otro bloque que toca ese archivo en el mismo PR; se mide el contenido (qué suma esta RF), no el diff.",
+      "firma": "spec/tanda-diff-vacio-compartido",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/67/issue.md", "linea": 42, "extracto": "INT-1 · P1: sí, se reescribe así." },
+        { "ruta": ".fabrica/tareas/67/01-spec-INT-1.md", "linea": 501 }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "verificable_con_codigo": true,
+      "severidad": "media",
+      "confianza": "medida",
+      "alcance": "factory",
+      "reglas_relacionadas": []
+    },
+    {
+      "id": "redactor-spec-04",
+      "tipo": "leccion",
+      "resumen": "Al reescribir con Respuestas en una tanda, se agregan criterios al final (C18, C19) sin renumerar: la spec de integración cita los Cn de las hermanas por número.",
+      "firma": "spec/tanda-no-renumerar",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/67/01-spec-INT-1.md", "linea": 186, "extracto": "une RF-76 · C1, C3 y S3 con RF-77 · C16, C18 y S7" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida",
+      "alcance": "factory",
+      "reglas_relacionadas": []
+    }
+  ]
+}

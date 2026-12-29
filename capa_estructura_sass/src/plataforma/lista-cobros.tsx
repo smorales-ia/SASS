@@ -11,7 +11,7 @@ import { FileUp, XCircle } from "lucide-react";
 import type { Cobro, CobroConsola, FiltroCobros } from "@capabase/core/client";
 
 import { ListaCargando, ListaError, ListaVacia } from "../comun/estados-lista";
-import { formatoCLP, formatoFechaLarga, formatoPeriodo } from "../lib/formato";
+import { formatoFechaLarga, formatoMonto, formatoPeriodo } from "../lib/formato";
 import { Button } from "../ui/button";
 import { Input } from "../ui/input";
 import { Label } from "../ui/label";
@@ -47,7 +47,7 @@ const TODOS = "todos";
 
 const esManual = (c: CobroConsola) => !c.proveedor || c.proveedor === "manual";
 const esPdf = (f: File) => f.type === "application/pdf" || f.name.toLowerCase().endsWith(".pdf");
-const describir = (c: CobroConsola) => [c.empresa || "Empresa sin nombre", formatoCLP(c.monto), c.periodo ? formatoPeriodo(c.periodo) : null].filter(Boolean).join(" · ");
+const describir = (c: CobroConsola) => [c.empresa || "Empresa sin nombre", formatoMonto(c.monto, c.moneda), c.periodo ? formatoPeriodo(c.periodo) : null].filter(Boolean).join(" · ");
 
 function filtroDe(estado: string, periodo: string): FiltroCobros {
   return { ...(estado !== TODOS ? { estado } : {}), ...(/^\d{4}-\d{2}$/.test(periodo) ? { periodo } : {}) };
@@ -91,7 +91,7 @@ export function ListaCobros({ cobros, hrefEmpresa, onRegistrarFactura, onAnular,
     },
     { id: "fecha", encabezado: "Fecha", celda: (c) => formatoFechaLarga(c.fecha) },
     { id: "periodo", encabezado: "Período", celda: (c) => (c.periodo ? formatoPeriodo(c.periodo) : "Sin período") },
-    { id: "monto", encabezado: "Monto", alinear: "derecha", celda: (c) => formatoCLP(c.monto) },
+    { id: "monto", encabezado: "Monto", alinear: "derecha", celda: (c) => formatoMonto(c.monto, c.moneda) },
     {
       id: "estado",
       encabezado: "Estado",

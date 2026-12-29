@@ -1,0 +1,35 @@
+{
+  "version": 3,
+  "issue": 67,
+  "agente": "revisor-ui",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-26T10:50:00Z",
+  "paso": "revision",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Escala de severidad y §Tanda", "util": "si" },
+      { "ruta": "CLAUDE.md", "util": "parcial" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-ui-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "La altura de un SelectTrigger se cambia con data-[size=default]:h-*; `h-11` solo no gana al primitivo y queda en 32 px",
+      "causa_raiz": "components/ui/select.tsx fija data-[size=default]:h-8, con más especificidad que una clase h-*",
+      "firma": "ui/select-trigger-altura",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "capausuario_nicho_juridico/components/app/enviar-documento.tsx", "linea": 143 },
+        { "ruta": "capausuario_nicho_juridico/components/ui/select.tsx", "extracto": "data-[size=default]:h-8 data-[size=sm]:h-7" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep de SelectTrigger con className que tenga h-<n> sin el prefijo data-[size=default]:",
+      "severidad": "media",
+      "confianza": "inferida"
+    }
+  ]
+}

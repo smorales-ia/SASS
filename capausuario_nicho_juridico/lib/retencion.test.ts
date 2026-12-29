@@ -81,3 +81,18 @@ describe("RF-75 · retención del nicho", () => {
     }
   });
 });
+
+describe("RF-77 · política de privacidad", () => {
+  it("RF-77 · C35 · la política dice qué se borra en la carpeta externa", () => {
+    const politica = conTitulo(TEXTOS_LEGALES.privacidad, "Cuánto tiempo los guardamos") as { parrafos: string[] };
+    expect(politica.parrafos).toHaveLength(2);
+    expect(politica.parrafos[0].startsWith("Las operaciones, con sus documentos, se conservan el plazo que elige el administrador de tu estudio;")).toBe(true);
+    expect(
+      politica.parrafos[0].endsWith(
+        "tiempos de cada etapa. En tu carpeta de OneDrive o Google Drive se borran solo los archivos que la app creó y que nadie cambió, mientras siga conectada; los demás los administras tú.",
+      ),
+    ).toBe(true);
+    expect(TEXTOS_LEGALES.version).toBe("0.1");
+    expect(TEXTOS_LEGALES.fecha).toBe("2026-12-22");
+  });
+});

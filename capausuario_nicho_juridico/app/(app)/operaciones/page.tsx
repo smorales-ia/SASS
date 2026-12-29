@@ -6,7 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { api, type JobSummary } from "@capabase/core/client";
 import { Archive, ArchiveRestore, ChevronLeft, ChevronRight, ClipboardCheck, Eye, FileSpreadsheet, FileText, Loader2, Plus, Search, SlidersHorizontal, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
-import { guardarArchivo } from "@capabase/estructura/marco";
+import { BotonParaLaNoche, ParaLaNoche, guardarArchivo } from "@capabase/estructura/marco";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -177,6 +177,9 @@ function Historial() {
           ) : null
         }
       />
+
+      {/* #67 RF-80: la lista «Para la noche» (solo con el trabajo nocturno habilitado y algo en la lista) */}
+      {canEdit ? <ParaLaNoche onProcesado={() => void list.reload()} /> : null}
 
       <Card className="py-0">
         <CardContent className="flex flex-col gap-3 p-4">
@@ -521,6 +524,8 @@ function RowActions({ job, canEdit, onDelete, onArchive }: { job: JobSummary; ca
           </Link>
         </Button>
       ) : null}
+      {/* #67 RF-80: dejarla para la noche (solo con el trabajo nocturno habilitado); una que se está leyendo o generando, no */}
+      {canEdit && job.status !== "extrayendo" && job.status !== "generando" ? <BotonParaLaNoche jobId={job.id} /> : null}
       {canEdit ? (
         <Button size="sm" variant="ghost" className="h-11 sm:h-7" onClick={() => void archive()} disabled={archiving} aria-label={archiving ? archivo.enCurso : archivo.aria}>
           {archiving ? <Loader2 data-icon="inline-start" className="animate-spin" aria-hidden /> : archivo.archived ? <Archive data-icon="inline-start" aria-hidden /> : <ArchiveRestore data-icon="inline-start" aria-hidden />}
