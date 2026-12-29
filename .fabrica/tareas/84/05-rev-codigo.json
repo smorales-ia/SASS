@@ -1,0 +1,13 @@
+{
+  "revisor": "codigo",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/entrada/brevo.ts",
+      "linea": 60,
+      "detalle": "Inferido, no medido: safeFileName corta a 150 unidades de texto, no de bytes. Un nombre decodificado con muchos caracteres de varios bytes podría pasar los 255 bytes que admite un sistema de archivos en LocalStorage (antes llegaba en ASCII). El límite ya es propio de safeFileName y es un caso extremo para nombres en español.",
+      "sugerencia": "No cambiar nada en esta tarea (la spec deja safeFileName fuera del alcance). Si se quiere cubrir, abrir una mejora aparte que corte por bytes y conserve la extensión."
+    }
+  ]
+}
