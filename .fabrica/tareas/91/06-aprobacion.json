@@ -1,10 +1,20 @@
 {
   "decision": "otra_vuelta",
-  "vuelta": 1,
+  "vuelta": 2,
   "pendientes": [
-    "[probador-rojo] capabase_core/test/cobro-pagos-perdidos.test.ts:238 — C5: el test está mal, no el código: `mundo()` hace `await app.whenReady()` con el reloj en 2026-12-15 y el arranque corre las diarias (runDailyOnStart, capabase_core/src/engine/capabase.ts:560 y 749), que dejan los candados `<tarea>:2026-12-15`; por eso `correr` devuelve todo `saltada` sin `detalle` (capabase_core/src/tareas/tareas.ts:186). Antes de `w.app.tareas.correr(...)` borrar de `tareas_corridas` los candados `cobros:2026-12-15` y `prueba:2026-12-15` (mismo patrón que capabase_core/test/consola.test.ts:463), sin cambiar las aserciones de la línea 240 en adelante — verifica: en capabase_core/, `pnpm exec vitest run test/cobro-pagos-perdidos.test.ts` con 0 fallidos",
-    "[probador-rojo] capabase_core/test/tareas.test.ts:36-37 — en `LISTA`, poner `cobros` antes que `prueba` (el orden de C4; RO-99: la prueba fija el orden que esta spec invierte y §4 no la listó). Arregla sus casos C1, C3, C7, C11 y C27; la línea 406 ordena y no cambia. Para que CE1 lo acepte, §4 de .fabrica/tareas/91/01-spec.md debe sumar la fila `capabase_core/test/tareas.test.ts | modificar | LISTA con el orden nuevo (RO-99)` antes de relanzar la etapa 2 — verifica: en capabase_core/, `pnpm exec vitest run test/tareas.test.ts` con 0 fallidos y `node scripts/fabrica/alcance.mjs verificar 91` CUMPLE",
-    "[gate] con los dos tests arreglados, repetir el gate completo sobre el sha nuevo y correr los 4 revisores del carril (seguridad, código, ux, ui), omitidos en esta vuelta por el gate rojo — verifica: 04-gate.json `ok: true` y los cuatro 05-rev-*.json de la vuelta 2"
+    "[probador-rojo] capabase_core/test/cobro-pagos-perdidos.test.ts — sumar un caso bajo §5 último párrafo de la spec («un efecto que falla al reaplicar deja el registro en terminado: false y aplicar rechaza»): un espía sobre app.suscripciones.pagoConfirmado que rechaza SIEMPRE con new Error(\"corte de prueba\") solo cuando orgId es A; se llama aplicar(\"ensayo\", [Pago(\"pago-90\", \"pre-1\") de A, { ...Pago(\"pago-91\", \"pre-9\"), orgId: B }]) dos veces. Esperado: las dos llamadas rechazan con «corte de prueba»; el registro \"ensayo:pago-90\" sigue con terminado: false; el registro \"ensayo:pago-91\" existe con terminado: true desde la primera llamada; B tiene exactamente 1 cobro con idExterno \"pago-91\" al final (no se duplica en la segunda) — verifica: en capabase_core/, pnpm exec vitest run test/cobro-pagos-perdidos.test.ts con ese caso en rojo sobre el código actual (el bucle corta en pago-90 y pago-91 no se aplica nunca) y los demás casos en verde",
+    "[rev-codigo] capabase_core/src/cobro/aplicar.ts:84-98 — un evento cuyo efecto falla siempre frena para siempre a los que vienen después en el lote (cobros ordena los confirmados primero, morosidad.ts:171, y un registro terminado: false se reaplica en cada corrida); en origin/dev ese evento se saltaba en la corrida siguiente y el resto entraba. Envolver los efectos de cada evento en try/catch dentro del for: guardar el primer error, no marcar terminado ese evento, seguir con los demás y relanzar el error guardado al salir del bucle (aplicar sigue rechazando: C7, C8 y la respuesta 500 de la notificación no cambian) — verifica: el caso nuevo del pendiente anterior en verde, C6–C9 y C18 en verde, y pnpm --filter @capabase/core test con 0 fallidos"
   ],
-  "descartes": []
+  "descartes": [
+    {
+      "origen": "rev-codigo",
+      "hallazgo": "capabase_core/src/cobro/aplicar.ts:189 — reaplicar un evento viejo puede retroceder el período o reactivar una cuenta que cayó en mora después",
+      "razon": "Fuera del alcance SÍ: la spec decide en §3 («el período se calcula con el instante recibido del registro») y S2 que el período sale de recibido; un reintento llega con la próxima notificación o la sincronización del día siguiente, y el pago siguiente un ciclo después, así que el caso exige un efecto que falle durante semanas. Decidir qué pago gana frente a un período más nuevo es una regla nueva de producto que la spec no trae. Queda como deuda para el responsable."
+    },
+    {
+      "origen": "rev-codigo",
+      "hallazgo": "capabase_core/src/cobro/aplicar.ts:213 y :123 — un corte entre el cambio de estado y el aviso pierde cuenta_reactivada, pago_fallido del día 0 u operador_pago_devuelto en el reintento",
+      "razon": "Ya existía en origin/dev y el cambio no lo empeora: Avisos.emitir no lanza por un correo caído (avisos/avisos.ts:232-236 lo atrapa y deja el aviso pendiente), así que la ventana es solo una caída del store o del proceso entre el update y el emitir; en origin/dev ese mismo corte dejaba el evento sin reaplicar nunca (aplicar.ts de dev: registrar devolvía false y se saltaba). La spec pide en §3 que los avisos no se repitan y C7/C8 fijan el corte antes de pagoConfirmado; recuperar avisos de un corte posterior pide una marca nueva en el registro o una heurística en moraPorRechazo, fuera del alcance SÍ. Queda como deuda para el responsable."
+    }
+  ]
 }
