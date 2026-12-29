@@ -1,0 +1,35 @@
+{
+  "revisor": "seguridad",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/cobro/baja.ts",
+      "linea": 46,
+      "detalle": "El `console.error` interpola `(e as Error)?.message ?? e` de cualquier `ProveedorCobro`. Hoy no filtra nada: los tres adaptadores sanean sus errores antes de lanzarlos («<pasarela> respondió <status>», «no respondió (error de red)»; lemonsqueezy.ts:140-157, mercadopago.ts:138-148, flow.ts:130-141) y el 502 que llega al cliente es el texto fijo `BAJA_PASARELA_CAIDA` (C3 prueba que «ECONNRESET» no sale en el cuerpo). Pero el contrato de `anular`/`cancelar` en `cobro/proveedor.ts:73,93` no exige ese saneo: un adaptador futuro que lance el cuerpo de la respuesta pondría payload en el log del hosting. Misma forma que el precedente `contratar.ts:111`.",
+      "sugerencia": "Anotar en el contrato de `ProveedorCobro` (proveedor.ts) que el mensaje de un error de adaptador lleva solo el status o el corte, nunca el cuerpo ni una credencial; o acotar aquí el texto que se registra (p. ej. `e.name` y los primeros 120 caracteres). No bloquea esta vuelta."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/engine/capabase.ts",
+      "linea": 3984,
+      "detalle": "La suscripción se lee con `this.suscripciones.deEmpresa(org.id)`, que si la empresa no tiene una **la crea** (`plataforma/suscripciones.ts:97-106` → `crearPrueba`, un `insert`). Es una escritura posible antes del 409/502 que promete «no se borra ni se cambia nada». Hoy no ocurre: toda empresa recibe su suscripción en el alta (`capabase.ts:911`) y `03-construccion.md` §Desvíos lo declara. Sin efecto en datos de producción (una suscripción `prueba` nueva en una empresa que no tenía ninguna).",
+      "sugerencia": "Dejarlo como está esta vuelta. Si más adelante `plataforma/suscripciones.ts` expone una lectura sin creación (`buscar` es privado y la spec lo deja fuera), usarla aquí para que el camino 409/502 sea de solo lectura también en ese caso límite."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/cobro/baja.ts",
+      "linea": 47,
+      "detalle": "Una pasarela caída en la baja queda solo en `console.error`: el handler avisa a Sentry únicamente los errores que no son `HttpError` (`api/handler.ts:922-924`), y aquí se lanza `HttpError(502)`. La skill `stack-app` §Sentry dice que «un orquestador caído se avisa con su status». Es la misma forma del precedente `contratar.ts:108-113`, así que no es un retroceso; no afecta secretos ni datos. Lo anoto para el revisor de código y el aprobador, no como condición de seguridad.",
+      "sugerencia": "Si se quiere visibilidad en Sentry, en `deleteOrg` envolver la llamada y, ante el 502, `avisarError(this.reportarError, e, { origen: \"api\", ruta: \"DELETE org\" })` con el status de la pasarela y sin el cuerpo, antes de relanzar. Puede ir en una tarea aparte junto con `contratar.ts`."
+    }
+  ],
+  "verificado": {
+    "secretos": "Ninguno. Los valores con pinta de secreto en el diff son de prueba evidentes y solo en tests (`baja-cobro.test.ts:70,83,87,88,245-248`: `s-baja`, `secreta123`, `ls_clave_prueba`, `secreto_prueba`). No se agrega ningún `.env*`; el diff no toca `.claude/`, `.github/`, hooks ni `*.check.mjs`.",
+    "cliente": "`seccion-tus-datos.tsx` y `pagina-privacidad.tsx` solo importan el SDK (`@capabase/core/client`) y piezas de UI; no leen variables de servidor ni hacen fetch directo. `href` del enlace sale de `api.exportOrgUrl()` (constante `/api/org/export`, client.ts:514); `location.assign(\"/\")` es fijo. Sin `dangerouslySetInnerHTML`. La sección se oculta a editor, lector y soporte (pagina-privacidad.tsx:24, C10) y el servidor igual exige admin.",
+    "capa_servidor": "RO-118: `requireRole(s, \"admin\")` antes de leer la empresa y antes de la pasarela (capabase.ts:3977-3984; C8 lo prueba con 403 y 400 sin llamada). La sesión de soporte sale en 403 antes del cuerpo (handler.ts:914) y la mutación con cookie exige mismo origen (handler.ts:917). El body se acota a `String(confirmacion ?? \"\")` (handler.ts:585). 409 y 502 llevan textos humanos fijos; el 500 genérico no cambia (handler.ts:922-925). Ninguna ruta nueva: `rutas.ts:94-95` ya traía `GET org/export` y `DELETE org`.",
+    "datos": "Tests con `MemoryStore`, `LocalStorage` en `mkdtemp` y `fetch` simulado (`vi.stubGlobal`), sin red ni IDs de base fijos (DF-004). La cancelación en la pasarela ocurre antes de cualquier borrado (C1 fotografía `orgs`, `users` y `jobs` dentro de `anular`) y un 502 deja «E intacta» (C3, C7). No se escribe en `suscripciones` ni se toca la firma de los webhooks (`procesarNotificacion` intacto en los tres adaptadores; `contrato.test-kit.ts` sin cambios). El rastro técnico sigue siendo el `console.info` con el id interno (capabase.ts:4014; PRIVACIDAD.md:195-197).",
+    "adjuntos": "El pedido no trae adjuntos (01-spec.md:67; no existe `<T>/adjuntos/`). Los datos de las pruebas son inventados («Empresa Prueba», `admin@prueba.test`, `persona@ejemplo.cl`); nada de `idea_base/`.",
+    "factory": "Sin cambios en `.claude/`, `.github/`, hooks ni guardia."
+  }
+}

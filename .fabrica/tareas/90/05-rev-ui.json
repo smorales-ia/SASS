@@ -1,0 +1,34 @@
+{
+  "revisor": "ui",
+  "veredicto": "cambios",
+  "hallazgos": [
+    {
+      "severidad": "alta",
+      "archivo": "capa_estructura_sass/src/componentes/configuracion/seccion-tus-datos.tsx",
+      "linea": 96,
+      "detalle": "El diálogo de baja puede dejar los botones fuera de pantalla en el teléfono. AlertDialogContent es fixed, centrado, y ni la primitiva (ui/alert-dialog.tsx) ni esta clase le dan alto máximo ni desplazamiento. A 375 px el diálogo mide 320 px de ancho (max-w-xs) y apila título, cuatro párrafos, campo, nombre, el error del 502 (varias líneas) y dos botones: estimado en el código en unos 700 px (no medido; sin fotos del PR), más que el alto visible de un teléfono de 667 px, y más con el teclado abierto para escribir el nombre. Lo que sobresale se corta arriba y abajo y no se puede alcanzar.",
+      "sugerencia": "Usar el mismo patrón que dialogo-invitar.tsx: className=\"max-h-[calc(100dvh-2rem)] overflow-y-auto data-[size=default]:sm:max-w-lg\"."
+    },
+    {
+      "severidad": "media",
+      "archivo": "capa_estructura_sass/src/componentes/configuracion/seccion-tus-datos.tsx",
+      "linea": 112,
+      "detalle": "break-all parte el nombre de la cuenta a mitad de palabra aunque las palabras quepan enteras. En el diálogo angosto, un nombre normal de varias palabras queda cortado, y es justo el texto que la persona tiene que copiar exacto (no se distingue si el corte lleva espacio).",
+      "sugerencia": "Cambiar break-all por break-words (C15 acepta cualquiera de las dos; solo corta una palabra que no quepa sola)."
+    },
+    {
+      "severidad": "media",
+      "archivo": "capa_estructura_sass/src/componentes/configuracion/seccion-tus-datos.tsx",
+      "linea": 42,
+      "detalle": "Blancos de toque de 40 px a 375 px, bajo los 44 px: «Descargar datos» (l. 42), «Dar de baja» (l. 92), «Cancelar» (l. 121) y «Dar de baja la cuenta» (h-10 por defecto de BotonAccion, l. 124-133). El paquete usa h-11 con sm: para el teléfono (marco/trabajo-nocturno.tsx, marco/carpeta-pendiente.tsx).",
+      "sugerencia": "En los cuatro: h-11 sm:h-10 (al botón de envío pasarle className=\"h-11 sm:h-10 w-full sm:w-auto\")."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capa_estructura_sass/src/componentes/configuracion/seccion-tus-datos.tsx",
+      "linea": 39,
+      "detalle": "«las operaciones» (l. 39 y 53) es el sustantivo del nicho jurídico y sale también en el genérico, que dice «documentos». Es el texto literal de la spec (P3): no se cambia sin respuesta del responsable.",
+      "sugerencia": "Dejarlo y resolver P3 en el issue."
+    }
+  ]
+}

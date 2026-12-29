@@ -1,0 +1,34 @@
+{
+  "revisor": "ux",
+  "veredicto": "cambios",
+  "hallazgos": [
+    {
+      "severidad": "media",
+      "archivo": "capa_estructura_sass/src/componentes/configuracion/seccion-tus-datos.tsx",
+      "linea": 96,
+      "detalle": "El diálogo de baja no tiene alto máximo ni desplazamiento: AlertDialogContent es fixed y centrado, sin max-h ni overflow-y. Con cuatro párrafos, el campo, el nombre, el mensaje de error y dos botones apilados, a 375 px de ancho supera el alto visible de un teléfono (estimado unos 700 px con el error 502; no medido en navegador), y más con el teclado abierto o en horizontal. El título y los botones quedan fuera de la pantalla y no se alcanzan.",
+      "sugerencia": "className=\"max-h-[calc(100dvh-2rem)] overflow-y-auto data-[size=default]:sm:max-w-lg\" en AlertDialogContent, como hace componentes/configuracion/dialogo-invitar.tsx:87. Comprobar a 375x667 con el error visible."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capa_estructura_sass/src/componentes/configuracion/seccion-tus-datos.tsx",
+      "linea": 43,
+      "detalle": "«Descargar datos» es un enlace directo sin atributo download: si la exportación responde con error (sesión vencida, fallo del servidor), el navegador sale de la pantalla y muestra el JSON de la respuesta. Tampoco hay señal mientras el servidor arma el .zip, así que se puede pulsar varias veces. La spec pide el enlace a api.exportOrgUrl().",
+      "sugerencia": "Sin cambio obligatorio en esta tarea. Si se toca, agregar download al <a> y, en una tarea aparte, descargar con estado «Descargando…» y el error junto al botón."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capa_estructura_sass/src/componentes/configuracion/seccion-tus-datos.tsx",
+      "linea": 39,
+      "detalle": "Los textos de las líneas 39 y 53 dicen «las operaciones, los documentos». En el nicho genérico los trabajos se llaman «documentos» (lib/pack.ts, jobNoun) y «operaciones» no existe en su interfaz (ADR-045, spec P3). Son literales del pedido.",
+      "sugerencia": "Decide el responsable. Opción para el genérico, armada con el sustantivo del pack: «Borra las personas y los documentos de tu cuenta. No se puede deshacer.»"
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/cobro/baja.ts",
+      "linea": 21,
+      "detalle": "El mensaje del 409 dice «Escríbenos para completarla» y ni el diálogo ni la sección dicen dónde escribir. Es el literal fijado por el pedido.",
+      "sugerencia": "Sin cambiar el literal. Si el responsable quiere, mostrar junto al error el contacto que el producto ya publica, en una tarea aparte."
+    }
+  ]
+}
