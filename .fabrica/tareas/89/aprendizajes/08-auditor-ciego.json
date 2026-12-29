@@ -1,0 +1,64 @@
+{
+  "version": 3,
+  "issue": 89,
+  "agente": "auditor-ciego",
+  "modelo": "claude-fable-5-1",
+  "fecha": "2026-12-29T18:30:00Z",
+  "paso": "auditoria",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "FA-137 · FA-138 · Carpeta de una tarea", "util": "si" },
+      { "ruta": ".fabrica/tareas/89/01-spec.md", "seccion": "§3 alcance · §5 criterios · Anexo A", "util": "si" },
+      { "ruta": "factory.config.json", "seccion": "repo.rama_integracion · gate.completo · gate.entorno", "util": "si" },
+      { "ruta": ".claude/skills/reglas-proyecto/SKILL.md", "seccion": "§Mensajes (texto legal solo promete lo que el código hace)", "util": "si" },
+      { "ruta": "capabase_core/docs/PRIVACIDAD.md", "seccion": "§4 plazos", "util": "si" },
+      { "ruta": ".fabrica/aprendizajes.schema.json", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "auditor-ciego-01",
+      "tipo": "leccion",
+      "resumen": "Los git grep que la spec escribe como «Verifica» de C8 y C10 los bloquea el hook de ceguera del auditor si no traen ':(exclude).fabrica' al final.",
+      "sintoma": "Al correr el comando literal de la spec: «Bloqueado por la ceguera del auditor (.claude/hooks/ceguera.mjs): «git grep» mostraría también los informes de .fabrica/tareas/…».",
+      "causa_raiz": "La spec acota el git grep con rutas (`-- a b c`) pero el hook exige la exclusión literal de `.fabrica` en todo `git grep`, aunque las rutas ya la excluyan.",
+      "solucion": "Correrlo agregando ':(exclude).fabrica' al final de la lista de rutas; el resultado es el mismo.",
+      "prevencion": "Que la skill spec-factory pida que todo comando `git grep` de un «Verifica» lleve `':(exclude).fabrica'` al final, para que el auditor lo copie tal cual.",
+      "firma": "factory/git-grep-exclusion-fabrica",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/89/01-spec.md", "linea": 77, "extracto": "git grep -n -e 'listas para firmar' … -- capausuario_nicho_juridico/lib/pack.ts capausuario_nicho_juridico/lib/legal.ts capa_estructura_sass/src/publico/preguntas-frecuentes.tsx (sin la exclusión)" },
+        { "comando": "git grep -n -e 'listas para firmar' -e 'listas en minutos' -e 'la baja los borra' -e 'exportar todo' -e 'transferencia con factura' -- capausuario_nicho_juridico/lib/pack.ts capausuario_nicho_juridico/lib/legal.ts capa_estructura_sass/src/publico/preguntas-frecuentes.tsx ':(exclude).fabrica'", "extracto": "sin salida · exit=1" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/spec-factory/SKILL.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -n 'git grep' .fabrica/tareas/*/01-spec*.md | grep -v \"exclude).fabrica\"  → sin salida",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "auditor-ciego-02",
+      "tipo": "regla_aplicada",
+      "resumen": "El texto legal se contrastó con el código constante por constante (reglas-proyecto §Mensajes): morosidad 10/[7,3], prueba 14, soporte 30 min, enlaces 90, correos 30, respaldo diario.",
+      "firma": "spec/texto-legal-contrastado-con-codigo",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-55", "RF-53", "RF-57", "RF-75"],
+      "evidencia": [
+        { "ruta": "capabase_core/src/cobro/morosidad.ts", "linea": 37, "extracto": "const DIAS_GRACIA = 10; … const DIAS_AVISO = [7, 3];" },
+        { "ruta": "capabase_core/src/plataforma/soporte.ts", "linea": 21, "extracto": "export const SOPORTE_COOKIE_S = 30 * 60;" },
+        { "ruta": "capabase_core/src/seguimiento/enlaces.ts", "linea": 41, "extracto": "export const DIAS_ENLACE = 90;" },
+        { "ruta": "capabase_core/src/entrada/correo-entrada.ts", "linea": 85, "extracto": "export const DIAS_POR_ASOCIAR = 30;" },
+        { "ruta": "capabase_core/src/api/handler.ts", "linea": 542, "extracto": "\"POST auth/sessions/close-others\"" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "El test C6 de legal.test.ts ya lee DIAS_GRACIA y DIAS_AVISO del fuente; el mismo patrón serviría para 14 días de prueba y 90 días del enlace.",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}
