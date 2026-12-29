@@ -1,0 +1,127 @@
+{
+  "version": 3,
+  "agente": "redactor-spec",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-29T19:00:00Z",
+  "paso": "spec",
+  "issue": 92,
+  "lecturas": {
+    "archivos": [
+      { "ruta": "CLAUDE.md", "util": "si" },
+      { "ruta": ".claude/skills/fabrica/referencia.md", "util": "si" },
+      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "seccion": "§1.5-§1.6 (RF-13, RF-15, RF-16, RF-18 a RF-24)", "util": "si" },
+      { "ruta": "docs/brain/spec-mapa.md", "seccion": "RF-15, RF-16, RF-30, RN-06, RN-09", "util": "si" },
+      { "ruta": "docs/brain/reglas/tests.md", "seccion": "RO-99", "util": "si" },
+      { "ruta": "docs/brain/decisiones/README.md", "seccion": "ADR-034", "util": "parcial" },
+      { "ruta": "factory.config.json", "seccion": "riesgo.reglas_proyecto", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "Qué texto lleva un aviso nuevo a los operadores cuando una cuenta por pasarela entra en mora",
+        "donde_busco": ["docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md §1.7 RF-30", "capabase_core/src/avisos/textos.ts"],
+        "respuesta_hallada_en": "no existe: la spec propone uno (P1) con frases de operador_pago_devuelto"
+      },
+      {
+        "pregunta": "Qué es una suscripción viva y cómo se sabe su pasarela tras un pago manual",
+        "donde_busco": ["docs/brain/INDICE.md", "capabase_core/src/types.ts", "capabase_core/src/plataforma/suscripciones.ts"],
+        "respuesta_hallada_en": "no hay definición; pagoConfirmado deja proveedor=manual y conserva suscripcionExterna (suscripciones.ts:213-229)"
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "redactor-spec-01",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "RF-23 solo manda a mora el período vencido del cobro manual; la regla de 12 días para la pasarela no está en la Spec.",
+      "firma": "spec/mora-pasarela-vencida",
+      "evidencia": [
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "linea": 82, "extracto": "Con cobro manual, un período vencido sin pago pasa a `pago_pendiente`." },
+        { "ruta": ".fabrica/tareas/92/issue.md", "linea": 30, "extracto": "vencido hace más de 12 días sin un pago nuevo, se sincroniza primero" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-23"]
+    },
+    {
+      "id": "redactor-spec-02",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "El aviso a los operadores de una cuenta por pasarela en mora no tiene texto en la Spec (tabla de RF-30); la spec propone uno.",
+      "firma": "spec/aviso-operador-sin-texto",
+      "evidencia": [
+        { "ruta": "capabase_core/src/avisos/textos.ts", "linea": 99, "extracto": "// #63 · respuesta RF-23 · P1: aún no está en la tabla de RF-30" },
+        { "ruta": ".fabrica/tareas/92/issue.md", "linea": 30, "extracto": "pasa a `pago_pendiente` con las reglas de mora de RF-23 y avisa a los operadores" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-30", "RN-06"]
+    },
+    {
+      "id": "redactor-spec-03",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "La Spec no define «suscripción viva» ni guarda la pasarela de la suscripción externa tras un pago manual.",
+      "firma": "spec/suscripcion-viva-sin-definicion",
+      "evidencia": [
+        { "ruta": "capabase_core/src/plataforma/suscripciones.ts", "linea": 229, "extracto": "x.proveedor = proveedorId;" },
+        { "ruta": "capabase_core/src/cobro/cambios.ts", "linea": 69, "extracto": "const id = sus.proveedor ?? \"manual\";" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "capabase_core/test/cobro-suscripcion-viva.test.ts C5-C8",
+      "severidad": "alta",
+      "confianza": "medida",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-24", "RF-20"]
+    },
+    {
+      "id": "redactor-spec-04",
+      "tipo": "regla_aplicada",
+      "resumen": "RO-99: agregar un evento de aviso rompe cuatro pruebas que fijan la lista o el conteo (28); van en §4.",
+      "firma": "tests/conteo-fijo-avisos",
+      "evidencia": [
+        { "ruta": "capabase_core/test/avisos-preferencias.test.ts", "linea": 233, "extracto": "expect(Object.keys(catalogoAvisos)).toHaveLength(28);" },
+        { "ruta": "capabase_core/test/integracion-cierre5.test.ts", "linea": 874, "extracto": "expect(Object.keys(catalogoAvisos)).toHaveLength(28);" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-99"]
+    },
+    {
+      "id": "redactor-spec-05",
+      "tipo": "regla_aplicada",
+      "resumen": "RO-99: la spec invierte que una cuenta suspendida por el operador contrata; la prueba vieja (cobro-manual C11) va en §4.",
+      "firma": "tests/comportamiento-invertido",
+      "evidencia": [
+        { "ruta": "capabase_core/test/cobro-manual.test.ts", "linea": 307, "extracto": "for (const motivo of [\"operador\", \"impago\"]) {" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-99"]
+    },
+    {
+      "id": "redactor-spec-06",
+      "tipo": "leccion",
+      "resumen": "El redactor de spec no tiene Bash: los criterios con comando (C21, C22) no se pudieron correr antes de escribirlos.",
+      "firma": "factory/redactor-sin-bash",
+      "evidencia": [
+        { "ruta": ".claude/skills/spec-factory/SKILL.md", "extracto": "Si es un grep o un comando, córrelo antes de escribirlo" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida",
+      "alcance": "factory"
+    }
+  ]
+}

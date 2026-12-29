@@ -2,7 +2,7 @@
   "id": "92",
   "titulo": "Cobro: una sola suscripción viva por empresa y corte cierto al cancelar",
   "rama": "fabrica/92-cobro-suscripcion-viva-corte",
-  "etapa": "spec",
+  "etapa": "pruebas",
   "vueltas": 0,
   "riesgo": null,
   "bloqueo": null,
@@ -19,6 +19,13 @@
       "resultado": "ok",
       "fecha": "2026-12-29T18:01:31.588Z",
       "sesion": "cse_012gisQQA55PNBidU3jPJNPS"
+    },
+    {
+      "etapa": "spec",
+      "resultado": "ok",
+      "fecha": "2026-12-29T18:08:29.436Z",
+      "sesion": "cse_012gisQQA55PNBidU3jPJNPS"
     }
-  ]
+  ],
+  "issue_huella": "b6f5a1130ce18a42"
 }
