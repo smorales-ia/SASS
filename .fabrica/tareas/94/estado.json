@@ -1,0 +1,18 @@
+{
+  "id": "94",
+  "titulo": "Lector local: no tomar signos ni rótulos como datos",
+  "rama": "fabrica/94-lector-local-signos-rotulos",
+  "etapa": "recepcion",
+  "vueltas": 0,
+  "riesgo": null,
+  "bloqueo": null,
+  "espera": null,
+  "historial": [
+    {
+      "etapa": "recepcion",
+      "resultado": "iniciada",
+      "fecha": "2026-12-29T18:00:22.948Z",
+      "sesion": "cse_012gisQPojDKLvfy2rtLD3qH"
+    }
+  ]
+}
