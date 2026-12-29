@@ -1,0 +1,105 @@
+{
+  "version": 3,
+  "issue": 90,
+  "agente": "revisor-seguridad",
+  "modelo": "claude-fable-5-1",
+  "fecha": "2026-12-29T20:05:00Z",
+  "paso": "revision",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Escala de severidad · §Carpeta de una tarea", "util": "si" },
+      { "ruta": ".fabrica/tareas/90/01-spec.md", "seccion": "§3 Alcance · §5 C1–C17 · §6 Riesgos", "util": "si" },
+      { "ruta": ".fabrica/tareas/90/03-construccion.md", "seccion": "§Desvíos (deEmpresa crea la de prueba)", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-005-doppler-secretos.md", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-004-ambientes-dev-qa-prd.md", "util": "parcial" },
+      { "ruta": ".fabrica/brain/decisiones/DF-001-airtable-cerebro-make-transporte.md", "util": "parcial" },
+      { "ruta": "docs/brain/reglas/capa-servidor.md", "seccion": "RO-118 · RO-110", "util": "si" },
+      { "ruta": "capabase_core/docs/PRIVACIDAD.md", "seccion": "§7 Baja", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿El contrato `ProveedorCobro` exige que el mensaje de un error de adaptador no lleve el cuerpo de la respuesta ni una credencial?",
+        "donde_busco": ["capabase_core/src/cobro/proveedor.ts", "docs/brain/reglas/capa-servidor.md"],
+        "respuesta_hallada_en": "No está escrito: el saneo vive en el `llamar`/`pedir` de cada adaptador (lemonsqueezy.ts:140-157, mercadopago.ts:138-148, flow.ts:130-141)."
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "revisor-seguridad-01",
+      "tipo": "regla_aplicada",
+      "resumen": "RO-118 cumplida: rol y nombre antes de la pasarela, y la pasarela antes de cualquier borrado; C8 y C1 lo prueban con el servidor real",
+      "firma": "api/rol-antes-de-escribir",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-118"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 3977, "extracto": "this.requireRole(s, \"admin\"); … if ((confirmacion ?? \"\").trim() !== org.name) throw 400 … await cancelarCobroEnBaja(this.cobro.proveedor, …)" },
+        { "ruta": "capabase_core/test/baja-cobro.test.ts", "linea": 295, "extracto": "C8 · nombre equivocado o rol sin permiso no llaman a la pasarela: 400 y 403, `anular` sin llamadas, «E intacta»" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-02",
+      "tipo": "leccion",
+      "resumen": "El saneo de los errores de pasarela (sin cuerpo ni credencial) vive en cada adaptador, no en el contrato `ProveedorCobro`; quien interpola `e.message` en un log depende de eso",
+      "sintoma": "`baja.ts:46` y `contratar.ts:111` escriben `(e as Error)?.message` en `console.error`; hoy los tres adaptadores lanzan solo «<pasarela> respondió <status>», pero nada lo obliga a un adaptador nuevo.",
+      "causa_raiz": "`proveedor.ts:73,93` describe qué hace `anular`/`cancelar` pero no qué puede decir su error.",
+      "prevencion": "Una línea en el contrato de `ProveedorCobro`: «un error de adaptador dice solo el status o el corte; nunca el cuerpo ni una credencial», y un caso en `contrato.test-kit.ts` que falle con un `fetch` 500 con cuerpo y afirme que el mensaje no lo contiene.",
+      "firma": "secretos/log-mensaje-de-proveedor",
+      "alcance": "proyecto",
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capabase_core/src/cobro/baja.ts", "linea": 46 },
+        { "ruta": "capabase_core/src/cobro/lemonsqueezy.ts", "linea": 144, "extracto": "throw new Error(`Lemon Squeezy respondió ${res.status}`);" },
+        { "ruta": "capabase_core/src/cobro/proveedor.ts", "linea": 93, "extracto": "anular?(suscripcionExterna: string): Promise<void>;" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": "docs/brain/reglas/capa-servidor.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Caso en `capabase_core/src/cobro/contrato.test-kit.ts`: `fetch` responde 500 con cuerpo `{\"token\":\"x\"}`; `anular`/`cancelar` rechaza y `error.message` no contiene «token».",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-03",
+      "tipo": "leccion",
+      "resumen": "`Suscripciones.deEmpresa` escribe si la empresa no tiene suscripción: un camino que promete «nada cambia» y la lee con ella puede insertar antes de fallar",
+      "sintoma": "`deleteOrg` lee la suscripción con `deEmpresa` antes del 409/502; si faltara, `crearPrueba` insertaría una. Hoy no pasa (toda empresa la recibe en el alta, capabase.ts:911) y el constructor lo declaró en 03-construccion.md §Desvíos.",
+      "causa_raiz": "La única lectura pública de `plataforma/suscripciones.ts` crea; `buscar` (sin escritura) es privada.",
+      "prevencion": "Cuando una spec diga «no se cambia nada antes de X», el redactor revisa si la lectura que usa escribe (FA-51 al revés: quién escribe al leer) y, si hace falta, pide exponer la lectura sin creación.",
+      "firma": "api/lectura-que-escribe",
+      "alcance": "proyecto",
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capabase_core/src/plataforma/suscripciones.ts", "linea": 97, "extracto": "async deEmpresa(orgId) { const ya = await this.buscar(orgId); if (ya) return ya; … this.crearPrueba(orgId) …" },
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 3984 }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -n \"deEmpresa\" capabase_core/src/engine/capabase.ts junto a cada camino que promete solo lectura antes de un 4xx/5xx.",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-04",
+      "tipo": "regla_aplicada",
+      "resumen": "Sin secretos en el diff: los valores con forma de clave en los tests son de prueba evidentes y van por `vi.stubEnv`; ningún `.env*` ni archivo de la fábrica tocado",
+      "firma": "secretos/valores-de-prueba-en-tests",
+      "alcance": "plataforma:doppler",
+      "fuga": false,
+      "evidencia": [
+        { "comando": "git diff origin/dev...HEAD -- . ':(exclude).fabrica' | grep -nE '^\\+' | grep -inE 'bearer |x-api-key|api[_-]?key|secret|token|password|webhook'", "extracto": "8 líneas, todas en capabase_core/test/baja-cobro.test.ts: `secret: \"s-baja\"`, `password: \"secreta123\"`, `vi.stubEnv(\"LEMONSQUEEZY_API_KEY\", \"ls_clave_prueba\")`, `vi.stubEnv(\"LEMONSQUEEZY_WEBHOOK_SECRET\", \"secreto_prueba\")`" },
+        { "comando": "git diff origin/dev...HEAD --name-status | grep -iE '\\.env|\\.github|\\.claude|hooks|adjuntos'", "extracto": "(vacío)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

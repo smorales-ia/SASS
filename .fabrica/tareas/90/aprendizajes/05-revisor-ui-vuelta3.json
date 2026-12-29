@@ -1,0 +1,33 @@
+{
+  "version": 3,
+  "issue": 90,
+  "agente": "revisor-ui",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-29T20:25:00Z",
+  "paso": "revision",
+  "vuelta": 3,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Escala de severidad", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-ui-01",
+      "tipo": "leccion",
+      "resumen": "El candado bloquea una réplica HTML en el scratchpad si la ruta va en una variable; la vista a 375 px quedó sin medir por este revisor",
+      "firma": "candado/ruta-en-variable",
+      "alcance": "factory",
+      "causa_raiz": "El comando escribía en $d/r.html; el candado no resuelve la variable y la trata como ruta fuera de lo permitido.",
+      "solucion": "Escribir los temporales con ruta literal (DF-008) o con Write; no reintentar el comando negado (FA-141).",
+      "evidencia": [
+        { "extracto": "Bloqueado por el candado de revisor-ui (.claude/hooks/candado.mjs): «$d/r.html» está fuera de lo que revisor-ui puede escribir" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

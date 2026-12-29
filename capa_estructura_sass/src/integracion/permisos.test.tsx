@@ -42,6 +42,8 @@ vi.mock("@capabase/core/client", async () => {
       hideOnboarding: vi.fn(),
       skipOnboardingStep: vi.fn(),
       createSampleJob: vi.fn(),
+      exportOrgUrl: vi.fn(),
+      deleteOrg: vi.fn(),
     },
   };
 });

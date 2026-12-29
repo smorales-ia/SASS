@@ -156,17 +156,35 @@ queda en la bitácora con quién la pidió y cuándo. Un editor o un lector no p
 ## 7. Baja de la organización (supresión)
 
 Un admin da de baja la organización con `DELETE /api/org` y el cuerpo `{ "confirmacion": "<nombre exacto>" }`
-(SDK: `api.deleteOrg(confirmacion)`). Si el nombre no coincide exactamente, responde 400 y no borra nada.
+(SDK: `api.deleteOrg(confirmacion)`). En la aplicación, el admin lo hace desde Configuración → Privacidad, sección
+«Tus datos», que también ofrece la descarga del §6. Si quien la pide no es admin, responde 403; si el nombre no
+coincide exactamente, responde 400. En los dos casos no se llama a la pasarela de pago ni se borra nada.
 
 Con la confirmación correcta, el núcleo:
 
-1. Cancela los trabajos en curso.
-2. Borra las personas, sus sesiones (todos los registros de la colección `sesiones` de la organización) y la
+1. Cancela el cobro en la pasarela de pago elegida, antes de borrar o cambiar cualquier cosa (`cobro/baja.ts`): la
+   suscripción pagada (salvo que el cobro sea manual o que la pasarela ya la haya informado cancelada) y cada intento de
+   contratación sin pagar, con `anular` del proveedor o, si no lo trae (Lemon Squeezy), con `cancelar` de la pagada.
+   Se cancela también con la cuenta suspendida o con una cancelación pendiente. Sin nada que cancelar, no la llama.
+   El período ya pagado no se devuelve.
+   - Si la pasarela falla, responde 502 con el texto
+     «No pudimos cancelar tu suscripción, así que no dimos de baja la cuenta. Vuelve a intentar en unos minutos.»
+     y no borra ni cambia nada; el detalle del error queda solo en el registro técnico del servidor. Nada queda marcado:
+     al reintentar se vuelve a pedir la anulación de lo ya anulado, y `anular` la termina sin cambios.
+   - Si una suscripción o un intento es de una pasarela que no es la elegida (o el cobro elegido es manual y queda una
+     suscripción de pasarela viva), responde 409 con el texto
+     «Tu suscripción necesita una revisión antes de la baja. Escríbenos para completarla.»
+     antes de llamar a nada, y no borra nada.
+2. Cancela los trabajos en curso.
+3. Borra las personas, sus sesiones (todos los registros de la colección `sesiones` de la organización) y la
    organización: desde ese momento cualquier sesión anterior responde 401 y nadie puede volver a entrar.
-3. Borra los trabajos, los mantenedores, la bitácora y los avisos de la organización (todos los registros de la
+4. Borra los trabajos, los mantenedores, la bitácora y los avisos de la organización (todos los registros de la
    colección `avisos`, de la aplicación y de correo), y su suscripción (el registro de la colección `suscripciones`).
-4. Espera hasta 20 segundos a que los procesos en curso se detengan y borra todos los archivos (`orgs/<orgId>`).
-5. Borra la cookie de sesión de quien hizo la baja.
+5. Espera hasta 20 segundos a que los procesos en curso se detengan y borra todos los archivos (`orgs/<orgId>`).
+6. Borra la cookie de sesión de quien hizo la baja.
+
+Los archivos que quedaron en la carpeta de OneDrive o Google Drive conectada por el cliente no se borran: se borra
+solo la conexión con su credencial, sin llamar al proveedor de la carpeta, y esos archivos los administra el cliente.
 
 Lo que queda tras la baja, y por qué: los cobros de la organización (con el PDF de sus facturas) y los registros de la
 bitácora de plataforma que la nombran se conservan tal cual, con el id de la organización como único vínculo. Son

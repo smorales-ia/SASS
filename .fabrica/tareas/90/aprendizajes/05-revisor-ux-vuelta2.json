@@ -1,0 +1,39 @@
+{
+  "version": 3,
+  "issue": 90,
+  "agente": "revisor-ux",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-29T20:07:00Z",
+  "paso": "revision",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/90/01-spec.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/90/03-construccion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/90/contexto.md", "util": "parcial" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-ux-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "break-words no evita el desborde dentro de una rejilla sin minmax(0,1fr); el criterio que acepta la clase pasa igual.",
+      "sintoma": "Un nombre de 60 letras sin espacios da desplazamiento horizontal en el diálogo de baja.",
+      "causa_raiz": "overflow-wrap: break-word no reduce el ancho mínimo; la columna auto de la rejilla crece. La prueba jsdom solo mira la clase.",
+      "solucion": "grid-cols-1 en el formulario que contiene el texto, o break-all.",
+      "prevencion": "Los criterios de texto largo no deben dar break-words por suficiente si un ancestro es rejilla o flex sin ancho mínimo cero.",
+      "firma": "ui/break-words-en-rejilla",
+      "alcance": "plataforma:tailwind",
+      "evidencia": [
+        { "ruta": "capa_estructura_sass/src/componentes/configuracion/seccion-tus-datos.tsx", "linea": 112 },
+        { "comando": "google-chrome --headless --dump-dom medir.html (réplica de la estructura)", "extracto": "break-word len=60 client=320 scroll=483; break-all len=60 client=320 scroll=320; con grid-cols minmax(0,1fr): break-word scroll=320" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    }
+  ]
+}

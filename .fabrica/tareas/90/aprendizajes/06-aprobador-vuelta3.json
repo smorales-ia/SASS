@@ -1,0 +1,62 @@
+{
+  "version": 3,
+  "issue": 90,
+  "agente": "aprobador",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-29T20:30:00Z",
+  "paso": "aprobacion-vuelta-3",
+  "vuelta": 3,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Escala de severidad", "util": "si" },
+      { "ruta": ".fabrica/tareas/90/01-spec.md", "seccion": "C10-C17", "util": "si" },
+      { "ruta": ".fabrica/tareas/90/02-pruebas.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/90/03-construccion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/90/04-gate.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/90/05-rev-codigo.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/90/05-rev-seguridad.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/90/05-rev-ux.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/90/05-rev-ui.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/90/aprendizajes/05-revisor-ui-vuelta3.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/90/aprendizajes/05-revisor-codigo-vuelta3.json", "util": "si" },
+      { "ruta": "capabase_core/docs/PRIVACIDAD.md", "seccion": "§7 (grep de C17)", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "aprobador-01",
+      "tipo": "leccion",
+      "resumen": "La vista a 375 px de C15 la confirmó rev-codigo con una réplica en Chrome; rev-ui no pudo medir (candado con ruta en variable) y aprobó sin medir. Para un criterio de no-desborde, el aprobador busca la medición en la captura de cualquier revisor, no solo en la del de UI.",
+      "firma": "aprobacion/medicion-375-de-otro-revisor",
+      "alcance": "factory",
+      "causa_raiz": "El revisor de UI escribió el temporal con una ruta en variable y el candado lo negó; su veredicto aprobado no traía medición.",
+      "solucion": "Contrastar las capturas 05-* de la vuelta: rev-codigo midió scrollWidth 320 de 320 con repeat(1,minmax(0,1fr)).",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/90/aprendizajes/05-revisor-ui-vuelta3.json", "extracto": "la vista a 375 px quedó sin medir por este revisor" },
+        { "ruta": ".fabrica/tareas/90/aprendizajes/05-revisor-codigo-vuelta3.json", "extracto": "con repeat(1,minmax(0,1fr)): 320 de 320 y el nombre en dos líneas" },
+        { "ruta": "capa_estructura_sass/src/componentes/configuracion/seccion-tus-datos.tsx", "linea": 97, "extracto": "className=\"grid min-w-0 grid-cols-1 gap-4\"" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "aprobador-02",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "Un pago manual sobre una cuenta con suscripción de pasarela viva deja proveedor manual y conserva suscripcionExterna; la baja no la cancela y el diálogo promete que no hay más cobros. Cumple la spec §3; decide el responsable si eso debe responder 409.",
+      "firma": "cobro/baja-manual-con-suscripcion-externa",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "capabase_core/src/cobro/baja.ts", "linea": 25 },
+        { "ruta": "capabase_core/src/plataforma/suscripciones.ts", "linea": 219 }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "test en capabase_core/test/baja-cobro.test.ts: proveedor manual con suscripcionExterna presente y la decisión que tome el responsable",
+      "severidad": "baja",
+      "confianza": "inferida"
+    }
+  ]
+}

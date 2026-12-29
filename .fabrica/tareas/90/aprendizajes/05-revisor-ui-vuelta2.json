@@ -1,0 +1,36 @@
+{
+  "version": 3,
+  "issue": 90,
+  "agente": "revisor-ui",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-29T20:05:00Z",
+  "paso": "revision",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Escala de severidad", "util": "si" }
+    ],
+    "no_encontrado": [
+      { "pregunta": "¿Cómo se comprueba que un texto largo no desborda un diálogo, si jsdom no mide anchos y no hay capturas?", "donde_busco": [".fabrica/tareas/90/01-spec.md C15", "skill stack-app §Móvil"] }
+    ]
+  },
+  "items": [
+    {
+      "id": "revisor-ui-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "break-words dentro de una rejilla sin columna minmax(0,1fr) no evita el desborde; la prueba por nombre de clase pasa igual",
+      "firma": "ui/break-words-en-rejilla",
+      "alcance": "plataforma:tailwind",
+      "causa_raiz": "overflow-wrap: break-word no cuenta para el ancho mínimo del contenido; la sugerencia de la vuelta 1 fue de este revisor.",
+      "solucion": "grid-cols-1 en la rejilla que contiene el texto, o wrap-anywhere en el texto.",
+      "evidencia": [
+        { "ruta": "capa_estructura_sass/src/componentes/configuracion/seccion-tus-datos.tsx", "linea": 112 },
+        { "ruta": "capa_estructura_sass/src/contenedores/configuracion/pagina-privacidad-tus-datos.test.tsx", "linea": 217, "extracto": "if (actual.classList.contains(\"break-all\") || actual.classList.contains(\"break-words\")) parte = true;" }
+      ],
+      "destino_sugerido": "claude_carpeta",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "inferida"
+    }
+  ]
+}

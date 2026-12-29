@@ -1,0 +1,45 @@
+{
+  "version": 3,
+  "issue": 90,
+  "agente": "director",
+  "modelo": "claude-opus-5-5",
+  "sesion": "cse_012gisQNrFjdgkV9A2aJdrJa",
+  "fecha": "2026-12-29T20:38:56Z",
+  "paso": "pr",
+  "operacion": {
+    "minutos": 165,
+    "relanzados": [],
+    "bloqueos_guardia": []
+  },
+  "lecturas": { "archivos": [], "no_encontrado": [] },
+  "items": [
+    {
+      "id": "director-01",
+      "tipo": "leccion",
+      "resumen": "Tras retomar una espera, issue.mjs escribir cambia solo la fecha «Recibido» de issue.md y mezcla.mjs se niega por árbol sucio: descartar ese cambio antes de mezclar.",
+      "firma": "director/issue-md-fecha-ensucia-arbol",
+      "alcance": "factory",
+      "reglas_relacionadas": ["DF-047"],
+      "fuga": false,
+      "evidencia": [{ "comando": "node scripts/fabrica/mezcla.mjs 90", "extracto": "ERROR: el árbol tiene cambios sin commit (M .fabrica/tareas/90/issue.md…)" }],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "director-02",
+      "tipo": "leccion",
+      "resumen": "Un pendiente del aprobador (break-all a break-words) abrió una regresión de desborde que el test de clase no ve; costó la vuelta 3.",
+      "firma": "aprobador/pendiente-css-sin-contenedor",
+      "alcance": "plataforma:tailwind",
+      "reglas_relacionadas": [],
+      "fuga": false,
+      "evidencia": [{ "comando": "06-aprobacion.json vuelta 2", "extracto": "break-words dentro de una rejilla sin grid-cols-1 desborda" }],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    }
+  ]
+}

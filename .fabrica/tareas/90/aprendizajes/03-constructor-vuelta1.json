@@ -1,0 +1,71 @@
+{
+  "version": 3,
+  "issue": 90,
+  "agente": "constructor",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-29T19:45:00Z",
+  "paso": "construccion",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".fabrica/tareas/90/01-spec.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/90/02-pruebas.md", "util": "si" },
+      { "ruta": "docs/brain/reglas/capa-servidor.md", "seccion": "RO-118", "util": "si" },
+      { "ruta": "docs/brain/reglas/tests.md", "seccion": "RO-99", "util": "parcial" },
+      { "ruta": "capabase_core/src/cobro/contratar.ts", "seccion": "anularAnteriores", "util": "si" },
+      { "ruta": "capa_estructura_sass/src/componentes/plan/dialogo-cancelar.tsx", "util": "si" },
+      { "ruta": "capa_estructura_sass/src/comun/confirmar-accion.tsx", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "constructor-01",
+      "tipo": "regla_aplicada",
+      "resumen": "RO-118: la cancelación en la pasarela va después de requireRole y del nombre, así un 403 o un 400 no llaman a la pasarela",
+      "firma": "api/rol-antes-de-efectos",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-118"],
+      "evidencia": [
+        { "ruta": "capabase_core/src/engine/capabase.ts", "extracto": "deleteOrg: requireRole → nombre (400) → cancelarCobroEnBaja → borrado" },
+        { "comando": "pnpm --filter @capabase/core exec vitest run test/baja-cobro.test.ts", "extracto": "C8 verde: 400 y 403 sin llamar a anular" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-02",
+      "tipo": "regla_aplicada",
+      "resumen": "FA-125: el diálogo de baja reutiliza AlertDialog, Campo, MensajeError, BotonAccion y useAccion con mantenerTrasExito en vez de tocar ConfirmarAccion",
+      "firma": "ui/reutilizar-piezas-dialogo",
+      "alcance": "proyecto",
+      "reglas_relacionadas": [],
+      "evidencia": [
+        { "ruta": "capa_estructura_sass/src/componentes/configuracion/seccion-tus-datos.tsx", "extracto": "useAccion<string>(onDarDeBaja, { mantenerTrasExito: true }); onOpenChange ignora el cierre mientras está pendiente" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-03",
+      "tipo": "leccion",
+      "resumen": "Un criterio que mide con grep -n un texto de un .md exige que la frase entera quede en una sola línea: al envolver el párrafo, el literal va en su propia línea",
+      "firma": "spec/grep-literal-en-una-linea",
+      "alcance": "factory",
+      "reglas_relacionadas": [],
+      "evidencia": [
+        { "comando": "grep -n \"No pudimos cancelar tu suscripción, así que no dimos de baja la cuenta\" capabase_core/docs/PRIVACIDAD.md", "extracto": "171: «No pudimos cancelar tu suscripción, así que no dimos de baja la cuenta. Vuelve a intentar en unos minutos.»" }
+      ],
+      "prevencion": "Al escribir un literal largo en un .md con ancho de línea fijo, dejarlo solo en su línea y correr el grep del criterio antes de cerrar.",
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "El grep -n del criterio debe imprimir la línea del literal.",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}
