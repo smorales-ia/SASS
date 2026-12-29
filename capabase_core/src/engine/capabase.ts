@@ -2616,7 +2616,16 @@ export class Capabase {
   private async personIssues(job: Job, t: OutputTemplate, tags?: string[]): Promise<Issue[]> {
     const personas = t.requiredPeople ?? [];
     if (!personas.length || !t.matrixBy) return [];
-    const etiquetas = tags ?? (await this.matrices.etiquetasDeLaElegida(job, t));
+    let etiquetas = tags ?? null;
+    if (!tags) {
+      // Una matriz que falta o no se lee no frena la revisión: la generación falla por su camino (`matrixDocx`)
+      try {
+        etiquetas = await this.matrices.etiquetasDeLaElegida(job, t);
+      } catch {
+        console.error(`[capabase] no se pudieron leer las etiquetas de la matriz del trabajo ${job.id}`);
+        return [];
+      }
+    }
     if (!etiquetas) return [];
     const values = currentValues(job);
     const presente = (key: string) => {
@@ -2983,6 +2992,9 @@ export class Capabase {
           if (cuenta) contados.push({ field: key, ...cuenta });
           if (nv !== cur.value) {
             cur.history.push({ at: nowIso(), by: s.user.email, from: cur.value, to: nv });
+            // #93 · S2: el aviso de texto largo era del valor leído; el resto de la nota se conserva
+            const largoPrevio = cur.note ? overLength(def, cur.value) : null;
+            if (largoPrevio && cur.note) cur.note = cur.note.replace(tooLongReadNote(largoPrevio), "").trim() || undefined;
             cur.value = nv;
             cur.origin = "user";
             cur.confidence = 1;

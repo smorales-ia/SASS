@@ -297,7 +297,7 @@ export function FieldRow({ field, state, draft, issues, readOnly, active, onDraf
         </div>
         {needsConfirm ? (
           <div className={cn("flex items-center gap-2 rounded-md px-2 py-1", pending ? "bg-warning-soft" : "bg-success-soft")}>
-            <Checkbox id={`${id}-ok`} checked={confirmed} disabled={readOnly} onCheckedChange={(v) => onConfirm(v === true)} />
+            <Checkbox id={`${id}-ok`} checked={confirmed} disabled={readOnly || !!saveError} onCheckedChange={(v) => onConfirm(v === true)} />
             <Label htmlFor={`${id}-ok`} className={cn("text-xs font-medium", pending ? "text-warning" : "text-success")}>
               {confirmed ? "Confirmado" : field.humanReview ? "Confirmar (criterio profesional)" : "Confirmar"}
             </Label>
