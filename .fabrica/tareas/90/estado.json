@@ -2,7 +2,7 @@
   "id": "90",
   "titulo": "Baja de la cuenta: cancelar el cobro en la pasarela y dar pantalla para exportar y dar de baja",
   "rama": "fabrica/90-baja-cuenta-cancelar-cobro",
-  "etapa": "pr",
+  "etapa": "cerrada",
   "vueltas": 3,
   "riesgo": "alto",
   "bloqueo": null,
@@ -132,6 +132,12 @@
       "etapa": "auditoria",
       "resultado": "PASA",
       "fecha": "2026-12-29T20:38:02.168Z",
+      "sesion": "cse_012gisQNrFjdgkV9A2aJdrJa"
+    },
+    {
+      "etapa": "pr",
+      "resultado": "https://github.com/smorales-ia/SASS/pull/119",
+      "fecha": "2026-12-29T20:40:20.184Z",
       "sesion": "cse_012gisQNrFjdgkV9A2aJdrJa"
     }
   ],
