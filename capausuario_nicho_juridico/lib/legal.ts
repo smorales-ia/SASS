@@ -75,13 +75,14 @@ export const TEXTOS_LEGALES: PackLegal = {
     {
       titulo: "Para qué los usamos",
       parrafos: [
-        "Solo para leer los documentos y generar los documentos que tu estudio pide, avisarte de lo que pasa en tu cuenta, responder los mensajes de contacto y cobrar tu plan. No los usamos para otro fin.",
+        "Solo para leer los documentos y generar los documentos que tu estudio pide, avisarte de lo que pasa en tu cuenta, responder los mensajes de contacto, cobrar tu plan y, si llegaste desde nuestro sitio de ventas, avisarle a ese sitio. No los usamos para otro fin.",
+        "Si llegaste desde nuestro sitio de ventas, le avisamos a ese sitio cuando creas la cuenta, contratas un plan o se cierra tu cancelación. Enviamos tu correo, el plan, el identificador de la cuenta y la fecha en que aceptaste la política, para unirlo con el contacto que ya nos habías dejado. No enviamos documentos, operaciones ni datos de tus clientes. Si no llegaste desde ahí, no se envía nada.",
       ],
     },
     {
       titulo: "Quién más los procesa",
       parrafos: [
-        "El proveedor de hosting donde corre el servicio y, si la lectura automática de documentos está activada, el proveedor que lee el texto de los documentos de cada operación. También los procesan el proveedor que envía los correos del servicio, el proveedor de pago cuando pagas tu plan y, si entras con Google, Google, que confirma tu identidad. Ninguno recibe tu contraseña.",
+        "El proveedor de hosting donde corre el servicio y, si la lectura automática de documentos está activada, el proveedor que lee el texto de los documentos de cada operación. También los procesan el proveedor que envía los correos del servicio, el proveedor de pago cuando pagas tu plan y, si entras con Google, Google, que confirma tu identidad. Si llegaste desde nuestro sitio de ventas, también los procesan ese sitio y su sistema de gestión de contactos. Ninguno recibe tu contraseña.",
       ],
     },
     {

@@ -10,7 +10,14 @@ su propio anexo.
 - **Responsable del tratamiento:** la organización cliente. Decide qué documentos sube, quién tiene acceso y cuánto
   tiempo se conservan.
 - **Encargado del tratamiento:** quien opera el SaaS. Trata los datos solo para leer los documentos y generar el
-  documento que el cliente pide; no los usa para otro fin.
+  documento que el cliente pide; no los usa para otro fin, salvo el aviso al sitio de ventas.
+- **Aviso al sitio de ventas:** solo si la organización llegó desde el sitio de ventas del operador (guardó el token `l`
+  del enlace de entrada) y el pack tiene términos y privacidad, el núcleo le avisa a ese sitio tres eventos: cuenta
+  creada, primer plan contratado y cancelación cerrada. Envía el correo de la persona administradora más antigua, la
+  fecha en que aceptó la privacidad, el identificador de la organización, el token tal cual y, en el plan contratado, el
+  plan; nunca documentos, trabajos ni datos de sus clientes. Lo reciben el sitio de ventas y su sistema de gestión de
+  contactos. Sin el token, o sin las variables `EMBUDO_URL`, `CONVERSION_HMAC_SECRET` y `EMBUDO_SAAS`, no se envía nada
+  (`src/embudo/conversion.ts`).
 - **Subencargados posibles:** el hosting donde corre el servicio y, solo si la lectura con IA está activada, el
   proveedor de IA configurado en el servidor (recibe el texto o la imagen de los documentos de cada trabajo para
   leerlos o redactar; no recibe la base de datos ni las contraseñas). Sin IA activada, todo se procesa en el servidor
@@ -28,7 +35,7 @@ organización a una persona de otra.
 
 | Dato | Contenido | Dónde |
 |---|---|---|
-| Organización | nombre, ajustes (idioma, formato y nivel por defecto, avisos, días de retención), fecha de alta | colección `orgs` |
+| Organización | nombre, ajustes (idioma, formato y nivel por defecto, avisos, días de retención), fecha de alta y, si llegó desde el sitio de ventas, el token `l` de su enlace de entrada (hasta 2 048 caracteres, tal cual) y la marca de que ya se avisó su primer plan (§1, aviso al sitio de ventas) | colección `orgs` |
 | Personas | nombre, correo, rol, fecha de alta, último ingreso, los avisos que eligió no recibir por correo, la **huella** de la contraseña (scrypt con sal), el identificador de su cuenta de Google si entró con ella (nunca un token de Google) y, si activó el segundo factor, su secreto **cifrado** (AES-256-GCM) y las **huellas** (SHA-256) de sus códigos de respaldo; de eso solo sale si el segundo factor está activo | colección `users` |
 | Mantenedores | registros que la organización carga (por ejemplo proyectos, bancos), con su versión | colección `catalog_items` |
 | Matrices | un registro por matriz Word que sube la persona administradora: plantilla, ítems de mantenedor a los que se ata, versión, estado (borrador, vigente o retirada), correo de quien la subió, fecha, huella (SHA-256) y las etiquetas que faltan o sobran; el archivo Word va en la carpeta de la organización | colección `matrices` · `orgs/<id>/matrices/<id de la matriz>.docx` |
