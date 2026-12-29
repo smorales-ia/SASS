@@ -1,0 +1,46 @@
+{
+  "version": 3,
+  "issue": 89,
+  "agente": "revisor-riesgo",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-29T18:30:00Z",
+  "paso": "riesgo",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Contrato de riesgo", "util": "si" },
+      { "ruta": "CLAUDE.md", "util": "parcial" },
+      { "ruta": "factory.config.json", "seccion": "repo.rama_integracion · frenos.limite_lineas_riesgo · riesgo.reglas_proyecto", "util": "si" },
+      { "ruta": ".fabrica/tareas/89/01-spec.md", "seccion": "§6 Riesgos y supuestos · §7 Preguntas", "util": "si" },
+      { "ruta": ".fabrica/tareas/89/03-construccion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/89/05-rev-seguridad.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/89/05-rev-ux.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/89/06-aprobacion.json", "seccion": "descartes", "util": "si" },
+      { "ruta": ".fabrica/aprendizajes.schema.json", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-riesgo-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "El texto legal público del nicho (lib/legal.ts) sale bajo en el script aunque cambia promesas a clientes y fuerza aceptar términos otra vez",
+      "sintoma": "riesgo.mjs da bajo con 238 líneas de código; el diff reescribe /terminos y /privacidad (versión 0.2), que dev publica y que cada persona del nicho debe volver a aceptar. La fidelidad de cada promesa con el código solo la revisaron personas (S1, S4) y quedan plazos comerciales sin código (S2 · P1)",
+      "causa_raiz": "riesgo.reglas_proyecto no tiene regla para los textos legales de los nichos (capausuario_nicho_*/lib/legal.ts), que la skill reglas-proyecto §Mensajes trata aparte",
+      "prevencion": "sumar capausuario_nicho_*/lib/legal.ts como medio en riesgo.reglas_proyecto (texto legal público: el gate solo mide el literal, no la promesa)",
+      "firma": "spec/texto-legal-sin-regla-riesgo",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "comando": "node scripts/fabrica/riesgo.mjs origin/dev HEAD", "extracto": "{ \"nivel\": \"bajo\", \"motivos\": [], \"lineas\": 238 }" },
+        { "ruta": "capausuario_nicho_juridico/lib/legal.ts", "linea": 26, "extracto": "version: \"0.2\", fecha: \"2026-12-29\", preliminar: true" },
+        { "ruta": ".fabrica/tareas/89/01-spec.md", "linea": 92, "extracto": "S2 · Compromisos que ningún código cumple, porque los hace una persona" }
+      ],
+      "destino_sugerido": "check_ci",
+      "destino_ruta": "factory.config.json",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "en riesgo.reglas_proyecto: { nivel: 'medio', patron: 'capausuario_nicho_*/lib/legal.ts', excepto_tests: true, motivo: 'texto legal público: el gate mide el literal, no que la promesa calce con el código' }; check: reglaDeRuta('capausuario_nicho_juridico/lib/legal.ts').nivel === 'medio'",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

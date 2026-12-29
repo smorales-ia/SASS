@@ -1,0 +1,22 @@
+{
+  "nivel": "medio",
+  "motivos": [
+    "juicio: capausuario_nicho_juridico/lib/legal.ts — medio — subo desde bajo: el script no ve que es el texto legal público (/terminos y /privacidad, dev es público) y que pasa a la versión 0.2, lo que hace que cada persona del nicho jurídico tenga que aceptar los términos otra vez al entrar (C7, flujo del núcleo sin cambios). El gate solo prueba que el texto es el literal del Anexo A (C11); que cada promesa calce con el código no lo verifica ninguna prueba: lo contrastaron a mano revisor-seguridad y la spec (S1), y la spec admite un contraste incompleto (S4) y plazos comerciales que ningún código cumple (S2 · P1), contra la regla de reglas-proyecto §Mensajes. No llega a alto: no toca producción (entra solo a dev, y main pide al responsable), sale como «Versión preliminar» (preliminar: true) y no escribe en la base ni en auth/api/engine",
+    "juicio: capa_estructura_sass/src/publico/preguntas-frecuentes.tsx — medio — respuestas por omisión del paquete común: cambian también en el nicho genérico. «escríbenos» para la transferencia y la promesa de factura por cada pago son tareas que hace una persona; sin enlace de contacto en /precios cuando todos los planes tienen precio (rev-ux, baja)",
+    "juicio: capausuario_nicho_juridico/lib/pack.ts, components/app/privacidad.tsx — bajo — solo textos de portada; «te avisamos» describe el aviso de soporte_ingreso, que hoy llega solo a los administradores (rev-ux, baja). Queda para el responsable con P1",
+    "juicio: capa_estructura_sass/src/publico/tarjeta-plan.tsx — bajo — lógica nueva mínima (línea «Total con IVA» con precioTotal del servidor), cubierta por tarjeta-plan-total.test.tsx (C9), incluidos los casos sin total, sin precio y en dólares",
+    "juicio: descartes — sin cambio — 06-aprobacion.json no trae descartes ni pendientes; ningún revisor marcó un hallazgo alta (los cuatro aprobaron solo con bajas)",
+    "juicio: gate — sin cambio — 04-gate.json.sha = 54a4a19; entre ese commit y HEAD no cambió ningún archivo fuera de .fabrica/tareas/. Sin borrados, sin railway.json, package.json, lockfile, middleware, .env*, idea_base/, .data/, capabase_core/ ni .claude/.github"
+  ],
+  "auto_merge": true,
+  "script": {
+    "nivel": "bajo",
+    "auto_merge": true,
+    "motivos": [],
+    "lineas": 238,
+    "lineas_fabrica": 1582,
+    "lineas_tests": 192,
+    "archivos": 33,
+    "confirmacion": null
+  }
+}
