@@ -2,8 +2,8 @@
   "id": "93",
   "titulo": "Escritura: no cortar textos largos ni generar sin una persona de la operación",
   "rama": "fabrica/93-escritura-textos-largos-persona",
-  "etapa": "aprobacion",
-  "vueltas": 2,
+  "etapa": "construccion",
+  "vueltas": 3,
   "riesgo": null,
   "bloqueo": null,
   "espera": null,
@@ -126,6 +126,12 @@
       "etapa": "revision",
       "resultado": "aprobado 1 · cambios 3 · bloqueante 0",
       "fecha": "2026-12-29T23:39:44.644Z",
+      "sesion": "cse_019NUukBqui2KUeHFwFQbi39"
+    },
+    {
+      "etapa": "aprobacion",
+      "resultado": "otra_vuelta 3",
+      "fecha": "2026-12-29T23:41:39.158Z",
       "sesion": "cse_019NUukBqui2KUeHFwFQbi39"
     }
   ],

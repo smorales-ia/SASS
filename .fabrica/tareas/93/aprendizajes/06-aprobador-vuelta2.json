@@ -1,0 +1,88 @@
+{
+  "version": 3,
+  "issue": 93,
+  "agente": "aprobador",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-29T23:50:00Z",
+  "paso": "aprobacion-vuelta-2",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Escala de severidad · Carril · Candado", "util": "si" },
+      { "ruta": ".fabrica/tareas/93/01-spec.md", "seccion": "§4 Archivos a tocar", "util": "si" },
+      { "ruta": ".fabrica/tareas/93/02-pruebas.md", "seccion": "Candado", "util": "si" },
+      { "ruta": ".fabrica/tareas/93/03-construccion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/93/05-rev-ui.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/93/05-rev-ux.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/93/05-rev-codigo.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/93/05-rev-seguridad.json", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/components/review/field-row.tsx", "seccion": "Checkbox de confirmar", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/app/(app)/operaciones/[id]/revision/page.tsx", "seccion": "save, commit, sinGuardar, approve", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/app/(app)/operaciones/[id]/informe-final/page.tsx", "seccion": "Cierre, DatosDelInforme, Generar", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "aprobador-01",
+      "tipo": "motivo_vuelta_aprobador",
+      "resumen": "El pendiente de la vuelta 1 («deshabilitar confirmar con saveError») bloqueó la casilla también cuando falló una confirmación sin borrador, y no hay cómo reintentar",
+      "sintoma": "rev-ui y rev-ux (alta) y rev-codigo (media): tras un fallo de red al confirmar, la casilla queda deshabilitada y aprobar y generar quedan bloqueados hasta recargar",
+      "causa_raiz": "El pendiente que escribió el aprobador en la vuelta 1 usó como condición la presencia del error y no la de un valor en pantalla sin guardar; no revisó qué guardados no dejan borrador",
+      "solucion": "Deshabilitar solo si `saveError` y el borrador difiere del valor guardado (`draft !== toEditable(field, state?.value)`)",
+      "prevencion": "Un pendiente que deshabilita un control por un error dice también cómo se reintenta (Regla D): el aprobador revisa cada camino que pone el error, también los que no dejan borrador",
+      "firma": "ui/deshabilitar-sin-reintento",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "capausuario_nicho_juridico/components/review/field-row.tsx", "linea": 300, "extracto": "disabled={readOnly || !!saveError}" },
+        { "ruta": "capausuario_nicho_juridico/app/(app)/operaciones/[id]/revision/page.tsx", "linea": 217, "extracto": "if (draft === undefined) return;" }
+      ],
+      "costo": { "vueltas_aprobador": 1 },
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Grep de `draft !== toEditable(field, state?.value)` en el Checkbox de field-row.tsx",
+      "severidad": "alta",
+      "confianza": "medida"
+    },
+    {
+      "id": "aprobador-02",
+      "tipo": "motivo_vuelta_aprobador",
+      "resumen": "Los errores de guardado bloquean aprobar y generar aunque el campo ya no esté activo o la tarjeta se haya desmontado",
+      "sintoma": "`sinGuardar` cuenta claves de campos inactivos (fiador apagado) y `saveErrors` de `Cierre` sobrevive al desmontar `DatosDelInforme`, que es donde vive el borrador",
+      "causa_raiz": "Al subir el estado del error a un padre no se subió su ciclo de vida: el error vive más que el borrador y que la fila donde se corrige",
+      "solucion": "Contar solo los campos activos y limpiar los errores en el cleanup de `DatosDelInforme`",
+      "prevencion": "Un estado que bloquea una acción vive en el mismo componente que lo que lo resuelve, o se limpia cuando ese componente se desmonta",
+      "firma": "ui/estado-de-error-huerfano",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "capausuario_nicho_juridico/app/(app)/operaciones/[id]/revision/page.tsx", "linea": 213, "extracto": "const sinGuardar = Object.keys(saveErrors).length;" },
+        { "ruta": "capausuario_nicho_juridico/app/(app)/operaciones/[id]/informe-final/page.tsx", "linea": 94, "extracto": "const [saveErrors, setSaveErrors] = useState<SaveErrors>({});" }
+      ],
+      "costo": { "vueltas_aprobador": 1 },
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Lectura de `sinGuardar` y `approve` en revision/page.tsx; grep de `setSaveErrors({})` en un cleanup de informe-final/page.tsx",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "aprobador-03",
+      "tipo": "leccion",
+      "resumen": "Si un cambio del núcleo aparece en la vuelta 2, no puede tener prueba en el repo: todos los tests de §4 están bajo el candado y un archivo nuevo rompe CE1",
+      "sintoma": "El constructor escribió 2 casos para los pendientes 5 y 6 (nota S2 y try/catch de personIssues) y los dejó fuera del repo; rev-codigo lo marca baja",
+      "causa_raiz": "§4 de la spec solo lista los tests de la etapa 2, que están bajo el candado; no hay una fila para las pruebas de las correcciones que pide el aprobador",
+      "prevencion": "La spec de una tarea que toca el núcleo trae en §4 un archivo de prueba del núcleo sin candado para las correcciones de vuelta, o el aprobador lo pide como `[probador-rojo]`",
+      "firma": "factory/prueba-de-vuelta-sin-fila",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/93/03-construccion.md", "extracto": "Pruebas propias de los pendientes 5 y 6 fuera del repo" },
+        { "ruta": ".fabrica/tareas/93/02-pruebas.md", "linea": 68, "extracto": "## Candado" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}
