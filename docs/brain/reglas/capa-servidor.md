@@ -10,21 +10,12 @@ que responde a una ruta. Numeración: la de `comandos.md`.
   determinista y una lectura que confirma, y su prueba corre en los tres almacenes. Una spec no da por hecho «lanza
   Duplicado» sin citar el almacén. Síntoma: contadores, idempotencia y unicidad resueltos a mano módulo por módulo en
   #18; la spec de #22 asumió «Duplicado» en los tres. Desde 2026-12-08, #18 · #22.
-- **RO-110 · Todo cuerpo que llega de internet se acota antes de leerlo:** una ruta que lee un archivo o el aviso de un
-  proveedor lo hace con un lector con tope de `capabase_core/src/api/handler.ts`, todos sobre `bytesConTope`:
-  `formularioConTope` o `cuerpoDeArchivo` para archivos (tope `app.maxFileBytes` con `exigirLargo` primero, un archivo
-  por petición) y el de la notificación de cobro (`TOPE_NOTIFICACION`); nunca `formData()`, `req.text()` ni
-  `arrayBuffer()` directos. Con `content-length` mayor, 413 sin leer nada; sin esa cabecera (o con una falsa) se lee por
-  trozos y se corta apenas pasa el tope, también 413. La sesión va antes del tope (RO-118) y la firma del aviso,
-  después. Lo prueba `capabase_core/test/topes-cuerpo.test.ts`, con un guardia que cuenta los lectores de archivo del
-  handler: una ruta de archivo nueva suma su caso ahí. Un cuerpo JSON público usa `bodyAcotado` o `cuerpoContacto`
-  (16 KB). Resto conocido: `body()` lee `req.json()` sin tope en las rutas con sesión y en el alta de operador por
-  enlace (issue pedido `api/json-publico-sin-tope`); `jobs/:id/files`, `jobs/:id/closing/files` y `jobs/:id/compare`
-  exigen el rol dentro del motor, después del tope (issue pedido `api/rol-despues-del-tope`); y un envío cortado a
-  mitad de la subida sale como error inesperado (500). Síntoma: la
-  subida de la factura sin tope costó la vuelta del bloque 7 en #18 y el aviso de pago leído entero antes de validar la
-  firma, la del bloque 2 en #22; la tanda #63 lo cerró para archivos y avisos. Desde 2026-12-08, #18 · #22 · #63 · #46
-  (al día el 2026-12-29).
+- **RO-110 · Todo cuerpo que llega de internet se acota antes de leerlo** con un lector con tope de
+  `capabase_core/src/api/handler.ts` (sobre `bytesConTope`, `exigirLargo` primero; nunca `formData()`, `req.text()` ni
+  `arrayBuffer()` directos): 413 sin leer de más. Lo verifica `capabase_core/test/topes-cuerpo.test.ts` (una ruta de
+  archivo nueva suma su caso ahí). Resto conocido: `body()` sin tope en las rutas con sesión (issue pedido
+  `api/json-publico-sin-tope`) y `jobs/:id/files`, `jobs/:id/closing/files` y `jobs/:id/compare` exigen el rol después
+  del tope (issue pedido `api/rol-despues-del-tope`). Desde 2026-12-08, #18 · #22 · #63 · #46.
 - **RO-118 · Sesión y rol en cada ruta del handler:** toda ruta nueva tiene su fila en `RUTAS`
   (`capabase_core/src/api/rutas.ts`), pública o con sesión, y su caso de aislamiento; una pública nueva sin fila falla al
   arrancar. El rol se exige (`app.requireRole`) antes de buscar o escribir: un rol sin permiso no dispara ninguna

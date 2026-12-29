@@ -272,6 +272,18 @@
         "patron": "capabase_core/src/embudo/**",
         "motivo": "aviso firmado al sitio de ventas con el correo de la persona: un envío a un tercero no se deshace",
         "excepto_tests": true
+      },
+      {
+        "nivel": "medio",
+        "patron": "capausuario_nicho_*/lib/legal.ts",
+        "motivo": "términos y privacidad públicos del nicho: cada promesa a un cliente debe calzar con el código y obliga a aceptar de nuevo",
+        "excepto_tests": true
+      },
+      {
+        "nivel": "medio",
+        "patron": "capa_estructura_sass/src/publico/**",
+        "motivo": "textos públicos comunes (portada, precios, preguntas frecuentes) de todos los nichos: compromisos a clientes",
+        "excepto_tests": true
       }
     ]
   },
