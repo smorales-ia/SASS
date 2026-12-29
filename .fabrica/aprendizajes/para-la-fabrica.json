@@ -2868,6 +2868,46 @@
       ],
       "tarea": 84,
       "version_fabrica": "1.1.18"
+    },
+    {
+      "firma": "factory/hermano-sin-spec-legible",
+      "alcance": "factory",
+      "resumen": "El redactor-spec no puede leer la spec de una tarea hermana que solo vive en su rama remota: no tiene git para git show y la regla de hermanos lo supone.",
+      "sintoma": "La Respuesta P1 nombra a #89 sobre el mismo archivo; su spec no está en el árbol de trabajo.",
+      "causa_raiz": "El agente redactor-spec tiene solo Read, Grep, Glob y Write; la regla de hermanos supone git show origin/<rama>.",
+      "prevencion": "Que el director copie a la carpeta de la tarea, o al prompt, la spec del hermano nombrado antes de lanzar al redactor.",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/82/aprendizajes/01-redactor-spec.json",
+          "linea": 91
+        },
+        {
+          "ruta": ".fabrica/tareas/82/issue.md",
+          "linea": 38
+        }
+      ],
+      "tarea": 82,
+      "version_fabrica": "1.1.18"
+    },
+    {
+      "firma": "spec/fa137-mencion-en-prosa",
+      "alcance": "factory",
+      "resumen": "El chequeo FA-137 de la spec rechaza una mención suelta de git diff en Verifica y un grep recursivo sin --exclude-dir=.fabrica, aunque el comando completo citado ya lleve la exclusión.",
+      "sintoma": "RECHAZADO C16 (Verifica decía «el `git diff` y el `vitest` de arriba») y C18 (grep -rn \"escritura\" capabase_core/src/embudo/).",
+      "causa_raiz": "El chequeo mira cada aparición de git diff entre backticks y cada grep recursivo, no el comando completo que se cita.",
+      "prevencion": "En la skill spec-factory: no repetir «git diff» como nombre en Verifica; un grep recursivo lleva siempre --exclude-dir=.fabrica o apunta a un archivo.",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/82/aprendizajes/01-redactor-spec.json",
+          "linea": 110
+        },
+        {
+          "ruta": ".fabrica/tareas/82/01-spec.md",
+          "linea": 220
+        }
+      ],
+      "tarea": 82,
+      "version_fabrica": "1.1.18"
     }
   ]
 }

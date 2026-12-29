@@ -1,0 +1,91 @@
+{
+  "version": 3,
+  "issue": 89,
+  "agente": "revisor-seguridad",
+  "modelo": "claude-fable-5-1",
+  "fecha": "2026-12-29T19:55:00Z",
+  "paso": "revision",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Vueltas · Auditoría vigente · Escala de severidad", "util": "si" },
+      { "ruta": ".fabrica/tareas/89/01-spec.md", "seccion": "§3, §8, Anexo A", "util": "si" },
+      { "ruta": ".fabrica/tareas/89/03-construccion.md", "seccion": "Desvíos (C11 y cierre del hook AM9)", "util": "si" },
+      { "ruta": ".fabrica/tareas/89/04-gate.json", "seccion": "sha", "util": "si" },
+      { "ruta": ".fabrica/tareas/89/02-pruebas.md", "seccion": "Candado", "util": "si" },
+      { "ruta": ".fabrica/tareas/89/05-rev-seguridad.json", "seccion": "vuelta 1 completa", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-005-doppler-secretos.md", "util": "parcial" },
+      { "ruta": ".fabrica/brain/decisiones/DF-004-ambientes-dev-qa-prd.md", "util": "no" },
+      { "ruta": ".fabrica/brain/decisiones/DF-001-airtable-cerebro-make-transporte.md", "util": "no" },
+      { "ruta": "capabase_core/src/embudo/conversion.ts", "seccion": "CuerpoConversion, configEmbudo, enviarConversion, avisarConversion", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/lib/legal.test.ts", "seccion": "C15 de #82", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "Qué compara un revisor en una vuelta que abre un conflicto de mezcla con la rama de integración y no el aprobador: contra qué base se mide el cambio y cómo se comprueba que la mezcla no deshizo nada de dev",
+        "donde_busco": [".claude/skills/fabrica/referencia.md §Vueltas", ".claude/skills/fabrica/referencia.md §Auditoría vigente", ".claude/agents/revisor-seguridad.md"],
+        "respuesta_hallada_en": "git: padres del commit de mezcla (git log -1 --format=%P), diff frente a cada padre y git diff origin/dev HEAD sobre los archivos que el hook restauró"
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "revisor-seguridad-01",
+      "tipo": "leccion",
+      "resumen": "En una vuelta abierta por conflicto con dev, la revisión mide tres puntas: la rama antes de mezclar, dev y HEAD; y revisa que lo que el hook del constructor restauró volvió a la versión de dev",
+      "sintoma": "El diff de siempre (origin/dev...HEAD) ya no muestra qué cambió en la vuelta: tras la mezcla el merge-base es la punta de dev y solo se ve el resultado final. El constructor avisó además que el hook AM9 restauró desde HEAD tres archivos bajo candado que venían de dev, con riesgo de deshacer cambios de #82 y #110 al hacer commit.",
+      "causa_raiz": "La referencia describe las vueltas del aprobador y la auditoría vigente, pero no dice cómo revisa un revisor una vuelta que nace de una mezcla: qué base usar ni que un hook del constructor puede pisar el índice de la mezcla.",
+      "solucion": "Se leyeron los padres del commit de mezcla (git log -1 --format=%P c223d0d); se comparó legal.ts frente al primer padre (solo las dos líneas de #82) y frente a dev; se confirmó que HEAD iguala a dev en docs/, lib/legal.test.ts, .fabrica/aprendizajes/ y .fabrica/tareas/82/ (git diff origin/dev HEAD --stat sin salida) y que los 5 tests del Candado no cambiaron frente al primer padre.",
+      "prevencion": "Agregar a la referencia (§Vueltas o §Auditoría vigente) y al revisor: en una vuelta por conflicto, el cambio de la vuelta es `git diff <padre1> HEAD` sobre los archivos en conflicto, y se comprueba `git diff origin/<integración> HEAD --stat` sobre todo lo que llegó de la integración (en especial lo que el hook del constructor haya restaurado): debe salir vacío.",
+      "firma": "git/revision-tras-mezcla-con-integracion",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "evidencia": [
+        { "comando": "git log -1 --format='%P' c223d0d", "extracto": "a82d118fe5b4e68c284d6db93a241dd22bd4a795 07f1b525d40d9b96d19d0f6a30f46281ea2e69a4" },
+        { "comando": "git diff a82d118^1 HEAD -- capausuario_nicho_juridico/lib/legal.ts", "extracto": "dos líneas agregadas o cambiadas: el párrafo «Si llegaste desde nuestro sitio de ventas, le avisamos…» en «Para qué los usamos» y la frase «…también los procesan ese sitio y su sistema de gestión de contactos.» en «Quién más los procesa»" },
+        { "comando": "git diff origin/dev HEAD --stat -- docs/ capausuario_nicho_juridico/lib/legal.test.ts .fabrica/aprendizajes/ .fabrica/tareas/82/", "extracto": "(sin salida)" },
+        { "ruta": ".fabrica/tareas/89/03-construccion.md", "linea": 54, "extracto": "Restauró desde HEAD docs/aprendizajes.md, docs/brain/reglas/capa-servidor.md y docs/brain/reglas/tests.md, tanto en el índice como en la carpeta de trabajo." }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/fabrica/referencia.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "en el gate o el riesgo de una tarea con historial «conflicto con dev»: git diff origin/<integración> HEAD --name-only filtrado a archivos que la spec §4 no nombra ni están en .fabrica/tareas/<id>/ debe salir vacío",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-02",
+      "tipo": "regla_aplicada",
+      "resumen": "El texto que llegó por la mezcla (aviso al sitio de ventas, #82) se contrastó con el código que lo cumple: los campos que promete enviar son los que conversion.ts manda, con firma y sin leer la respuesta",
+      "firma": "spec/texto-legal-contraste-codigo",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["ADR-010"],
+      "evidencia": [
+        { "ruta": "capausuario_nicho_juridico/lib/legal.ts", "linea": 197, "extracto": "Enviamos tu correo, el plan, el identificador de la cuenta y la fecha en que aceptaste la política… No enviamos documentos, operaciones ni datos de tus clientes." },
+        { "ruta": "capabase_core/src/embudo/conversion.ts", "linea": 131, "extracto": "enviarConversion(cfg, { saas: cfg.saas, evento, ...(plan ? { plan } : {}), idExterno: org.id, email: quien.email, token, privacidadAceptadaEn: fecha })" },
+        { "ruta": "capabase_core/src/embudo/conversion.ts", "linea": 95, "extracto": "// la respuesta no se lee: puede traer de vuelta datos de la persona" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-03",
+      "tipo": "regla_aplicada",
+      "resumen": "Barrido de secretos y datos personales sobre las líneas agregadas del diff en la vuelta 2: limpio; sin cambios en la fábrica, sin .env, sin adjuntos; ningún código cambió después del sha del gate",
+      "firma": "secretos/barrido-diff-limpio",
+      "alcance": "factory",
+      "evidencia": [
+        { "comando": "git diff origin/dev...HEAD | grep -E '^\\+' | grep -Ei '(sk-[a-z0-9]{8,}|Bearer [A-Za-z0-9._-]{8,}|x-api-key|eyJ[A-Za-z0-9_-]{10,}|AKIA|ghp_|github_pat_|-----BEGIN|DOPPLER_TOKEN=|SENTRY_AUTH_TOKEN=|DATABASE_URL=|BREVO_API_KEY=|CORREO_WEBHOOK_SECRETO=)'", "extracto": "solo dos líneas de informes de .fabrica/tareas/89/ que nombran los patrones del barrido, sin valor" },
+        { "comando": "git diff origin/dev...HEAD | grep -E '^\\+' | grep -Eo '[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[a-z]{2,}|\\b[0-9]{1,2}\\.[0-9]{3}\\.[0-9]{3}-[0-9kK]\\b'", "extracto": "(sin salida)" },
+        { "comando": "git diff c223d0d HEAD --name-only", "extracto": ".fabrica/tareas/89/04-gate.json · .fabrica/tareas/89/aprendizajes/04-probador-gate-vuelta2.json · .fabrica/tareas/89/estado.json" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "node scripts/fabrica/alcance.mjs verificar 89 (CE2)",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}
