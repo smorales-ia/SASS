@@ -1,0 +1,115 @@
+{
+  "version": 3,
+  "issue": 93,
+  "agente": "redactor-spec",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-29T19:00:00Z",
+  "paso": "spec",
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Carpeta de una tarea · Carril · Contrato de riesgo", "util": "si" },
+      { "ruta": "docs/brain/spec-mapa.md", "seccion": "§1.13, RN-10, RF-58..RF-60", "util": "si" },
+      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "seccion": "§1.13 (líneas 178-197)", "util": "parcial" },
+      { "ruta": "docs/brain/reglas/tests.md", "seccion": "RO-99", "util": "si" },
+      { "ruta": "docs/brain/reglas/capa-servidor.md", "seccion": "RO-110, RO-118", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/65/01-spec-RF-58.md", "seccion": "S4, C26", "util": "si" },
+      { "ruta": "capabase_core/src/engine/values.ts", "seccion": "normalizeValue", "util": "si" },
+      { "ruta": "capabase_core/src/engine/capabase.ts", "seccion": "cleanCatalogData, reviewFields, approve, matrixDocx, extractFields", "util": "si" },
+      { "ruta": "capabase_core/src/plantillas/matrices.ts", "seccion": "faltanYSobran, elegir, etiquetasDeWord", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/lib/pack.ts", "seccion": "personas y escritura", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/app/(app)/operaciones/[id]/revision/page.tsx", "seccion": "save, commit", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/app/(app)/mantenedores/page.tsx", "seccion": "ItemForm.submit", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Qué largo máximo tiene un dato longtext según la Spec?",
+        "donde_busco": ["docs/brain/spec-mapa.md", "Grep longtext|30.000|recort en la Spec"],
+        "respuesta_hallada_en": "ninguno en la Spec; el código cortaba a 4.000 (values.ts:46) y el issue fija 30.000"
+      },
+      {
+        "pregunta": "¿Qué pantalla del nicho muestra el 400 de un dato y conserva lo escrito?",
+        "donde_busco": ["docs/brain/INDICE.md"],
+        "respuesta_hallada_en": "Grep de reviewFields y updateCatalogItem: revision/page.tsx e informe-final/page.tsx (pierden el borrador), mantenedores/page.tsx (lo conserva)"
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "redactor-spec-01",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "La Spec no fija largo para longtext: el issue #93 fija 30.000 con 400 y aviso de lectura; falta escribirlo en la Spec (RF-58 o §1.13).",
+      "firma": "spec/largo-longtext",
+      "evidencia": [
+        { "ruta": "capabase_core/src/engine/values.ts", "linea": 46, "extracto": "case \"longtext\": return s.slice(0, 4000);" },
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "linea": 188, "extracto": "RF-58 no nombra largo de datos" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-58", "RF-61"]
+    },
+    {
+      "id": "redactor-spec-02",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "La Spec solo informa etiquetas faltantes al subir (RF-58); que una persona presente sin su etiqueta impida aprobar y generar viene del issue #93 y falta en la Spec.",
+      "firma": "spec/persona-sin-etiqueta",
+      "evidencia": [
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "linea": 188, "extracto": "Subir valida las etiquetas y muestra las que faltan o sobran" },
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "linea": 190, "extracto": "RF-60 fiador y mandatario con su texto en la escritura" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-58", "RF-59", "RF-60", "RN-10"]
+    },
+    {
+      "id": "redactor-spec-03",
+      "tipo": "leccion",
+      "resumen": "Las pantallas de revisión borran el borrador en un finally: cualquier 400 del núcleo hace perder lo escrito. Al agregar un 400 a una ruta de guardado, mirar el camino de error de la pantalla.",
+      "firma": "ui/borrador-perdido-en-error",
+      "evidencia": [
+        { "ruta": "capausuario_nicho_juridico/app/(app)/operaciones/[id]/revision/page.tsx", "linea": 183, "extracto": ".finally(() => after?.())" },
+        { "ruta": "capausuario_nicho_juridico/app/(app)/operaciones/[id]/informe-final/page.tsx", "linea": 325, "extracto": ".finally(() => after?.())" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -rn \"finally(() => after\" capausuario_nicho_juridico/app",
+      "severidad": "media",
+      "confianza": "medida",
+      "alcance": "proyecto"
+    },
+    {
+      "id": "redactor-spec-04",
+      "tipo": "dato_brain_falso",
+      "resumen": "El mapa de la Spec sigue marcando RF-58 como «retirada» (falso positivo por la palabra del estado de la matriz), ya visto en #65.",
+      "firma": "spec/mapa-falso-retirada",
+      "evidencia": [
+        { "ruta": "docs/brain/spec-mapa.md", "linea": 111, "extracto": "| RF-58 | Matrices por mutuaria y proyecto ... | retirada |" }
+      ],
+      "destino_sugerido": "dato_brain",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "pnpm spec:mapa y revisar que RF-58 no salga retirada",
+      "severidad": "baja",
+      "confianza": "medida",
+      "alcance": "proyecto"
+    },
+    {
+      "id": "redactor-spec-05",
+      "tipo": "leccion",
+      "resumen": "El redactor-spec corrió sin terminal (solo Read, Grep, Glob, Write): no pudo correr los comandos de Verifica; los midió con Grep equivalente.",
+      "firma": "factory/redactor-sin-terminal",
+      "evidencia": [
+        { "ruta": ".claude/skills/spec-factory/SKILL.md", "extracto": "Si es un grep o un comando, córrelo antes de escribirlo" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida",
+      "alcance": "factory"
+    }
+  ]
+}
