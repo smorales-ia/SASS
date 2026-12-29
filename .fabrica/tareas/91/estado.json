@@ -6,7 +6,11 @@
   "vueltas": 0,
   "riesgo": null,
   "bloqueo": null,
-  "espera": null,
+  "espera": {
+    "motivo": "archivos reservados por #82: capabase_core/src/cobro/aplicar.ts, capabase_core/src/types.ts",
+    "desde": "2026-12-29T18:10:36.263Z",
+    "ultima": "2026-12-29T18:10:36.263Z"
+  },
   "historial": [
     {
       "etapa": "recepcion",
@@ -24,6 +28,12 @@
       "etapa": "spec",
       "resultado": "ok",
       "fecha": "2026-12-29T18:10:25.891Z",
+      "sesion": "cse_012gisQLJw22W1bAHPfGisBQ"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "en espera: archivos reservados por #82: capabase_core/src/cobro/aplicar.ts, capabase_core/src/types.ts",
+      "fecha": "2026-12-29T18:10:36.263Z",
       "sesion": "cse_012gisQLJw22W1bAHPfGisBQ"
     }
   ],
