@@ -1,0 +1,60 @@
+{
+  "version": 3,
+  "issue": 91,
+  "agente": "revisor-codigo",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-29T20:30:00Z",
+  "paso": "revision",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "util": "si" },
+      { "ruta": "CLAUDE.md", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/91/01-spec.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/91/02-pruebas.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/91/03-construccion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/91/04-gate.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/91/contexto.md", "util": "parcial" },
+      { "ruta": "docs/brain/reglas/capa-servidor.md", "seccion": "RO-106, RO-110, RO-118", "util": "parcial" },
+      { "ruta": "docs/brain/reglas/tests.md", "seccion": "RO-99, RO-119", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-codigo-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Pasar de saltar a reintentar un evento a medias exige aislar cada evento: uno que falla siempre bloquea el resto del lote en cada sincronización",
+      "causa_raiz": "El bucle de aplicar corta en el primer error; antes el evento fallido quedaba deduplicado y no volvía a cortar",
+      "prevencion": "Al volver reintentable un paso dentro de un bucle, la spec dice qué pasa con los elementos siguientes si ese paso falla siempre",
+      "firma": "api/reintento-bloquea-lote",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "capabase_core/src/cobro/aplicar.ts", "linea": 94 }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Prueba con dos eventos en un lote donde el primero falla y el segundo debe aplicarse",
+      "severidad": "media",
+      "confianza": "inferida"
+    },
+    {
+      "id": "revisor-codigo-02",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Un efecto reaplicable en varios pasos pierde los avisos que dependen del cambio de estado si el corte cae después de escribirlo",
+      "causa_raiz": "cuenta_reactivada, pago_fallido y operador_pago_devuelto se deciden con la transición recién hecha; en el reintento ya no hay transición",
+      "prevencion": "Un criterio de reaplicación prueba el corte en cada paso del efecto, no solo antes del primero",
+      "firma": "tests/reaplicacion-corte-intermedio",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": "capabase_core/src/cobro/aplicar.ts", "linea": 213 },
+        { "ruta": "capabase_core/test/cobro-pagos-perdidos.test.ts", "extracto": "cortado() espía pagoConfirmado: el único corte probado es antes del cambio de estado" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Caso que hace fallar una vez avisos.emitir y reaplica",
+      "severidad": "media",
+      "confianza": "inferida"
+    }
+  ]
+}
