@@ -1,0 +1,222 @@
+{
+  "fecha": "2026-12-29",
+  "modelo": "haiku",
+  "version_bateria": 1,
+  "total": 23,
+  "aprobadas": 20,
+  "puntaje": 0.87,
+  "umbral": 0.7,
+  "aprobado": true,
+  "por_ambito": {
+    "factory": {
+      "total": 5,
+      "aprobadas": 3,
+      "puntaje": 0.6,
+      "umbral": 0.6,
+      "aprobado": true
+    },
+    "proyecto": {
+      "total": 18,
+      "aprobadas": 17,
+      "puntaje": 0.944,
+      "umbral": 0.7,
+      "aprobado": true
+    }
+  },
+  "leidos_promedio": null,
+  "sin_respuesta": [],
+  "ignoradas": [],
+  "preguntas": [
+    {
+      "id": "BC-01",
+      "ambito": "proyecto",
+      "pasa": true,
+      "claves_faltan": [],
+      "fuente_ok": true,
+      "leidos": null
+    },
+    {
+      "id": "BC-02",
+      "ambito": "proyecto",
+      "pasa": true,
+      "claves_faltan": [],
+      "fuente_ok": true,
+      "leidos": null
+    },
+    {
+      "id": "BC-03",
+      "ambito": "proyecto",
+      "pasa": true,
+      "claves_faltan": [],
+      "fuente_ok": true,
+      "leidos": null
+    },
+    {
+      "id": "BC-04",
+      "ambito": "proyecto",
+      "pasa": true,
+      "claves_faltan": [],
+      "fuente_ok": true,
+      "leidos": null
+    },
+    {
+      "id": "BC-05",
+      "ambito": "proyecto",
+      "pasa": false,
+      "claves_faltan": [],
+      "fuente_ok": false,
+      "leidos": null,
+      "motivo": "no cita una fuente esperada"
+    },
+    {
+      "id": "BC-06",
+      "ambito": "factory",
+      "pasa": true,
+      "claves_faltan": [],
+      "fuente_ok": true,
+      "leidos": null
+    },
+    {
+      "id": "BC-07",
+      "ambito": "proyecto",
+      "pasa": true,
+      "claves_faltan": [],
+      "fuente_ok": true,
+      "leidos": null
+    },
+    {
+      "id": "BC-08",
+      "ambito": "proyecto",
+      "pasa": true,
+      "claves_faltan": [],
+      "fuente_ok": true,
+      "leidos": null
+    },
+    {
+      "id": "BC-09",
+      "ambito": "proyecto",
+      "pasa": true,
+      "claves_faltan": [],
+      "fuente_ok": true,
+      "leidos": null
+    },
+    {
+      "id": "BC-10",
+      "ambito": "proyecto",
+      "pasa": true,
+      "claves_faltan": [],
+      "fuente_ok": true,
+      "leidos": null
+    },
+    {
+      "id": "BC-11",
+      "ambito": "factory",
+      "pasa": false,
+      "claves_faltan": [
+        "FA-158"
+      ],
+      "fuente_ok": true,
+      "leidos": null,
+      "motivo": "faltan claves: FA-158"
+    },
+    {
+      "id": "BC-12",
+      "ambito": "proyecto",
+      "pasa": true,
+      "claves_faltan": [],
+      "fuente_ok": true,
+      "leidos": null
+    },
+    {
+      "id": "BC-13",
+      "ambito": "proyecto",
+      "pasa": true,
+      "claves_faltan": [],
+      "fuente_ok": true,
+      "leidos": null
+    },
+    {
+      "id": "BC-14",
+      "ambito": "factory",
+      "pasa": false,
+      "claves_faltan": [
+        "FA-16"
+      ],
+      "fuente_ok": false,
+      "leidos": null,
+      "motivo": "faltan claves: FA-16 · no cita una fuente esperada"
+    },
+    {
+      "id": "BC-15",
+      "ambito": "factory",
+      "pasa": true,
+      "claves_faltan": [],
+      "fuente_ok": true,
+      "leidos": null
+    },
+    {
+      "id": "BC-16",
+      "ambito": "proyecto",
+      "pasa": true,
+      "claves_faltan": [],
+      "fuente_ok": true,
+      "leidos": null
+    },
+    {
+      "id": "BC-17",
+      "ambito": "proyecto",
+      "pasa": true,
+      "claves_faltan": [],
+      "fuente_ok": true,
+      "leidos": null
+    },
+    {
+      "id": "BC-18",
+      "ambito": "proyecto",
+      "pasa": true,
+      "claves_faltan": [],
+      "fuente_ok": true,
+      "leidos": null
+    },
+    {
+      "id": "BC-19",
+      "ambito": "proyecto",
+      "pasa": true,
+      "claves_faltan": [],
+      "fuente_ok": true,
+      "leidos": null
+    },
+    {
+      "id": "BC-20",
+      "ambito": "proyecto",
+      "pasa": true,
+      "claves_faltan": [],
+      "fuente_ok": true,
+      "leidos": null
+    },
+    {
+      "id": "BC-21",
+      "ambito": "proyecto",
+      "pasa": true,
+      "claves_faltan": [],
+      "fuente_ok": true,
+      "leidos": null
+    },
+    {
+      "id": "BC-22",
+      "ambito": "proyecto",
+      "pasa": true,
+      "claves_faltan": [],
+      "fuente_ok": true,
+      "leidos": null
+    },
+    {
+      "id": "BC-23",
+      "ambito": "factory",
+      "pasa": true,
+      "claves_faltan": [],
+      "fuente_ok": true,
+      "leidos": null
+    }
+  ]
+}
