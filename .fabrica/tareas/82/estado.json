@@ -2,7 +2,7 @@
   "id": "82",
   "titulo": "Contrato de conversión con el embudo iapro: conservar origen y UTM en /crear-cuenta y avisar al embudo",
   "rama": "fabrica/82-contrato-conversion-embudo-iapro",
-  "etapa": "aprobacion",
+  "etapa": "riesgo",
   "vueltas": 1,
   "riesgo": null,
   "bloqueo": null,
@@ -65,6 +65,12 @@
       "etapa": "revision",
       "resultado": "aprobado 3 · cambios 1 · bloqueante 0",
       "fecha": "2026-12-29T18:38:54.031Z",
+      "sesion": "cse_012gisQP68uuj5Y9i63cKrQi"
+    },
+    {
+      "etapa": "aprobacion",
+      "resultado": "listo",
+      "fecha": "2026-12-29T18:40:30.310Z",
       "sesion": "cse_012gisQP68uuj5Y9i63cKrQi"
     }
   ],
