@@ -1,0 +1,36 @@
+{
+  "version": 3,
+  "issue": 91,
+  "agente": "probador-rojo",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-29T20:11:00.000Z",
+  "paso": "pruebas",
+  "vuelta": 3,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/91/06-aprobacion.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/91/01-spec.md", "seccion": "§5", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "probador-rojo-01",
+      "tipo": "motivo_vuelta_aprobador",
+      "resumen": "Las pruebas de un efecto cortado usaban un solo evento: no veían que un fallo permanente frena al resto del lote.",
+      "sintoma": "Con pagoConfirmado fallando siempre para una empresa, el pago de otra empresa en el mismo lote no queda registrado.",
+      "causa_raiz": "aplicar no aísla los efectos de cada evento y un registro sin terminar se reaplica primero en cada corrida.",
+      "prevencion": "Al probar reintentos de un lote, sumar un caso con un fallo permanente y un segundo evento sano.",
+      "firma": "tests/reintento-sin-lote",
+      "alcance": "factory",
+      "evidencia": [
+        { "comando": "pnpm exec vitest run test/cobro-pagos-perdidos.test.ts (en capabase_core)", "extracto": "AssertionError: expected undefined to match object { terminado: true } / Tests  1 failed | 13 passed (14)" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    }
+  ]
+}

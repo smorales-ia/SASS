@@ -1534,7 +1534,8 @@ export interface Cobro {
   orgId: string;
   monto: string;
   moneda: "CLP" | "USD";
-  estado: "pendiente" | "pagado" | "rechazado" | "anulado";
+  /** `devuelto`: un pago cobrado que la pasarela informó devuelto o desconocido (#91) */
+  estado: "pendiente" | "pagado" | "rechazado" | "anulado" | "devuelto";
   /** `manual` = registrado a mano desde la consola */
   proveedor: string;
   /** `AAAA-MM-DD` (o un instante ISO, si lo trae el proveedor) */

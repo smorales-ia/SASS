@@ -1,0 +1,55 @@
+{
+  "version": 3,
+  "agente": "recepcion",
+  "modelo": "claude-haiku-5-5",
+  "fecha": "2026-12-29T18:10:00Z",
+  "paso": "recepcion",
+  "issue": 91,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Carpeta de una tarea, Tanda, Candado", "util": "si" },
+      { "ruta": "CLAUDE.md", "seccion": "Cómo trabajar aquí", "util": "si" },
+      { "ruta": "docs/brain/INDICE.md", "seccion": "Núcleo por carpeta, Tareas programadas", "util": "si" },
+      { "ruta": "docs/brain/spec-mapa.md", "seccion": "RF-18, RF-23, §1.6, §1.10", "util": "si" },
+      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "seccion": "RF-23 (línea 82)", "util": "si" },
+      { "ruta": ".fabrica/tareas/63/issue.md", "seccion": "Cobro (#41) puntos 5 y 6", "util": "si" },
+      { "ruta": "factory.config.json", "seccion": "commits, interfaces", "util": "si" },
+      { "ruta": ".fabrica/aprendizajes.schema.json", "seccion": "alcance, items", "util": "si" },
+      { "ruta": "docs/brain/reglas/tests.md", "seccion": "RO-99", "util": "parcial" },
+      { "ruta": "docs/brain/decisiones/ADR-010-revision-humana-sin-invencion.md", "util": "parcial" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Hay ADR o RO que fije las reglas de cobro (morosidad, suscripciones, proveedores de pago)?",
+        "donde_busco": ["docs/brain/INDICE.md", "docs/brain/decisiones/", "docs/brain/reglas/"],
+        "respuesta_hallada_en": "No hay ADR ni RO de cobro; la regla vive en la Spec §1.6 y en la skill plataforma-datos."
+      },
+      {
+        "pregunta": "¿Dónde están los issues #41, #82 y #90 en el repo?",
+        "donde_busco": [".fabrica/tareas/*/issue.md", "docs/brain/INDICE.md"],
+        "respuesta_hallada_en": "Solo #41 aparece citado dentro de .fabrica/tareas/63/issue.md; #82 y #90 no tienen carpeta local."
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "recepcion-01",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "El pedido cambia RF-23 a propósito y la Spec §1.6 aún dice lo contrario; el redactor debe reescribirla.",
+      "sintoma": "El issue pide que cobros sincronice suspendidas por fin_prueba o cancelacion, pero RF-23 solo cubre suscripciones activas.",
+      "causa_raiz": "Un pedido que cambia un requisito sin tocar la Spec en el mismo cambio.",
+      "prevencion": "En la recepción, citar la línea de la Spec que el pedido contradice y dejarla en Dudas.",
+      "firma": "spec/rf-23-cambio-intencional",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-23"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "linea": 82, "extracto": "La tarea diaria cobros corre sincronizar de cada suscripción activa." }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    }
+  ]
+}

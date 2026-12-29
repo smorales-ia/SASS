@@ -33,8 +33,8 @@ const NO_EXISTE = { error: "Ruta no encontrada" };
 
 const LISTA = [
   { nombre: "purga", frecuencia: "diaria" },
-  { nombre: "prueba", frecuencia: "diaria" },
   { nombre: "cobros", frecuencia: "diaria" },
+  { nombre: "prueba", frecuencia: "diaria" },
   { nombre: "morosidad", frecuencia: "diaria" },
   { nombre: "cuota", frecuencia: "diaria" },
   { nombre: "bienvenida", frecuencia: "diaria" },

@@ -179,7 +179,8 @@ function cobroFlow(c: ConfigFlow): ProveedorCobro {
   /**
    * Lo que confirma un pago (S5): un pagado da `pago_confirmado`; un rechazado, `pago_rechazado` con la clave
    * `<flowOrder>:rechazado`; uno anulado, `pago_rechazado` con `devuelto` y la clave `<flowOrder>:devuelto`; uno
-   * pendiente, nada. Sin `de` (notificación), la empresa sale del importe y de su suscripción, nunca del aviso.
+   * pendiente, nada. Sin `de` (notificación), la empresa sale del importe y de su suscripción, nunca del aviso. Todos
+   * llevan la suscripción del pago (`suscripcionExterna`; en el rechazo y la devolución, #91).
    */
   const eventosDePago = async (pago: Registro, de?: { orgId: string; suscripcionExterna: string }): Promise<EventoCobro[]> => {
     const campo = POR_CONFIRMAR_FLOW.campoPago;
@@ -203,10 +204,12 @@ function cobroFlow(c: ConfigFlow): ProveedorCobro {
     }
     const datos = pago[campo.datos];
     const fecha = diaFlow(datos && typeof datos === "object" ? (datos as Registro)[campo.fecha] : undefined);
-    if (rechazado) return [{ tipo: "pago_rechazado", orgId: ctx.orgId, idExterno: `${idExterno}:rechazado`, motivo: MOTIVO_RECHAZO, ...(fecha ? { fecha } : {}) }];
+    // el rechazo y la devolución dicen de qué suscripción son, como el pago (#91)
+    const { suscripcionExterna } = ctx;
+    if (rechazado) return [{ tipo: "pago_rechazado", orgId: ctx.orgId, idExterno: `${idExterno}:rechazado`, motivo: MOTIVO_RECHAZO, ...(fecha ? { fecha } : {}), suscripcionExterna }];
     if (anulado) {
       const monto = leerMontoClp(pago[campo.monto]);
-      return [{ tipo: "pago_rechazado", orgId: ctx.orgId, idExterno: `${idExterno}:devuelto`, motivo: MOTIVO_DEVUELTO, ...(fecha ? { fecha } : {}), devuelto: true, ...(monto ? { monto } : {}) }];
+      return [{ tipo: "pago_rechazado", orgId: ctx.orgId, idExterno: `${idExterno}:devuelto`, motivo: MOTIVO_DEVUELTO, ...(fecha ? { fecha } : {}), devuelto: true, ...(monto ? { monto } : {}), suscripcionExterna }];
     }
     if (!fecha) throw new Error("Flow informó un pago sin fecha válida");
     return [{ tipo: "pago_confirmado", orgId: ctx.orgId, idExterno, monto: montoClp(pago[campo.monto]), moneda: "CLP", fecha, periodo: fecha.slice(0, 7), suscripcionExterna: ctx.suscripcionExterna }];
@@ -302,7 +305,7 @@ function cobroFlow(c: ConfigFlow): ProveedorCobro {
           const invoiceId = texto(importe[ci.id]);
           if (!invoiceId || texto(importe[ci.suscripcion]) !== id) continue;
           const fecha = diaFlow(importe[ci.vencimiento]);
-          eventos.push({ tipo: "pago_rechazado", orgId, idExterno: `${invoiceId}:vencido`, motivo: MOTIVO_RECHAZO, ...(fecha ? { fecha } : {}) });
+          eventos.push({ tipo: "pago_rechazado", orgId, idExterno: `${invoiceId}:vencido`, motivo: MOTIVO_RECHAZO, ...(fecha ? { fecha } : {}), suscripcionExterna: id });
         }
         if (texto(r.hasMore) !== "1") break;
       }
