@@ -467,3 +467,39 @@ otra vuelta del aprobador 0 · retomas 0 · esperas 0 · 1 relanzado · capturas
 **Destino:** issue pedido para que la sesión no entregue los datos internos de la empresa y pregunta para smorales-ia
 sobre el texto de privacidad; `factory/hermano-sin-spec-legible` y `spec/fa137-mencion-en-prosa` al buzón; al PR de
 reglas, la regla de las diarias del arranque, la regla de riesgo de `src/embudo/` y una fila del índice.
+
+### 2026-12-29 — Tarea #89 · Términos y privacidad: propuesta completa de los textos y correcciones de la portada
+**Contexto:** versión 0.2 de los términos y la privacidad del nicho jurídico (`capausuario_nicho_juridico/lib/legal.ts`), aún
+«preliminar», con el texto entero en el Anexo A de la spec y C11 comparándolo con un diff; arreglos de la portada y de la
+tarjeta de plan. Riesgo medio, auditoría PASA. Esperó la reserva mientras #82 entraba a `dev` y tocaba el mismo archivo.
+**Números:** 147,9 min (PR 63,2, gate 25,1, auditoría 20,7) · gate 3 verdes / 0 rojos · revisión 11 aprobado, 1 cambios ·
+otra vuelta del aprobador 1 · retomas 0 · esperas 1 · 0 relanzados · capturas 26 válidas, 1 inválida
+(`05-revisor-codigo-vuelta1`) · 45 ítems · 4 «no encontrado» · 1 fuga en las capturas (2 contadas en el barrido).
+**Inconvenientes:**
+- `spec/anexo-literal-vs-mezcla`: C11 pedía `legal.ts` idéntico al Anexo A y #82 ya había sumado a `dev` dos párrafos sobre
+  el aviso al sitio de ventas; quitarlos dejaba la política desmentida por el código, así que ganó la skill y el aprobador
+  aceptó C11 con ese agregado (`08-auditor-ciego:auditor-ciego-01`, `05-revisor-seguridad-vuelta3:revisor-seguridad-02`,
+  `06-aprobador-vuelta2:aprobador-02`, `09-director:director-02`).
+- `git/conflicto-en-texto-legal` (motivo de la vuelta 2 del aprobador): al resolver el conflicto, la frase de #82 quedó al
+  final de un párrafo que dice «solo para prestar el servicio»; pasó a párrafo propio en la vuelta 3
+  (`06-aprobador-vuelta2:aprobador-01`, `05-revisor-codigo-vuelta2:revisor-codigo-01`).
+- `git/revision-tras-mezcla-con-integracion` y `mezcla/hook-cierre-revierte-archivos-de-la-integracion`: en la vuelta por
+  conflicto, el diff de siempre ya no mostraba la vuelta y el hook de cierre del constructor devolvió a HEAD tres archivos
+  que traía la mezcla; se repusieron desde `MERGE_HEAD` antes del commit (`05-revisor-seguridad-vuelta2:revisor-seguridad-01`,
+  `09-director:director-01`).
+- `spec/texto-legal-plazos-humanos`: el texto trae plazos comerciales (devolución, avisos de precio y de cierre, baja y
+  entrega de datos) que solo cumple una persona; quedan para smorales-ia antes de quitar «preliminar»
+  (`01-redactor-spec:redactor-spec-02`, `05-revisor-seguridad-vuelta3:revisor-seguridad-03`, `06-aprobador-vuelta1:aprobador-01`).
+- `spec/rn-02-exportar-sin-pantalla`: RN-02, RF-13, la tarjeta del plan y el diálogo de cancelar prometen «exportar» y
+  ninguna pantalla lo ofrece; los textos públicos pasaron a «ver y descargar» (`01-redactor-spec:redactor-spec-01`,
+  `05-revisor-ux-vuelta1:revisor-ux-01`).
+- `factory/riesgo-avisos-sin-regla`: el texto legal del nicho y las preguntas frecuentes comunes salen riesgo bajo
+  (`07-revisor-riesgo:revisor-riesgo-01..02`). `ui/esqueleto-no-sigue-al-contenido`: el esqueleto de la tarjeta de plan
+  quedó con una línea menos las tres vueltas (`05-revisor-ui-vuelta1..3:revisor-ui-01`, baja).
+- Una vez cada una: los `git grep` de «Verifica» sin `':(exclude).fabrica'` (FA-137, 1 fuga; `08-auditor-ciego:auditor-ciego-02`);
+  `riesgo.mjs 89` responde «alto» por uso incorrecto (`08-auditor-ciego:auditor-ciego-04`); node_modules incompleto
+  (`02-probador-rojo:probador-rojo-01`); un heredoc de pruebas frenado por el guardia (1 fuga, `02-probador-rojo:probador-rojo-02`);
+  falta la fila de los textos legales en el índice (`00-recepcion:recepcion-01`).
+**Destino:** `spec/anexo-literal-vs-mezcla`, `git/revision-tras-mezcla-con-integracion`, `factory/git-grep-exclusion-fabrica`
+y `metodo/texto-legal-contraste-controles` al buzón; issues pedidos con las preguntas de los plazos y de exportar; al PR
+de reglas, riesgo medio para los textos públicos, la fila del índice y una pregunta de batería.
