@@ -1,0 +1,12 @@
+{
+  "decision": "listo",
+  "vuelta": 1,
+  "pendientes": [],
+  "descartes": [
+    {
+      "origen": "rev-seguridad",
+      "hallazgo": "capabase_core/src/engine/capabase.ts:907 — Org.embudo (token l y marca planAvisado) sale en la sesión y en GET auth/me porque sinPerfil (capabase_core/src/cuentas/facturacion.ts:84-87) solo quita perfilFacturacion",
+      "razon": "Fuera del alcance SÍ y de §4: el arreglo es en capabase_core/src/cuentas/facturacion.ts:84 (y lo usa también cuentas/invitaciones.ts:128), ninguno en la tabla «Archivos a tocar»; tocarlo hace fallar CE1 (alcance.mjs verificar 82) en la auditoría, y un arreglo parcial solo en capabase.ts dejaría fuera invitaciones.ts y duplicaría sinPerfil. Que la sesión lleve la empresa entera menos el perfil de facturación ya existía en dev (facturacion.ts:83-87). El dato es el propio enlace de la persona, no es secreto (el aviso va firmado con CONVERSION_HMAC_SECRET) y solo lo ven personas de la misma empresa. El constructor lo avisó por FA-128 (03-construccion.md:55-58). Va a Pendientes del PR como pedido aparte para el responsable: quitar `embudo` en sinPerfil con una prueba de que la respuesta del alta y GET auth/me no traen esa clave."
+    }
+  ]
+}

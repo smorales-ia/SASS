@@ -1,0 +1,68 @@
+{
+  "version": 3,
+  "issue": 90,
+  "agente": "aprobador",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-29T20:15:00Z",
+  "paso": "aprobacion-vuelta-2",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Escala de severidad", "util": "si" },
+      { "ruta": ".fabrica/tareas/90/01-spec.md", "seccion": "C15", "util": "si" },
+      { "ruta": ".fabrica/tareas/90/02-pruebas.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/90/03-construccion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/90/04-gate.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/90/05-rev-codigo.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/90/05-rev-seguridad.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/90/05-rev-ux.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/90/05-rev-ui.json", "util": "si" },
+      { "ruta": "capa_estructura_sass/src/componentes/configuracion/seccion-tus-datos.tsx", "seccion": "l. 85-135 y diff 4f57222..HEAD", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "aprobador-01",
+      "tipo": "motivo_vuelta_aprobador",
+      "resumen": "El pendiente de la vuelta 1 (break-all → break-words, sugerido por rev-ui y aceptado por el aprobador) abrió una regresión: en una rejilla con columna implícita auto, break-words no reduce el ancho mínimo y un nombre largo sin espacios desborda.",
+      "sintoma": "rev-codigo (alta), rev-ui (alta) y rev-ux (media) en seccion-tus-datos.tsx:97/112; la prueba C15 sigue verde porque solo mira la clase.",
+      "causa_raiz": "overflow-wrap: break-word no cuenta para el min-content; la columna auto de un grid crece hasta el min-content del ítem. El aprobador convirtió en pendiente un cambio de CSS sin comprobar el contenedor, y C15 mide la clase, no el ancho.",
+      "solucion": "grid-cols-1 (minmax(0,1fr)) en el form y break-words en el nombre.",
+      "prevencion": "En stack-app §Móvil: un texto largo de quien usa la app va con break-words y su contenedor grid lleva grid-cols-N (minmax(0,1fr)) o el flex min-w-0; un pendiente de CSS del aprobador nombra también el contenedor que lo hace efectivo.",
+      "firma": "ui/break-words-en-grid-auto-desborda",
+      "alcance": "plataforma:tailwind",
+      "evidencia": [
+        { "ruta": "capa_estructura_sass/src/componentes/configuracion/seccion-tus-datos.tsx", "linea": 97, "extracto": "<form onSubmit={confirmar} noValidate className=\"grid min-w-0 gap-4\">" },
+        { "ruta": "capa_estructura_sass/src/componentes/configuracion/seccion-tus-datos.tsx", "linea": 112, "extracto": "ayuda={<span className=\"break-words font-medium text-foreground\">{nombreCuenta}</span>}" }
+      ],
+      "costo": { "vueltas_aprobador": 1 },
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/stack-app/SKILL.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep de break-words dentro de un className=\"grid …\" sin grid-cols-* en capa_estructura_sass/src/componentes",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "aprobador-02",
+      "tipo": "motivo_vuelta_aprobador",
+      "resumen": "Un criterio de no-desborde verificado en jsdom solo por la clase deja pasar desbordes reales; la spec lo delega al revisor de UI y a las capturas.",
+      "sintoma": "C15 verde en el gate con el diálogo desbordando a 375 px.",
+      "causa_raiz": "jsdom no mide anchos; la única señal real fue la réplica en Chrome que armaron dos revisores.",
+      "solucion": "Revisión de UI con medición en navegador (réplica o captura) cuando el cambio toca clases de corte o de ancho.",
+      "prevencion": "Que el revisor de UI mida en navegador headless todo cambio de clases de corte/ancho en un diálogo, en vez de deducirlo de la clase.",
+      "firma": "ui/c-no-desborde-solo-por-clase",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/90/01-spec.md", "linea": 336, "extracto": "La vista a 375 px la miran además el revisor de UI y las capturas del PR (jsdom no mide anchos)." }
+      ],
+      "costo": { "vueltas_aprobador": 1 },
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/agents/revisor-ui.md",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "inferida"
+    }
+  ]
+}

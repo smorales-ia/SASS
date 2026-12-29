@@ -71,8 +71,8 @@ const cuota = (id: string, estadoPago: string, extra: Reg = {}) => ({
 const conCuotas = (...cuotas: Reg[]) => ({ [BUSQUEDA]: { results: [pre("pre-1", "authorized")] }, [busquedaCobros("pre-1")]: { results: cuotas }, [PRE_1]: pre("pre-1", "authorized") });
 const porId = (l: EventoCobro[]) => [...l].sort((a, b) => String(a.idExterno).localeCompare(String(b.idExterno)));
 
-const rechazado = { tipo: "pago_rechazado", orgId: "org_prueba", idExterno: "C-7:rechazado", motivo: "Mercado Pago rechazó el cobro", fecha: "2026-12-10" };
-const devuelto = (id: string) => ({ tipo: "pago_rechazado", orgId: "org_prueba", idExterno: `${id}:devuelto`, motivo: "el pago fue devuelto o desconocido", fecha: "2026-12-10", devuelto: true, monto: "49000" });
+const rechazado = { tipo: "pago_rechazado", orgId: "org_prueba", idExterno: "C-7:rechazado", motivo: "Mercado Pago rechazó el cobro", fecha: "2026-12-10", suscripcionExterna: "pre-1" };
+const devuelto = (id: string) => ({ tipo: "pago_rechazado", orgId: "org_prueba", idExterno: `${id}:devuelto`, motivo: "el pago fue devuelto o desconocido", fecha: "2026-12-10", devuelto: true, monto: "49000", suscripcionExterna: "pre-1" });
 
 const dirs: string[] = [];
 afterEach(async () => {

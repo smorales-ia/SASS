@@ -1,0 +1,45 @@
+{
+  "version": 3,
+  "agente": "recepcion",
+  "modelo": "claude-haiku-5-5",
+  "fecha": "2026-12-29T17:00:00Z",
+  "paso": "recepcion",
+  "issue": 84,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Carpeta de una tarea · FA que todo agente cumple", "util": "si" },
+      { "ruta": "CLAUDE.md", "seccion": "Cómo trabajar aquí", "util": "si" },
+      { "ruta": "docs/brain/INDICE.md", "seccion": "Filas de Brevo y ambientes", "util": "parcial" },
+      { "ruta": "docs/brain/spec-mapa.md", "seccion": "RF-69, RN-06, RN-09", "util": "si" },
+      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "seccion": "línea 204 (RF-69)", "util": "si" },
+      { "ruta": "docs/brain/decisiones/ADR-050-cierre-del-producto.md", "seccion": "correo por reenvío", "util": "parcial" },
+      { "ruta": "docs/brain/reglas/capa-servidor.md", "seccion": "RO-110", "util": "parcial" },
+      { "ruta": "factory.config.json", "seccion": "commits.tipos e interfaces", "util": "si" },
+      { "ruta": ".fabrica/aprendizajes.schema.json", "seccion": "versión 3 y alcance", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Qué fila del INDICE cubre el correo de entrada (capabase_core/src/entrada)?",
+        "donde_busco": ["docs/brain/INDICE.md (Grep correo, entrada, brevo, adjunt)"],
+        "respuesta_hallada_en": "Solo se encontró por Grep en el propio código y en la Spec (RF-69)."
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "recepcion-01",
+      "tipo": "puntero_roto",
+      "resumen": "El INDICE no tiene fila para el correo de entrada; hay que ubicarlo por Grep.",
+      "firma": "brain/brain",
+      "evidencia": [
+        { "ruta": "docs/brain/INDICE.md", "comando": "Grep correo|entrada|brevo|adjunt" }
+      ],
+      "alcance": "proyecto",
+      "destino_sugerido": "indice",
+      "destino_ruta": "docs/brain/INDICE.md",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

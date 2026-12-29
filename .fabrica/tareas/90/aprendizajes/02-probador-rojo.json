@@ -1,0 +1,55 @@
+{
+  "version": 3,
+  "issue": 90,
+  "agente": "probador-rojo",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-29T19:40:00Z",
+  "paso": "pruebas",
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".fabrica/tareas/90/01-spec.md", "util": "si" },
+      { "ruta": "capabase_core/test/privacidad.test.ts", "util": "si" },
+      { "ruta": "capabase_core/test/solo-lectura.test.ts", "seccion": "armarE", "util": "si" },
+      { "ruta": "capa_estructura_sass/src/contenedores/configuracion/pagina-privacidad.test.tsx", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "probador-rojo-01",
+      "tipo": "leccion",
+      "resumen": "Con node_modules presente pero atrasado, typecheck falla por un módulo ausente; el test -d de FA-138 no lo detecta",
+      "firma": "entorno/node-modules-atrasado",
+      "alcance": "factory",
+      "reglas_relacionadas": [],
+      "evidencia": [
+        {
+          "comando": "pnpm typecheck",
+          "extracto": "capausuario_nicho_juridico typecheck: instrumentation.ts(1,25): error TS2307: Cannot find module '@sentry/nextjs'. Tras pnpm install --frozen-lockfile (added 42): Done en los 4 paquetes."
+        }
+      ],
+      "prevencion": "Correr pnpm install --frozen-lockfile aunque node_modules exista (tarda segundos).",
+      "destino_sugerido": "ampliar_regla",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "probador-rojo-02",
+      "tipo": "regla_aplicada",
+      "resumen": "FA-97: las guardas C4 y C8 (ausencia de llamadas) ya se cumplían hoy; con el gemelo de presencia quedan en rojo",
+      "firma": "tests/ausencia-con-gemelo",
+      "alcance": "factory",
+      "evidencia": [
+        {
+          "comando": "pnpm --filter @capabase/core exec vitest run test/baja-cobro.test.ts",
+          "extracto": "Tests 8 failed (8); C4 y C8: expected [] to deeply equal [ [ 'pre_pagada_1' ] ]"
+        }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

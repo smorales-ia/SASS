@@ -1,0 +1,80 @@
+{
+  "version": 3,
+  "issue": 92,
+  "agente": "auditor-ciego",
+  "modelo": "claude-fable-5-1",
+  "fecha": "2026-12-29T21:40:00.000Z",
+  "paso": "auditoria",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "FA comunes · Carril · Candado", "util": "si" },
+      { "ruta": ".fabrica/tareas/92/01-spec.md", "seccion": "§3 Alcance · §4 Archivos · §5 C1–C27 · §6 S1–S10", "util": "si" },
+      { "ruta": ".claude/skills/plataforma-datos/SKILL.md", "seccion": "Estados de la cuenta · marcas", "util": "si" },
+      { "ruta": ".claude/skills/reglas-proyecto/SKILL.md", "seccion": "§Mensajes · §Regla D · §Estructura", "util": "si" },
+      { "ruta": ".claude/skills/stack-app/SKILL.md", "seccion": "Móvil", "util": "parcial" },
+      { "ruta": "factory.config.json", "seccion": "gate · rutas · riesgo.reglas_proyecto", "util": "si" },
+      { "ruta": ".fabrica/aprendizajes.schema.json", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "auditor-01",
+      "tipo": "leccion",
+      "resumen": "La spec fijó «responde 200» para una ruta existente que devuelve 201 desde antes (payments) y que la propia spec deja fuera de alcance.",
+      "sintoma": "C4 dice 200; la prueba del constructor espera 201 con un comentario que explica el desvío; la ruta en origin/dev ya era `accionEmpresa(\"payments\", 201)`.",
+      "causa_raiz": "El redactor fijó el código de estado de una ruta preexistente sin leerla en el handler; al estar el handler en «Alcance NO», el criterio quedó incumplible al pie de la letra.",
+      "solucion": "Se audita por la intención (pago aplicado, suscripción conservada, sin red) y se anota la discrepancia; corresponde corregir la spec.",
+      "prevencion": "Cuando un criterio cita la respuesta de una ruta que no se toca, el redactor copia el código de estado del handler (Grep de la ruta) en vez de suponerlo.",
+      "firma": "spec/status-ruta-existente",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/92/01-spec.md", "linea": 120, "extracto": "Entonces responde 200, la cuenta queda `activa` con `proveedor` `manual`" },
+        { "comando": "git show origin/dev:capabase_core/src/api/handler.ts | grep -n '\"payments\"'", "extracto": "826:    \"POST plataforma/orgs/:id/payments\": accionEmpresa(\"payments\", 201)," },
+        { "ruta": "capabase_core/test/cobro-suscripcion-viva.test.ts", "linea": 280, "extracto": "expect(res.status).toBe(201);" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/spec-factory/SKILL.md",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "auditor-02",
+      "tipo": "regla_aplicada",
+      "resumen": "La skill plataforma-datos (una marca nueva dice qué la escribe y qué la borra) se cumplió: proveedorSuscripcion se escribe en pagoConfirmado y se borra junto a suscripcionExterna.",
+      "firma": "spec/marca-con-ciclo-de-vida",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "capabase_core/src/plataforma/suscripciones.ts", "linea": 236, "extracto": "x.proveedorSuscripcion = proveedorId;" },
+        { "ruta": "capabase_core/src/plataforma/suscripciones.ts", "linea": 257, "extracto": "delete x.proveedorSuscripcion;" },
+        { "comando": "Grep 'delete x.suscripcionExterna' capabase_core/src", "extracto": "capabase_core/src/plataforma/suscripciones.ts:255 (único punto de borrado)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Grep de cada `delete x.suscripcionExterna` en src/ debe ir seguido de `delete x.proveedorSuscripcion`.",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "auditor-03",
+      "tipo": "leccion",
+      "resumen": "Un filtro de nombre de paquete equivocado (--filter capa_estructura_sass) corre sin error y sin salida: el nombre real es @capabase/estructura.",
+      "sintoma": "`pnpm --filter capa_estructura_sass exec vitest run …` no mostró ninguna prueba; con `npx vitest` dentro de la carpeta corrió.",
+      "causa_raiz": "El nombre del directorio no coincide con el `name` del package.json.",
+      "prevencion": "Antes de un `--filter`, leer `name` del package.json de la carpeta (core es @capabase/core, estructura es @capabase/estructura).",
+      "firma": "comandos/pnpm-filter-nombre-paquete",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "comando": "grep -m1 '\"name\"' capa_estructura_sass/package.json", "extracto": "\"name\": \"@capabase/estructura\"," }
+      ],
+      "destino_sugerido": "claude_carpeta",
+      "destino_ruta": "capa_estructura_sass/CLAUDE.md",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

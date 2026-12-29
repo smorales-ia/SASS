@@ -1,0 +1,23 @@
+{
+  "nivel": "medio",
+  "motivos": [
+    "script: (ningún archivo) — bajo — sin motivos: 239 líneas de código (bajo las 400 de frenos.limite_lineas_riesgo), 192 de tests, sin borrados, sin rutas altas ni medias",
+    "juicio: capausuario_nicho_juridico/lib/legal.ts — medio — subo desde bajo: es el texto legal público de /terminos y /privacidad (dev es público) y pasa a la versión 0.2, así que cada persona del nicho jurídico tendrá que aceptar los términos otra vez al entrar (C7, flujo del núcleo sin cambios). El gate solo mide el literal (C1-C6, C11), no que cada promesa calce con el código: ese contraste lo hicieron personas (S1, rev-seguridad) y la spec admite uno incompleto (S4) y plazos comerciales que ningún código cumple (S2 · P1: devolución en 10 y 45 días, aviso de precio con 30, cierre con 60, proveedor nuevo con 15, datos y baja en 10 días hábiles), contra reglas-proyecto §Mensajes. No llega a alto: no toca producción (entra a dev; main la mergea el responsable), sale como «Versión preliminar» (preliminar: true), no escribe en la base y no toca capabase_core/ (engine, auth, api), railway.json ni auth. Revisé por muestreo que las medidas de seguridad que promete existen (capabase_core/src/auth/segundo-factor.ts, auth/intentos.ts)",
+    "juicio: capa_estructura_sass/src/publico/preguntas-frecuentes.tsx — medio — respuestas por omisión del paquete común, cambian también en el nicho genérico; «escríbenos» para la transferencia y «cada pago tiene su factura» son compromisos que ejecuta una persona, sin enlace de contacto en /precios cuando todos los planes tienen precio (rev-ux, baja)",
+    "juicio: capausuario_nicho_juridico/lib/pack.ts, components/app/privacidad.tsx — bajo — solo textos de portada y de configuración; «te avisamos» describe el aviso soporte_ingreso, que hoy llega solo a los administradores (rev-ux, baja), queda para el responsable con P1",
+    "juicio: capa_estructura_sass/src/publico/tarjeta-plan.tsx — bajo — lógica nueva mínima (línea «Total con IVA» con precioTotal del servidor), cubierta por tarjeta-plan-total.test.tsx (C9) con los casos sin total, total vacío, sin precio y en dólares",
+    "juicio: descartes — sin cambio — el único descarte de 06-aprobacion.json (C11: legal.ts no es idéntico al Anexo A por los dos textos de #82, líneas 197 y 206) tiene razón fuerte: la skill reglas-proyecto gana sobre la spec, capabase_core/src/embudo/conversion.ts:131 sí envía esos datos al sitio de ventas y el test vigente de dev «tarea 82 · C15» exige la frase; ningún revisor marcó un hallazgo alta en la vuelta 3 (los cuatro aprobaron solo con bajas)",
+    "juicio: gate — sin cambio — 04-gate.json.sha = 041c38b (ancestro de HEAD); entre ese commit y HEAD solo cambiaron archivos de .fabrica/tareas/89/. El diff no toca railway.json, package.json, lockfile, middleware, .env*, idea_base/, .data/, capabase_core/, .claude/ ni .github/"
+  ],
+  "auto_merge": true,
+  "script": {
+    "nivel": "bajo",
+    "auto_merge": true,
+    "motivos": [],
+    "lineas": 239,
+    "lineas_fabrica": 2557,
+    "lineas_tests": 192,
+    "archivos": 51,
+    "confirmacion": null
+  }
+}

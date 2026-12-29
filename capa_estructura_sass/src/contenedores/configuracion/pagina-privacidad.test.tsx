@@ -16,7 +16,7 @@ vi.mock("next/navigation", () => ({
 
 vi.mock("@capabase/core/client", async () => {
   const real = await vi.importActual<typeof import("@capabase/core/client")>("@capabase/core/client");
-  return { ...real, api: { me: vi.fn(), pack: vi.fn() } };
+  return { ...real, api: { me: vi.fn(), pack: vi.fn(), exportOrgUrl: vi.fn(), deleteOrg: vi.fn() } };
 });
 
 import { api } from "@capabase/core/client";

@@ -1,0 +1,145 @@
+{
+  "id": "90",
+  "titulo": "Baja de la cuenta: cancelar el cobro en la pasarela y dar pantalla para exportar y dar de baja",
+  "rama": "fabrica/90-baja-cuenta-cancelar-cobro",
+  "etapa": "cerrada",
+  "vueltas": 3,
+  "riesgo": "alto",
+  "bloqueo": null,
+  "espera": null,
+  "historial": [
+    {
+      "etapa": "recepcion",
+      "resultado": "iniciada",
+      "fecha": "2026-12-29T17:53:01.695Z",
+      "sesion": "cse_012gisQMnwnaRtNzdKwnYhxa"
+    },
+    {
+      "etapa": "recepcion",
+      "resultado": "ok",
+      "fecha": "2026-12-29T17:54:15.462Z",
+      "sesion": "cse_012gisQMnwnaRtNzdKwnYhxa"
+    },
+    {
+      "etapa": "spec",
+      "resultado": "ok",
+      "fecha": "2026-12-29T18:02:24.348Z",
+      "sesion": "cse_012gisQMnwnaRtNzdKwnYhxa"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "en espera: archivos reservados por #82: capabase_core/src/engine/capabase.ts",
+      "fecha": "2026-12-29T18:02:36.170Z",
+      "sesion": "cse_012gisQMnwnaRtNzdKwnYhxa"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "en espera: archivos reservados por #82: capabase_core/docs/PRIVACIDAD.md, capabase_core/src/engine/capabase.ts",
+      "fecha": "2026-12-29T18:22:58.312Z",
+      "sesion": "cse_012gisQLuVAAiBBgUBxsJZ3v"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "reanudada",
+      "fecha": "2026-12-29T19:31:31.887Z",
+      "sesion": "cse_012gisQNrFjdgkV9A2aJdrJa"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "rojo",
+      "fecha": "2026-12-29T19:35:28.587Z",
+      "sesion": "cse_012gisQNrFjdgkV9A2aJdrJa"
+    },
+    {
+      "etapa": "construccion",
+      "resultado": "ok",
+      "fecha": "2026-12-29T19:41:20.554Z",
+      "sesion": "cse_012gisQNrFjdgkV9A2aJdrJa"
+    },
+    {
+      "etapa": "gate",
+      "resultado": "verde",
+      "fecha": "2026-12-29T19:49:39.631Z",
+      "sesion": "cse_012gisQNrFjdgkV9A2aJdrJa"
+    },
+    {
+      "etapa": "revision",
+      "resultado": "aprobado 2 · cambios 2 · bloqueante 0",
+      "fecha": "2026-12-29T19:53:34.415Z",
+      "sesion": "cse_012gisQNrFjdgkV9A2aJdrJa"
+    },
+    {
+      "etapa": "aprobacion",
+      "resultado": "otra_vuelta 2",
+      "fecha": "2026-12-29T19:55:21.491Z",
+      "sesion": "cse_012gisQNrFjdgkV9A2aJdrJa"
+    },
+    {
+      "etapa": "construccion",
+      "resultado": "ok",
+      "fecha": "2026-12-29T19:57:09.701Z",
+      "sesion": "cse_012gisQNrFjdgkV9A2aJdrJa"
+    },
+    {
+      "etapa": "gate",
+      "resultado": "verde",
+      "fecha": "2026-12-29T20:04:56.577Z",
+      "sesion": "cse_012gisQNrFjdgkV9A2aJdrJa"
+    },
+    {
+      "etapa": "revision",
+      "resultado": "aprobado 1 · cambios 3 · bloqueante 0",
+      "fecha": "2026-12-29T20:07:34.563Z",
+      "sesion": "cse_012gisQNrFjdgkV9A2aJdrJa"
+    },
+    {
+      "etapa": "aprobacion",
+      "resultado": "otra_vuelta 3",
+      "fecha": "2026-12-29T20:08:44.979Z",
+      "sesion": "cse_012gisQNrFjdgkV9A2aJdrJa"
+    },
+    {
+      "etapa": "construccion",
+      "resultado": "ok",
+      "fecha": "2026-12-29T20:10:14.675Z",
+      "sesion": "cse_012gisQNrFjdgkV9A2aJdrJa"
+    },
+    {
+      "etapa": "gate",
+      "resultado": "verde",
+      "fecha": "2026-12-29T20:18:00.333Z",
+      "sesion": "cse_012gisQNrFjdgkV9A2aJdrJa"
+    },
+    {
+      "etapa": "revision",
+      "resultado": "aprobado 4 · cambios 0 · bloqueante 0",
+      "fecha": "2026-12-29T20:20:27.486Z",
+      "sesion": "cse_012gisQNrFjdgkV9A2aJdrJa"
+    },
+    {
+      "etapa": "aprobacion",
+      "resultado": "listo",
+      "fecha": "2026-12-29T20:21:28.816Z",
+      "sesion": "cse_012gisQNrFjdgkV9A2aJdrJa"
+    },
+    {
+      "etapa": "riesgo",
+      "resultado": "alto",
+      "fecha": "2026-12-29T20:22:16.305Z",
+      "sesion": "cse_012gisQNrFjdgkV9A2aJdrJa"
+    },
+    {
+      "etapa": "auditoria",
+      "resultado": "PASA",
+      "fecha": "2026-12-29T20:38:02.168Z",
+      "sesion": "cse_012gisQNrFjdgkV9A2aJdrJa"
+    },
+    {
+      "etapa": "pr",
+      "resultado": "https://github.com/smorales-ia/SASS/pull/119",
+      "fecha": "2026-12-29T20:40:20.184Z",
+      "sesion": "cse_012gisQNrFjdgkV9A2aJdrJa"
+    }
+  ],
+  "issue_huella": "d8c76bb3cea46e78"
+}

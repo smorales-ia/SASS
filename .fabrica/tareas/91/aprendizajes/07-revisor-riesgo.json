@@ -1,0 +1,54 @@
+{
+  "version": 3,
+  "issue": 91,
+  "agente": "revisor-riesgo",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-29T20:35:00Z",
+  "paso": "riesgo",
+  "vuelta": 3,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Contrato de riesgo", "util": "si" },
+      { "ruta": ".fabrica/tareas/91/01-spec.md", "seccion": "§6 Riesgos y supuestos", "util": "si" },
+      { "ruta": ".fabrica/tareas/91/06-aprobacion.json", "seccion": "descartes", "util": "si" },
+      { "ruta": "factory.config.json", "seccion": "riesgo.reglas_proyecto (cobro/**, tareas/**)", "util": "si" },
+      { "ruta": "capabase_core/src/cobro/mercadopago.ts", "seccion": "POR_CONFIRMAR_MP.paginacion", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-riesgo-01",
+      "tipo": "regla_aplicada",
+      "resumen": "riesgo.reglas_proyecto de capabase_core/src/cobro/** y src/tareas/** dejó #91 en alto sin depender del juicio; el juicio solo lo confirmó",
+      "firma": "factory/riesgo-reglas-proyecto-cobro",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "comando": "node scripts/fabrica/riesgo.mjs origin/dev HEAD", "extracto": "\"nivel\": \"alto\", \"auto_merge\": false; 7 motivos cobro/** y tareas/**" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "ya cubierto por riesgo.reglas_proyecto en factory.config.json",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-riesgo-02",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Un campo nuevo dentro de una constante POR_CONFIRMAR_* (contrato de pasarela sin verificar en el entorno de prueba) es un cambio que el gate no puede verificar: el script podría marcarlo alto solo",
+      "sintoma": "mercadopago.ts suma POR_CONFIRMAR_MP.paginacion («Por confirmar en el entorno de prueba (RF-21)») y solo lo prueba un fetch simulado",
+      "causa_raiz": "Las reglas por ruta del script no distinguen un supuesto de la API externa de un cambio de lógica interna",
+      "prevencion": "Marcar alto cualquier línea agregada dentro de un bloque POR_CONFIRMAR_* del diff",
+      "firma": "factory/riesgo-por-confirmar-api-externa",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "capabase_core/src/cobro/mercadopago.ts", "linea": 83, "extracto": "Paginación de las dos búsquedas de `sincronizar` (#91) ... Por confirmar en el entorno de prueba (RF-21)" }
+      ],
+      "destino_sugerido": "check_ci",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "riesgo.reglas_proyecto con patrón de contenido: líneas agregadas que contengan «Por confirmar en el entorno de prueba» o caigan dentro de `export const POR_CONFIRMAR_` → alto, motivo «supuesto de API externa que el gate no verifica»",
+      "severidad": "media",
+      "confianza": "medida"
+    }
+  ]
+}

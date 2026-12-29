@@ -10,7 +10,14 @@ su propio anexo.
 - **Responsable del tratamiento:** la organización cliente. Decide qué documentos sube, quién tiene acceso y cuánto
   tiempo se conservan.
 - **Encargado del tratamiento:** quien opera el SaaS. Trata los datos solo para leer los documentos y generar el
-  documento que el cliente pide; no los usa para otro fin.
+  documento que el cliente pide; no los usa para otro fin, salvo el aviso al sitio de ventas.
+- **Aviso al sitio de ventas:** solo si la organización llegó desde el sitio de ventas del operador (guardó el token `l`
+  del enlace de entrada) y el pack tiene términos y privacidad, el núcleo le avisa a ese sitio tres eventos: cuenta
+  creada, primer plan contratado y cancelación cerrada. Envía el correo de la persona administradora más antigua, la
+  fecha en que aceptó la privacidad, el identificador de la organización, el token tal cual y, en el plan contratado, el
+  plan; nunca documentos, trabajos ni datos de sus clientes. Lo reciben el sitio de ventas y su sistema de gestión de
+  contactos. Sin el token, o sin las variables `EMBUDO_URL`, `CONVERSION_HMAC_SECRET` y `EMBUDO_SAAS`, no se envía nada
+  (`src/embudo/conversion.ts`).
 - **Subencargados posibles:** el hosting donde corre el servicio y, solo si la lectura con IA está activada, el
   proveedor de IA configurado en el servidor (recibe el texto o la imagen de los documentos de cada trabajo para
   leerlos o redactar; no recibe la base de datos ni las contraseñas). Sin IA activada, todo se procesa en el servidor
@@ -28,7 +35,7 @@ organización a una persona de otra.
 
 | Dato | Contenido | Dónde |
 |---|---|---|
-| Organización | nombre, ajustes (idioma, formato y nivel por defecto, avisos, días de retención), fecha de alta | colección `orgs` |
+| Organización | nombre, ajustes (idioma, formato y nivel por defecto, avisos, días de retención), fecha de alta y, si llegó desde el sitio de ventas, el token `l` de su enlace de entrada (hasta 2 048 caracteres, tal cual) y la marca de que ya se avisó su primer plan (§1, aviso al sitio de ventas) | colección `orgs` |
 | Personas | nombre, correo, rol, fecha de alta, último ingreso, los avisos que eligió no recibir por correo, la **huella** de la contraseña (scrypt con sal), el identificador de su cuenta de Google si entró con ella (nunca un token de Google) y, si activó el segundo factor, su secreto **cifrado** (AES-256-GCM) y las **huellas** (SHA-256) de sus códigos de respaldo; de eso solo sale si el segundo factor está activo | colección `users` |
 | Mantenedores | registros que la organización carga (por ejemplo proyectos, bancos), con su versión | colección `catalog_items` |
 | Matrices | un registro por matriz Word que sube la persona administradora: plantilla, ítems de mantenedor a los que se ata, versión, estado (borrador, vigente o retirada), correo de quien la subió, fecha, huella (SHA-256) y las etiquetas que faltan o sobran; el archivo Word va en la carpeta de la organización | colección `matrices` · `orgs/<id>/matrices/<id de la matriz>.docx` |
@@ -149,17 +156,35 @@ queda en la bitácora con quién la pidió y cuándo. Un editor o un lector no p
 ## 7. Baja de la organización (supresión)
 
 Un admin da de baja la organización con `DELETE /api/org` y el cuerpo `{ "confirmacion": "<nombre exacto>" }`
-(SDK: `api.deleteOrg(confirmacion)`). Si el nombre no coincide exactamente, responde 400 y no borra nada.
+(SDK: `api.deleteOrg(confirmacion)`). En la aplicación, el admin lo hace desde Configuración → Privacidad, sección
+«Tus datos», que también ofrece la descarga del §6. Si quien la pide no es admin, responde 403; si el nombre no
+coincide exactamente, responde 400. En los dos casos no se llama a la pasarela de pago ni se borra nada.
 
 Con la confirmación correcta, el núcleo:
 
-1. Cancela los trabajos en curso.
-2. Borra las personas, sus sesiones (todos los registros de la colección `sesiones` de la organización) y la
+1. Cancela el cobro en la pasarela de pago elegida, antes de borrar o cambiar cualquier cosa (`cobro/baja.ts`): la
+   suscripción pagada (salvo que el cobro sea manual o que la pasarela ya la haya informado cancelada) y cada intento de
+   contratación sin pagar, con `anular` del proveedor o, si no lo trae (Lemon Squeezy), con `cancelar` de la pagada.
+   Se cancela también con la cuenta suspendida o con una cancelación pendiente. Sin nada que cancelar, no la llama.
+   El período ya pagado no se devuelve.
+   - Si la pasarela falla, responde 502 con el texto
+     «No pudimos cancelar tu suscripción, así que no dimos de baja la cuenta. Vuelve a intentar en unos minutos.»
+     y no borra ni cambia nada; el detalle del error queda solo en el registro técnico del servidor. Nada queda marcado:
+     al reintentar se vuelve a pedir la anulación de lo ya anulado, y `anular` la termina sin cambios.
+   - Si una suscripción o un intento es de una pasarela que no es la elegida (o el cobro elegido es manual y queda una
+     suscripción de pasarela viva), responde 409 con el texto
+     «Tu suscripción necesita una revisión antes de la baja. Escríbenos para completarla.»
+     antes de llamar a nada, y no borra nada.
+2. Cancela los trabajos en curso.
+3. Borra las personas, sus sesiones (todos los registros de la colección `sesiones` de la organización) y la
    organización: desde ese momento cualquier sesión anterior responde 401 y nadie puede volver a entrar.
-3. Borra los trabajos, los mantenedores, la bitácora y los avisos de la organización (todos los registros de la
+4. Borra los trabajos, los mantenedores, la bitácora y los avisos de la organización (todos los registros de la
    colección `avisos`, de la aplicación y de correo), y su suscripción (el registro de la colección `suscripciones`).
-4. Espera hasta 20 segundos a que los procesos en curso se detengan y borra todos los archivos (`orgs/<orgId>`).
-5. Borra la cookie de sesión de quien hizo la baja.
+5. Espera hasta 20 segundos a que los procesos en curso se detengan y borra todos los archivos (`orgs/<orgId>`).
+6. Borra la cookie de sesión de quien hizo la baja.
+
+Los archivos que quedaron en la carpeta de OneDrive o Google Drive conectada por el cliente no se borran: se borra
+solo la conexión con su credencial, sin llamar al proveedor de la carpeta, y esos archivos los administra el cliente.
 
 Lo que queda tras la baja, y por qué: los cobros de la organización (con el PDF de sus facturas) y los registros de la
 bitácora de plataforma que la nombran se conservan tal cual, con el id de la organización como único vínculo. Son

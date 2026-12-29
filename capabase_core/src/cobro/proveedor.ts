@@ -35,8 +35,9 @@ export interface NotificacionCobro {
  * `intento` que devolvió `iniciar` y la `variante` pagada: con ellos calza el primer pago y la renovación al plan próximo.
  *
  * En `pago_rechazado` (RF-23, #63): `fecha` es el día del cobro en America/Santiago (sin ella, el rechazo se aplica sin
- * mirar los pagos); `devuelto` marca la devolución o el contracargo de un pago ya cobrado, con su `monto` si se pudo leer.
- * En `suscripcion_cancelada`, `suscripcionExterna` es la suscripción de la pasarela que se canceló.
+ * mirar los pagos); `devuelto` marca la devolución o el contracargo de un pago ya cobrado, con su `monto` si se pudo leer;
+ * `suscripcionExterna` es la suscripción de la pasarela de la cuota rechazada o devuelta (#91: la misma que la pasarela
+ * pone en su `pago_confirmado`; sin ella, el rechazo se aplica sin mirar de qué suscripción es). En `suscripcion_cancelada`, `suscripcionExterna` es la suscripción de la pasarela que se canceló.
  */
 export type EventoCobro =
   | {
@@ -51,7 +52,7 @@ export type EventoCobro =
       intento?: string;
       variante?: string;
     }
-  | { tipo: "pago_rechazado"; orgId: string; idExterno: string; motivo: string; fecha?: string; devuelto?: true; monto?: string }
+  | { tipo: "pago_rechazado"; orgId: string; idExterno: string; motivo: string; fecha?: string; devuelto?: true; monto?: string; suscripcionExterna?: string }
   | { tipo: "suscripcion_cancelada"; orgId: string; idExterno?: string; suscripcionExterna?: string };
 
 export interface ProveedorCobro {

@@ -1189,6 +1189,12 @@ export interface Org {
    * con motivo); un admin no lo cambia por `PATCH settings`
    */
   trabajoNocturno?: { habilitado: boolean; cambiadoEn: string };
+  /**
+   * Llegada desde el embudo de venta (issue #82, `embudo/conversion.ts`): `token` = el `l` del enlace de entrada, tal cual
+   * (hasta 2 048 caracteres), guardado al crear la cuenta solo con un pack con términos; `planAvisado` = ya se avisó el
+   * primer plan contratado. Sin el campo, la empresa no avisa nada al embudo
+   */
+  embudo?: { token: string; planAvisado?: true };
 }
 
 export interface OrgSettings {
@@ -1456,6 +1462,12 @@ export interface Suscripcion {
    * el cierre de la cancelación al fin del período no vuelve a pedirle al proveedor que la cancele
    */
   suscripcionExternaCancelada?: string;
+  /**
+   * La pasarela que cobra `suscripcionExterna` (#92 · S2): la escribe `pagoConfirmado` con un pago de la pasarela que
+   * calza y se borra donde se suelta `suscripcionExterna` (un pago manual tras la cancelación en la pasarela). Un pago
+   * manual no la cambia: cambiar, cancelar, reanudar, cerrar y la baja la leen (`pasarelaDeSuscripcion`)
+   */
+  proveedorSuscripcion?: string;
 }
 
 /**
@@ -1528,7 +1540,8 @@ export interface Cobro {
   orgId: string;
   monto: string;
   moneda: "CLP" | "USD";
-  estado: "pendiente" | "pagado" | "rechazado" | "anulado";
+  /** `devuelto`: un pago cobrado que la pasarela informó devuelto o desconocido (#91) */
+  estado: "pendiente" | "pagado" | "rechazado" | "anulado" | "devuelto";
   /** `manual` = registrado a mano desde la consola */
   proveedor: string;
   /** `AAAA-MM-DD` (o un instante ISO, si lo trae el proveedor) */
@@ -1654,6 +1667,11 @@ export interface DetalleEmpresa {
   bitacora: AuditEvent[];
   /** Trabajo nocturno habilitado (#67 RF-80); el núcleo siempre lo envía */
   trabajoNocturno?: boolean;
+  /**
+   * La pasarela sigue cobrando sola (#92 · S8, `cobroAutomaticoActivo`): la consola avisa al suspender y al registrar un
+   * pago manual; el núcleo siempre lo envía
+   */
+  cobroAutomatico?: boolean;
 }
 
 // ───────────────────────── Documento renderizable ─────────────────────────

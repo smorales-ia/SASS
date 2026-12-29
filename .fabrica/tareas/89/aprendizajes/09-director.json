@@ -1,0 +1,58 @@
+{
+  "version": 3,
+  "issue": 89,
+  "agente": "director",
+  "modelo": "claude-opus-5-5",
+  "sesion": "cse_012gisQNscqiJmuJ1SKV8WhE",
+  "fecha": "2026-12-29T20:12:53Z",
+  "paso": "pr",
+  "operacion": {
+    "minutos": 147,
+    "relanzados": [],
+    "bloqueos_guardia": []
+  },
+  "lecturas": {
+    "archivos": [],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "director-01",
+      "tipo": "leccion",
+      "resumen": "En una vuelta abierta por conflicto de mezcla, el hook de cierre del constructor devolvió a HEAD tres archivos que traía la mezcla; hubo que reponerlos con git checkout MERGE_HEAD antes del commit.",
+      "firma": "mezcla/hook-cierre-revierte-archivos-de-la-integracion",
+      "alcance": "factory",
+      "reglas_relacionadas": [],
+      "fuga": false,
+      "evidencia": [
+        {
+          "comando": "git diff --stat HEAD MERGE_HEAD -- docs/aprendizajes.md docs/brain/reglas/capa-servidor.md docs/brain/reglas/tests.md",
+          "extracto": "3 files changed, 70 insertions(+), 5 deletions(-) (en el índice estaban iguales a HEAD, sin los cambios de dev)"
+        }
+      ],
+      "destino_sugerido": "hook",
+      "verificable_con_codigo": true,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "director-02",
+      "tipo": "leccion",
+      "resumen": "Un criterio «idéntico línea por línea a un anexo» de la spec se rompe en cuanto otra tarea cambia ese archivo en dev; costó una vuelta extra y un descarte del aprobador.",
+      "firma": "spec/anexo-literal-vs-mezcla",
+      "alcance": "factory",
+      "reglas_relacionadas": [],
+      "fuga": false,
+      "evidencia": [
+        {
+          "comando": "node scripts/fabrica/mezcla.mjs 89",
+          "extracto": "CONFLICTO: capausuario_nicho_juridico/lib/legal.ts"
+        }
+      ],
+      "destino_sugerido": "regla_nueva",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

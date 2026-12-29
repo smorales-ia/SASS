@@ -1,0 +1,58 @@
+{
+  "version": 3,
+  "issue": 82,
+  "agente": "revisor-riesgo",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-29T18:50:00Z",
+  "paso": "riesgo",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Contrato de riesgo", "util": "si" },
+      { "ruta": "CLAUDE.md", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/82/01-spec.md", "seccion": "6. Riesgos y supuestos", "util": "si" },
+      { "ruta": ".fabrica/tareas/82/03-construccion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/82/06-aprobacion.json", "seccion": "descartes", "util": "si" },
+      { "ruta": "factory.config.json", "seccion": "riesgo.reglas_proyecto", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-riesgo-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "La carpeta nueva capabase_core/src/embudo/** hace escrituras irreversibles a un tercero y no tiene regla de riesgo: sola saldría bajo",
+      "sintoma": "En #82 el nivel alto lo dan otros archivos del núcleo; un cambio futuro solo a embudo/conversion.ts (URL, firma, reintentos, campos enviados) pasaría como bajo y entraría solo a dev.",
+      "causa_raiz": "riesgo.reglas_proyecto lista carpeta por carpeta del núcleo (engine, auth, api, cobro…) y una carpeta nueva no hereda ninguna regla.",
+      "prevencion": "Al crear una carpeta nueva en capabase_core/src/, revisar si entra en riesgo.reglas_proyecto.",
+      "firma": "factory/carpeta-nucleo-sin-regla-riesgo",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "capabase_core/src/embudo/conversion.ts", "linea": 385 },
+        { "comando": "grep -n '\"patron\"' factory.config.json | grep -i embudo", "extracto": "sin coincidencias (exit 1)" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "destino_ruta": "factory.config.json",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Agregar a riesgo.reglas_proyecto { nivel: alto, patron: capabase_core/src/embudo/**, motivo: avisos firmados a un tercero (escritura irreversible fuera del repo), excepto_tests: true }; o una regla general alto para capabase_core/src/** que no sea test, con excepciones explícitas.",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-riesgo-02",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Un cambio que depende de variables nuevas en Doppler y en el panel de Railway no lo verifica el gate: va a Pendientes del PR",
+      "firma": "secretos/variable-nueva-sin-verificar",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "docs/brain/despliegue.md" },
+        { "ruta": "capabase_core/src/embudo/conversion.ts", "linea": 49 }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "riesgo.mjs podría marcar medio o alto un diff que agrega una lectura nueva de process.env / env.<NOMBRE> en capabase_core/src/** (grep de líneas agregadas con 'env\\.[A-Z_]+' que no existían en la base).",
+      "severidad": "baja",
+      "confianza": "inferida"
+    }
+  ]
+}

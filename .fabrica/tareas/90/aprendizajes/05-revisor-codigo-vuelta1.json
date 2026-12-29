@@ -1,0 +1,51 @@
+{
+  "version": 3,
+  "issue": 90,
+  "agente": "revisor-codigo",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-29T19:51:00Z",
+  "paso": "revision",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Escala de severidad", "util": "si" },
+      { "ruta": "CLAUDE.md", "util": "parcial" },
+      { "ruta": "docs/brain/reglas/capa-servidor.md", "seccion": "RO-118", "util": "si" },
+      { "ruta": "docs/brain/reglas/tests.md", "seccion": "RO-99", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-codigo-01",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "Un pago manual sobre una suscripción de pasarela viva la deja como 'manual' y la baja no la cancela.",
+      "firma": "spec/baja-pago-manual-sobre-pasarela",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-24"],
+      "evidencia": [
+        { "ruta": "capabase_core/src/plataforma/suscripciones.ts", "linea": 229, "extracto": "x.proveedor = proveedorId;" },
+        { "ruta": "capabase_core/src/cobro/baja.ts", "linea": 25 }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Prueba del núcleo: proveedor 'manual' con suscripcionExterna y la pasarela doble, con el comportamiento que decida el responsable.",
+      "severidad": "media",
+      "confianza": "inferida"
+    },
+    {
+      "id": "revisor-codigo-02",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Una condición de exclusión sin caso que la distinga (manual con suscripción externa, intento pagado ajeno) pasa en verde aunque se borre.",
+      "firma": "tests/exclusion-sin-caso-que-la-mida",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": "capabase_core/test/baja-cobro.test.ts", "linea": 209, "extracto": "[\"(b) cobro manual\", { estado: \"activa\", proveedor: \"manual\" }]" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "inferida"
+    }
+  ]
+}

@@ -486,6 +486,21 @@ describe("RF-43 · adaptador Flow", () => {
     expect(de(s.peticiones, "invoice/getOverDue").map((p) => [p.params.start, p.params.limit])).toEqual([["0", "100"], ["100", "100"]]);
   });
 
+  it("#91 · C15 · el rechazo, la devolución y el vencido dicen su suscripción", async () => {
+    simular({ "invoice/getOverDue": () => json({ total: 1, hasMore: 0, data: [importe("inv_venc", "sus_flow_1")] }) });
+    const a = adaptador();
+    const rechazado = await a.procesarNotificacion(notificacion("token=tok_pago_no"));
+    const devuelto = await a.procesarNotificacion(notificacion("token=tok_pago_dev"));
+    const vencido = (await a.sincronizar(SUS)).filter((e) => e.tipo === "pago_rechazado");
+
+    const todos = [...rechazado, ...devuelto, ...vencido] as Reg[];
+    expect(todos.map((e) => [e.idExterno, e.suscripcionExterna])).toEqual([
+      ["9005:rechazado", "sus_flow_1"],
+      ["9006:devuelto", "sus_flow_1"],
+      ["inv_venc:vencido", "sus_flow_1"],
+    ]);
+  });
+
   it("C13 · apagado sin sus variables", () => {
     const aviso = vi.spyOn(console, "warn").mockImplementation(() => undefined);
     expect(cobroFromEnv(ENV, { producto: PRODUCTO }).id).toBe("flow");

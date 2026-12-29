@@ -1,0 +1,107 @@
+{
+  "id": "82",
+  "titulo": "Contrato de conversión con el embudo iapro: conservar origen y UTM en /crear-cuenta y avisar al embudo",
+  "rama": "fabrica/82-contrato-conversion-embudo-iapro",
+  "etapa": "cerrada",
+  "vueltas": 1,
+  "riesgo": "alto",
+  "bloqueo": null,
+  "espera": null,
+  "historial": [
+    {
+      "etapa": "recepcion",
+      "resultado": "iniciada",
+      "fecha": "2026-12-29T16:57:52.098Z",
+      "sesion": "cse_012gisQLgXJP6bA3Pcg2yY8T"
+    },
+    {
+      "etapa": "recepcion",
+      "resultado": "ok",
+      "fecha": "2026-12-29T16:59:19.659Z",
+      "sesion": "cse_012gisQLgXJP6bA3Pcg2yY8T"
+    },
+    {
+      "etapa": "spec",
+      "resultado": "BLOQUEADO: spec: decisión de producto — a quién se manda el aviso de conversión con el correo (toda cuenta nueva o solo origen=embudo) y quién aprueba el cambio a la política de privacidad del nicho (lib/legal.ts:78, :82-84)",
+      "fecha": "2026-12-29T17:03:47.674Z",
+      "sesion": "cse_012gisQLgXJP6bA3Pcg2yY8T"
+    },
+    {
+      "etapa": "spec",
+      "resultado": "desbloqueada: el responsable respondió P1 en el issue (solo cuentas con l; se cambia la política de privacidad) y se confirman los supuestos P2 a P6; issue.md ya trae las respuestas",
+      "fecha": "2026-12-29T17:52:48.581Z"
+    },
+    {
+      "etapa": "spec",
+      "resultado": "reanudada",
+      "fecha": "2026-12-29T17:55:06.234Z",
+      "sesion": "cse_012gisQP68uuj5Y9i63cKrQi"
+    },
+    {
+      "etapa": "spec",
+      "resultado": "ok",
+      "fecha": "2026-12-29T18:05:39.673Z",
+      "sesion": "cse_012gisQP68uuj5Y9i63cKrQi"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "rojo",
+      "fecha": "2026-12-29T18:10:16.044Z",
+      "sesion": "cse_012gisQP68uuj5Y9i63cKrQi"
+    },
+    {
+      "etapa": "construccion",
+      "resultado": "ok",
+      "fecha": "2026-12-29T18:22:35.936Z",
+      "sesion": "cse_012gisQP68uuj5Y9i63cKrQi"
+    },
+    {
+      "etapa": "gate",
+      "resultado": "verde",
+      "fecha": "2026-12-29T18:34:45.827Z",
+      "sesion": "cse_012gisQP68uuj5Y9i63cKrQi"
+    },
+    {
+      "etapa": "revision",
+      "resultado": "aprobado 3 · cambios 1 · bloqueante 0",
+      "fecha": "2026-12-29T18:38:54.031Z",
+      "sesion": "cse_012gisQP68uuj5Y9i63cKrQi"
+    },
+    {
+      "etapa": "aprobacion",
+      "resultado": "listo",
+      "fecha": "2026-12-29T18:40:30.310Z",
+      "sesion": "cse_012gisQP68uuj5Y9i63cKrQi"
+    },
+    {
+      "etapa": "riesgo",
+      "resultado": "alto",
+      "fecha": "2026-12-29T18:41:36.859Z",
+      "sesion": "cse_012gisQP68uuj5Y9i63cKrQi"
+    },
+    {
+      "etapa": "auditoria",
+      "resultado": "PASA",
+      "fecha": "2026-12-29T18:57:56.127Z",
+      "sesion": "cse_012gisQP68uuj5Y9i63cKrQi"
+    },
+    {
+      "etapa": "pr",
+      "resultado": "https://github.com/smorales-ia/SASS/pull/85",
+      "fecha": "2026-12-29T19:00:24.335Z",
+      "sesion": "cse_012gisQP68uuj5Y9i63cKrQi"
+    }
+  ],
+  "desbloqueos": [
+    {
+      "fecha": "2026-12-29T17:52:48.581Z",
+      "arreglo": "el responsable respondió P1 en el issue (solo cuentas con l; se cambia la política de privacidad) y se confirman los supuestos P2 a P6; issue.md ya trae las respuestas",
+      "bloqueo": {
+        "etapa": "spec",
+        "motivo": "spec: decisión de producto — a quién se manda el aviso de conversión con el correo (toda cuenta nueva o solo origen=embudo) y quién aprueba el cambio a la política de privacidad del nicho (lib/legal.ts:78, :82-84)",
+        "fecha": "2026-12-29T17:03:47.674Z"
+      }
+    }
+  ],
+  "issue_huella": "5e90fb345bf9a42b"
+}

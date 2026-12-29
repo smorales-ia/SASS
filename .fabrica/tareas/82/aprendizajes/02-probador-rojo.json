@@ -1,0 +1,39 @@
+{
+  "version": 3,
+  "issue": 82,
+  "agente": "probador-rojo",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-29T18:10:00Z",
+  "paso": "pruebas",
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "util": "si" },
+      { "ruta": "CLAUDE.md", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/82/01-spec.md", "util": "si" },
+      { "ruta": "capabase_core/test/integracion-cobro.test.ts", "util": "si" },
+      { "ruta": "capabase_core/test/google.test.ts", "util": "si" }
+    ],
+    "no_encontrado": [
+      { "pregunta": "Cómo hacer que una prueba corra la tarea cobros después de armar el núcleo", "donde_busco": ["capabase_core/README.md", "capabase_core/test/integracion-cobro.test.ts"], "respuesta_hallada_en": "capabase_core/src/tareas/tareas.ts (candado por día)" }
+    ]
+  },
+  "items": [
+    {
+      "id": "probador-rojo-01",
+      "tipo": "leccion",
+      "resumen": "El arranque toma el candado de las diarias del día: una prueba que corre plataforma/tareas debe mover el reloj al día siguiente.",
+      "sintoma": "POST plataforma/tareas responde 200 y la cancelación vencida no se cierra; la cuenta sigue activa.",
+      "causa_raiz": "whenReady corre las diarias y deja el candado <tarea>:<día>; la segunda corrida del mismo día las salta.",
+      "solucion": "vi.setSystemTime(Date.now() + 86_400_000) antes de llamar a plataforma/tareas.",
+      "firma": "tests/diarias-candado-del-arranque",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "comando": "pnpm exec vitest run test/embudo-conversion.test.ts", "extracto": "C2 · sin l no hay ningún aviso: expected { estado: 'activa' } to match object { estado: 'suspendida', suspendidaPor: 'cancelacion' }; tras mover el reloj un día el caso pasa de ese punto" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

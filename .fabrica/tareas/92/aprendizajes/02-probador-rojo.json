@@ -1,0 +1,35 @@
+{
+  "version": 3,
+  "agente": "probador-rojo",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-29T22:00:00Z",
+  "paso": "pruebas",
+  "issue": 92,
+  "lecturas": {
+    "archivos": [
+      { "ruta": "CLAUDE.md", "util": "si" },
+      { "ruta": ".claude/skills/fabrica/referencia.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/92/01-spec.md", "util": "si" },
+      { "ruta": "capabase_core/test/baja-cobro.test.ts", "util": "si" },
+      { "ruta": "capabase_core/test/cobro-morosidad-cierre.test.ts", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "probador-rojo-01",
+      "tipo": "leccion",
+      "resumen": "La spec fijó estado 200 para POST plataforma/orgs/:id/payments; la ruta responde 201. Un criterio con código de estado se contrasta con la prueba vecina antes de escribirlo.",
+      "firma": "spec/status-http-sin-medir",
+      "evidencia": [
+        { "ruta": "capabase_core/test/consola-acciones.test.ts", "linea": 340, "extracto": "expect(res.status).toBe(201);" },
+        { "ruta": ".fabrica/tareas/92/02-pruebas.md", "extracto": "pnpm exec vitest run test/cobro-suscripcion-viva.test.ts … (primera corrida): AssertionError: expected 201 to be 200" }
+      ],
+      "destino_sugerido": "regla_factory",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida",
+      "alcance": "factory"
+    }
+  ]
+}
