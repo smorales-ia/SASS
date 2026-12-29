@@ -1,14 +1,14 @@
 {
   "ok": true,
-  "sha": "78d268e28a7ddf65d61d926e2483e81241ebd171",
+  "sha": "fa4ce5e362a26453ea806240335cdd75a9a640ab",
   "pasos": [
-    { "nombre": "typecheck", "ok": true, "resumen": "pnpm run typecheck (pnpm -r): sin errores en capabase_core, capa_estructura_sass y los dos nichos." },
-    { "nombre": "lint", "ok": true, "resumen": "0 errores; 7 avisos en capausuario_nicho_juridico (deuda conocida, no cuentan)." },
-    { "nombre": "test", "ok": true, "resumen": "TZ=UTC. capabase_core 1497/1497 (125 archivos); capa_estructura_sass 343/343 (66); nicho_generico 14/14 (6); nicho_juridico 173/173 (44)." },
-    { "nombre": "test:hooks", "ok": true, "resumen": "node --test: 1052 tests, 1025 pass, 0 fail, 27 skipped." },
-    { "nombre": "brain:check", "ok": true, "resumen": "verificar-brain: ERRORES (0). AVISOS (196), no cuentan." },
-    { "nombre": "spec:check", "ok": true, "resumen": "spec-mapa al día; 126 archivos revisados · 0 errores · 0 avisos." },
-    { "nombre": "build", "ok": true, "resumen": "next build de nicho_generico y nicho_juridico: Compiled successfully, Done, sin errores (build no tiene variables en gate.entorno)." }
+    { "nombre": "typecheck", "ok": true, "resumen": "pnpm run typecheck exit 0; sin errores de tipos en los tres paquetes" },
+    { "nombre": "lint", "ok": true, "resumen": "0 errores; 7 avisos (warnings) en capausuario_nicho_juridico, deuda conocida, no cuentan" },
+    { "nombre": "test", "ok": true, "resumen": "TZ=UTC. capa_estructura_sass 66/66 archivos, 343/343 tests; capausuario_nicho_generico 6/6, 14/14; capausuario_nicho_juridico 44/44, 173/173" },
+    { "nombre": "test:hooks", "ok": true, "resumen": "node --test: 1052 tests, 1025 pass, 0 fail" },
+    { "nombre": "brain:check", "ok": true, "resumen": "ERRORES (0)" },
+    { "nombre": "spec:check", "ok": true, "resumen": "126 archivos revisados · 0 errores · 0 avisos" },
+    { "nombre": "build", "ok": true, "resumen": "pnpm -r build exit 0 (generico y juridico compilan; rutas /avisos y /configuracion/avisos generadas)" }
   ],
-  "fecha": "2026-12-29T20:00:00Z"
+  "fecha": "2026-12-29T20:17:43Z"
 }
