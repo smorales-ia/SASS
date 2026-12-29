@@ -2,7 +2,7 @@
   "id": "84",
   "titulo": "Correo de entrada: mostrar legible el nombre del archivo adjunto",
   "rama": "fabrica/84-correo-entrada-nombre-adjunto",
-  "etapa": "auditoria",
+  "etapa": "pr",
   "vueltas": 1,
   "riesgo": "alto",
   "bloqueo": null,
@@ -60,6 +60,12 @@
       "etapa": "riesgo",
       "resultado": "alto",
       "fecha": "2026-12-29T17:18:53.173Z",
+      "sesion": "cse_012gisQLacMRVMWGedZ4U1yP"
+    },
+    {
+      "etapa": "auditoria",
+      "resultado": "PASA",
+      "fecha": "2026-12-29T17:26:48.569Z",
       "sesion": "cse_012gisQLacMRVMWGedZ4U1yP"
     }
   ],
