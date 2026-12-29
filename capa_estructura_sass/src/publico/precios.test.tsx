@@ -188,13 +188,14 @@ describe("RF-42 · pantalla de precios", () => {
     for (const p of preguntas) await user.click(screen.getByRole("button", { name: p }));
     const t = texto(container);
     for (const r of [
-      "Tu cuenta queda en solo lectura: puedes ver y exportar todo. Nada se borra. Para seguir generando documentos, eliges un plan.",
+      "Tu cuenta queda en solo lectura: puedes ver y descargar tus documentos. No borramos nada por el término de la prueba. Para seguir generando documentos, eliges un plan.",
       "Sí. El cambio rige desde tu próximo período y no se cobran diferencias.",
-      "Con tarjeta, en la página segura de nuestro procesador de pagos, o por transferencia con factura. No guardamos datos de tu tarjeta.",
+      "Con tarjeta, en la página segura de nuestro procesador de pagos. Si prefieres transferencia, escríbenos y la coordinamos. Cada pago tiene su factura y no guardamos datos de tu tarjeta.",
       "Sí, cuando quieras. Tu plan sigue activo hasta el final del período pagado.",
     ]) {
       expect(t).toContain(r);
     }
+    for (const frase of ["exportar todo", "transferencia con factura"]) expect(t).not.toContain(frase);
   });
 
   it("C10 · línea de días de prueba", () => {

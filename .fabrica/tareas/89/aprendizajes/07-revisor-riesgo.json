@@ -1,0 +1,66 @@
+{
+  "version": 3,
+  "issue": 89,
+  "agente": "revisor-riesgo",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-29T20:10:00Z",
+  "paso": "riesgo",
+  "vuelta": 3,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Contrato de riesgo", "util": "si" },
+      { "ruta": "CLAUDE.md", "util": "parcial" },
+      { "ruta": "factory.config.json", "seccion": "repo.rama_integracion · frenos.limite_lineas_riesgo · riesgo.reglas_proyecto", "util": "si" },
+      { "ruta": ".fabrica/tareas/89/01-spec.md", "seccion": "§6 Riesgos y supuestos · §7 Preguntas", "util": "si" },
+      { "ruta": ".fabrica/tareas/89/03-construccion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/89/04-gate.json", "seccion": "sha", "util": "si" },
+      { "ruta": ".fabrica/tareas/89/05-rev-seguridad.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/89/05-rev-ux.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/89/06-aprobacion.json", "seccion": "descartes", "util": "si" },
+      { "ruta": ".fabrica/aprendizajes.schema.json", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-riesgo-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "El texto legal público del nicho (lib/legal.ts) sigue saliendo bajo en el script aunque cambia promesas a clientes y obliga a aceptar los términos otra vez",
+      "sintoma": "En la vuelta 3, riesgo.mjs da bajo con 239 líneas de código. El diff reescribe /terminos y /privacidad (versión 0.2), que dev publica y que cada persona del nicho debe volver a aceptar. Que cada promesa calce con el código solo lo revisaron personas (S1, S4), y quedan plazos comerciales sin código (S2 · P1)",
+      "causa_raiz": "riesgo.reglas_proyecto no tiene regla para los textos legales de los nichos (capausuario_nicho_*/lib/legal.ts), que la skill reglas-proyecto §Mensajes trata aparte. Es la misma subida que en la vuelta 1: la regla sigue sin existir",
+      "prevencion": "sumar capausuario_nicho_*/lib/legal.ts como medio en riesgo.reglas_proyecto (texto legal público: el gate mide el literal, no la promesa)",
+      "firma": "spec/texto-legal-sin-regla-riesgo",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "comando": "node scripts/fabrica/riesgo.mjs origin/dev HEAD", "extracto": "{ \"nivel\": \"bajo\", \"motivos\": [], \"lineas\": 239, \"lineas_tests\": 192, \"archivos\": 51 }" },
+        { "ruta": "capausuario_nicho_juridico/lib/legal.ts", "linea": 26, "extracto": "version: \"0.2\", fecha: \"2026-12-29\", preliminar: true" },
+        { "ruta": ".fabrica/tareas/89/01-spec.md", "linea": 92, "extracto": "S2 · Compromisos que ningún código cumple, porque los hace una persona" }
+      ],
+      "destino_sugerido": "check_ci",
+      "destino_ruta": "factory.config.json",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "en riesgo.reglas_proyecto: { nivel: 'medio', patron: 'capausuario_nicho_*/lib/legal.ts', excepto_tests: true, motivo: 'texto legal público: el gate mide el literal, no que la promesa calce con el código' }; check: reglaDeRuta('capausuario_nicho_juridico/lib/legal.ts').nivel === 'medio'",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-riesgo-02",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Las preguntas frecuentes por omisión del paquete común cambian el texto público de los dos nichos y el script las ve bajas",
+      "sintoma": "capa_estructura_sass/src/publico/preguntas-frecuentes.tsx cambia las respuestas de /precios en el nicho genérico y en el jurídico, con compromisos que hace una persona («escríbenos», «cada pago tiene su factura»), y el script no tiene regla para eso",
+      "causa_raiz": "riesgo.reglas_proyecto no distingue los textos públicos comunes (capa_estructura_sass/src/publico/**) de un componente cualquiera",
+      "prevencion": "sumar capa_estructura_sass/src/publico/preguntas-frecuentes.tsx (o los textos por omisión de src/publico) como medio en riesgo.reglas_proyecto",
+      "firma": "spec/texto-publico-comun-sin-regla-riesgo",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "capa_estructura_sass/src/publico/preguntas-frecuentes.tsx", "linea": 21, "extracto": "Si prefieres transferencia, escríbenos y la coordinamos. Cada pago tiene su factura" }
+      ],
+      "destino_sugerido": "check_ci",
+      "destino_ruta": "factory.config.json",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "en riesgo.reglas_proyecto: { nivel: 'medio', patron: 'capa_estructura_sass/src/publico/preguntas-frecuentes.tsx', excepto_tests: true, motivo: 'texto público por omisión de todos los nichos' }",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}
