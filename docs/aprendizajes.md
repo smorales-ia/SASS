@@ -503,3 +503,41 @@ otra vuelta del aprobador 1 · retomas 0 · esperas 1 · 0 relanzados · captura
 **Destino:** `spec/anexo-literal-vs-mezcla`, `git/revision-tras-mezcla-con-integracion`, `factory/git-grep-exclusion-fabrica`
 y `metodo/texto-legal-contraste-controles` al buzón; issues pedidos con las preguntas de los plazos y de exportar; al PR
 de reglas, riesgo medio para los textos públicos, la fila del índice y una pregunta de batería.
+
+### 2026-12-29 — Tarea #90 · Baja de la cuenta: cancelar el cobro en la pasarela y dar pantalla para exportar y dar de baja
+**Contexto:** la baja de la empresa (`DELETE` de la cuenta) cancela antes el cobro en la pasarela, y la sección «Tus datos»
+del paquete común ofrece exportar y dar de baja. Riesgo alto (cobro), auditoría PASA. La Spec no tiene esa baja: la spec
+de la tarea partió de `capabase_core/docs/PRIVACIDAD.md` §6-7.
+**Números:** 167,3 min (pruebas 93,1, gate 23,9, auditoría 15,8) · gate 3 verdes / 0 rojos · revisión 7 aprobado, 5 cambios ·
+otra vuelta del aprobador 2 · retomas 0 · esperas 2 · 0 relanzados · capturas 27 válidas, 0 inválidas · 50 ítems ·
+7 «no encontrado» · 0 fugas.
+**Inconvenientes:**
+- `ui/dialogo-sin-alto-maximo` (motivo de la vuelta 1 del aprobador, 3.ª tarea): el diálogo de baja usa `AlertDialogContent`
+  sin alto máximo ni desplazamiento y a 375 px los botones quedan fuera de la pantalla; se tomó el patrón de los diálogos
+  vecinos (`06-aprobador-vuelta1:aprobador-01`, `05-revisor-ux-vuelta1:revisor-ux-01`, `05-revisor-ui-vuelta1:revisor-ui-01`,
+  `03-constructor-vuelta2:constructor-01`). En la misma vuelta, `ui/select-toque-menor-44`: botones de 40 px en el teléfono
+  (`06-aprobador-vuelta1:aprobador-02`).
+- `ui/break-words-en-grid-auto-desborda` (motivo de la vuelta 2): el pendiente de la vuelta 1 cambió `break-all` por
+  `break-words` en el nombre de la cuenta, pero dentro de una rejilla sin `grid-cols` la columna implícita crece con la palabra
+  y el diálogo volvió a desbordar; se arregló con `grid-cols-1` en la vuelta 3 (`06-aprobador-vuelta2:aprobador-01`,
+  `05-revisor-codigo-vuelta2:revisor-codigo-01`, `03-constructor-vuelta3:constructor-01`, `09-director:director-02`).
+- `tests/desborde-medido-por-nombre-de-clase`: C15 seguía verde con el desborde porque jsdom no mide anchos y la prueba solo
+  mira la clase; la medición real fue una réplica en Chrome de otro revisor, porque el de UI no pudo medir (candado con la
+  ruta en variable, `factory/candado-grep-variable`) (`06-aprobador-vuelta2:aprobador-02`, `06-aprobador-vuelta3:aprobador-01`,
+  `05-revisor-ui-vuelta3:revisor-ui-01`).
+- `cobro/baja-manual-con-suscripcion-externa`: con un pago manual sobre una cuenta que tiene la suscripción de la pasarela
+  viva, la baja no la cancela y el diálogo promete que no hay más cobros; cumple la spec y queda para smorales-ia
+  (`05-revisor-codigo-vuelta1:revisor-codigo-01`, `06-aprobador-vuelta3:aprobador-02`, `07-revisor-riesgo:revisor-riesgo-02`).
+- `api/get-que-escribe-almacenamiento`: `Suscripciones.deEmpresa` crea la suscripción si falta, así que un camino que promete
+  «no cambia nada» puede escribir antes de fallar (`05-revisor-seguridad-vuelta1:revisor-seguridad-03`, `-vuelta3:revisor-seguridad-03`,
+  `08-auditor-ciego:auditor-ciego-03`). `secretos/error-proveedor-en-log`: el saneo del error de la pasarela vive en cada
+  adaptador y no en el contrato `ProveedorCobro` (`05-revisor-seguridad-vuelta1:revisor-seguridad-02`).
+- `ui/termino-de-rubro-en-pantalla-comun`: «las operaciones» en un texto del paquete común (`01-redactor-spec:redactor-spec-02`,
+  `08-auditor-ciego:auditor-ciego-02`); sigue la duda abierta.
+- Una vez cada una: el redactor agotó turnos antes del borrador (`01-redactor-spec:redactor-spec-05`); node_modules atrasado
+  (`02-probador-rojo:probador-rojo-01`); un literal de un `.md` partido por el ancho de línea (`03-constructor-vuelta1:constructor-03`);
+  `issue.md` cambia su fecha al retomar y ensucia el árbol antes de mezclar (`09-director:director-01`); una exclusión sin caso
+  que la distinga (`05-revisor-codigo-vuelta1:revisor-codigo-02`); falta la fila de la baja en el índice (`00-recepcion:recepcion-01`).
+**Destino:** `ui/break-words-en-grid-auto-desborda` y `tests/desborde-medido-por-nombre-de-clase` al buzón; issue pedido con
+la pregunta de la baja con pago manual; al PR de reglas, el diálogo con alto máximo, el toque de 44 px y el contenedor del
+texto largo en stack-app §Móvil, y la fila de la baja en el índice con su pregunta de batería.

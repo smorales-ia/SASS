@@ -2988,6 +2988,38 @@
       ],
       "tarea": 89,
       "version_fabrica": "1.1.18"
+    },
+    {
+      "firma": "ui/break-words-en-grid-auto-desborda",
+      "alcance": "plataforma:tailwind",
+      "resumen": "break-words en un texto largo dentro de una rejilla sin columna acotada (grid-cols) no corta la palabra: la columna implícita auto crece y el diálogo desborda a 375 px.",
+      "sintoma": "rev-codigo (alta), rev-ui (alta) y rev-ux (media) en seccion-tus-datos.tsx:97/112; la prueba C15 sigue verde porque solo mira la clase.",
+      "causa_raiz": "overflow-wrap: break-word no cuenta para el min-content; la columna auto de un grid crece hasta el min-content del ítem. El aprobador convirtió en pendiente un cambio de CSS sin comprobar el contenedor, y C15 mide la clase, no el ancho.",
+      "prevencion": "En stack-app §Móvil: un texto largo de quien usa la app va con break-words y su contenedor grid lleva grid-cols-N (minmax(0,1fr)) o el flex min-w-0; un pendiente de CSS del aprobador nombra también el contenedor que lo hace efectivo.",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/90/aprendizajes/06-aprobador-vuelta2.json",
+          "linea": 33
+        }
+      ],
+      "tarea": 90,
+      "version_fabrica": "1.1.18"
+    },
+    {
+      "firma": "tests/desborde-medido-por-nombre-de-clase",
+      "alcance": "factory",
+      "resumen": "Un criterio de no-desborde comprobado en jsdom solo por el nombre de la clase pasa en verde con el diálogo desbordando; hace falta medir en un navegador.",
+      "sintoma": "C15 verde en el gate con el diálogo desbordando a 375 px.",
+      "causa_raiz": "jsdom no mide anchos; la única señal real fue la réplica en Chrome que armaron dos revisores.",
+      "prevencion": "Que el revisor de UI mida en navegador headless todo cambio de clases de corte/ancho en un diálogo, en vez de deducirlo de la clase.",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/90/aprendizajes/06-aprobador-vuelta2.json",
+          "linea": 55
+        }
+      ],
+      "tarea": 90,
+      "version_fabrica": "1.1.18"
     }
   ]
 }
