@@ -2,7 +2,7 @@
   "id": "123",
   "titulo": "Cobro: volver a contratar tras un pago manual no deja dos suscripciones",
   "rama": "fabrica/123-cobro-volver-contratar-pago-manual",
-  "etapa": "spec",
+  "etapa": "pruebas",
   "vueltas": 0,
   "riesgo": null,
   "bloqueo": null,
@@ -19,6 +19,13 @@
       "resultado": "ok",
       "fecha": "2026-12-29T22:06:46.883Z",
       "sesion": "cse_012gisQNEGHWXBxh8Ng4p5Vv"
+    },
+    {
+      "etapa": "spec",
+      "resultado": "ok",
+      "fecha": "2026-12-29T22:11:49.821Z",
+      "sesion": "cse_012gisQNEGHWXBxh8Ng4p5Vv"
     }
-  ]
+  ],
+  "issue_huella": "bce4b0687417bb45"
 }
