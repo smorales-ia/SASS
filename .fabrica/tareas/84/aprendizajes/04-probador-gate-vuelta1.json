@@ -1,45 +1,18 @@
 {
   "version": 3,
-  "issue": 84,
   "agente": "probador-gate",
   "modelo": "claude-haiku-5-5",
-  "fecha": "2026-12-29T17:20:00Z",
+  "fecha": "2026-12-29T17:13:20Z",
   "paso": "gate",
   "vuelta": 1,
+  "issue": 84,
   "lecturas": {
     "archivos": [
-      { "ruta": "CLAUDE.md", "util": "si" },
-      { "ruta": ".claude/skills/fabrica/referencia.md", "util": "si" },
-      { "ruta": ".github/workflows/gate.yml", "util": "si" },
-      { "ruta": ".fabrica/tareas/84/01-spec.md", "util": "si" },
-      { "ruta": ".fabrica/brain/reglas.md", "seccion": "comandos (FA-131, FA-138)", "util": "si" },
-      { "ruta": "docs/brain/reglas/comandos.md", "util": "si" },
-      { "ruta": "factory.config.json", "seccion": "gate", "util": "si" }
+      { "ruta": ".fabrica/brain/reglas.md", "seccion": "FA-131, FA-135, FA-138, FA-141", "util": "si" },
+      { "ruta": "docs/brain/reglas/comandos.md", "seccion": "RO-36", "util": "si" },
+      { "ruta": ".fabrica/tareas/84/01-spec.md", "seccion": "§4 y §5", "util": "si" }
     ],
     "no_encontrado": []
   },
-  "items": [
-    {
-      "id": "probador-gate-01",
-      "tipo": "error_gate",
-      "resumen": "typecheck y build fallan: el node_modules local no tiene @sentry/nextjs, que capausuario_nicho_juridico/package.json declara",
-      "sintoma": "TS2307 Cannot find module '@sentry/nextjs' en cuatro archivos del nicho jurídico; build: Module not found en el mismo paquete",
-      "causa_raiz": "node_modules instalado antes de agregar la dependencia; el paquete no cambió frente a dev, así que la regla no permite reinstalar en esta sesión",
-      "solucion": "correr pnpm install --frozen-lockfile en la nube antes del gate (FA-138) o reinstalar cuando cambie package.json",
-      "prevencion": "comprobar que node_modules coincide con package.json antes de correr typecheck o build, no solo que la carpeta exista",
-      "firma": "entorno/node-modules-desactualizado",
-      "alcance": "proyecto",
-      "reglas_relacionadas": ["FA-138"],
-      "fuga": false,
-      "evidencia": [
-        { "comando": "pnpm run typecheck", "extracto": "capausuario_nicho_juridico typecheck: instrumentation-client.ts(1,25): error TS2307: Cannot find module '@sentry/nextjs' or its corresponding type declarations. Exit status 2" },
-        { "comando": "pnpm run build", "extracto": "capausuario_nicho_juridico build: Module not found: Can't resolve '@sentry/nextjs' · Build failed because of webpack errors · Exit status 1" }
-      ],
-      "destino_sugerido": "ninguno",
-      "verificable_con_codigo": true,
-      "propuesta_verificacion": "el gate en la nube instala con el lockfile congelado; localmente, comparar node_modules con package.json antes de typecheck",
-      "severidad": "media",
-      "confianza": "medida"
-    }
-  ]
+  "items": []
 }
