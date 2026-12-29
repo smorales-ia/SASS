@@ -201,8 +201,9 @@ export const TEXTOS_LEGALES: PackLegal = {
     {
       titulo: "Quién más los procesa",
       parrafos: [
-        "Usamos proveedores que tratan datos por nuestra cuenta y solo para prestar el servicio: el alojamiento de la aplicación, su base de datos y sus archivos; la lectura automática, que recibe el texto o la imagen de los documentos de cada operación cuando está activada; el envío y la recepción de correos; el procesador de pagos, cuando pagas tu plan; y el registro de errores, que recibe datos técnicos de la falla, sin el contenido de tus documentos. Si llegaste desde nuestro sitio de ventas, también los procesan ese sitio y su sistema de gestión de contactos.",
+        "Usamos proveedores que tratan datos por nuestra cuenta y solo para prestar el servicio: el alojamiento de la aplicación, su base de datos y sus archivos; la lectura automática, que recibe el texto o la imagen de los documentos de cada operación cuando está activada; el envío y la recepción de correos; el procesador de pagos, cuando pagas tu plan; y el registro de errores, que recibe datos técnicos de la falla, sin el contenido de tus documentos.",
         "También intervienen los servicios que tú eliges: Google, si entras con esa cuenta, y OneDrive o Google Drive, si tu estudio conecta su carpeta. Ahí rigen las condiciones que tienes con ellos. Ninguno recibe tu contraseña.",
+        "Si llegaste desde nuestro sitio de ventas, también los procesan ese sitio y su sistema de gestión de contactos.",
         "Fuera de eso, un tercero recibe un documento solo si una persona de tu estudio confirma el envío. Quien tiene un enlace de seguimiento ve el nombre de tu estudio, el código de la operación, su etapa y sus fechas, no los documentos; el enlace vence a los 90 días y puedes anularlo antes.",
       ],
     },
