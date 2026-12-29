@@ -2504,6 +2504,306 @@
       ],
       "tarea": 66,
       "version_fabrica": "1.1.15"
+    },
+    {
+      "firma": "factory/respuesta-issue-md-vs-ceguera",
+      "alcance": "factory",
+      "resumen": "La skill spec-factory §Respuestas manda escribir «**Respuesta:** issue.md §Respuestas …» dentro de cada criterio, y el prompt del redactor prohíbe nombrar en un criterio un archivo de la carpeta de l…",
+      "sintoma": "issue.md vive en .fabrica/tareas/<id>/; las nueve specs hermanas y esta lo citan sin ruta en sus criterios, como pide la skill.",
+      "causa_raiz": "FA-137 y el chequeo de estado.mjs avanzar se escribieron antes de DF-047 (respuestas en el issue).",
+      "prevencion": "Aclarar en el prompt del redactor y en el chequeo de spec que «issue.md §Respuestas» sin ruta está permitido en «Respuesta:».",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/67/aprendizajes/01-redactor-spec-INT-1.json",
+          "linea": 83
+        }
+      ],
+      "tarea": 67,
+      "version_fabrica": "1.1.15"
+    },
+    {
+      "firma": "factory/spec-lista-tests-de-conteo-de-rutas",
+      "alcance": "factory",
+      "resumen": "Una spec que suma una tarea o un aviso debe buscar en las pruebas el último elemento de la lista: cinco pruebas fijaban TAREAS o el catálogo a mano y faltaban en §4",
+      "sintoma": "La primera versión de la spec de RF-80 listaba 4 pruebas de listas; INT-1 encontró 5 más que quedarían en rojo en el gate del bloque",
+      "causa_raiz": "Se buscó por nombre de archivo de prueba y no por el último valor de la lista (resumen_mensual)",
+      "prevencion": "Grep del último elemento de la lista en la carpeta de pruebas antes de escribir §4",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/67/aprendizajes/01-redactor-spec-RF-80.json",
+          "linea": 56
+        },
+        {
+          "ruta": "capabase_core/test/respaldo.test.ts",
+          "linea": 152
+        },
+        {
+          "ruta": "capabase_core/test/registro-errores.test.ts",
+          "linea": 285
+        }
+      ],
+      "tarea": 67,
+      "version_fabrica": "1.1.15"
+    },
+    {
+      "firma": "tests/await-en-matcher-de-rejects",
+      "alcance": "plataforma:vitest",
+      "resumen": "Un await dentro de rejects.toBeInstanceOf(...) deja la promesa ya creada sin manejador: los casos pasan y vitest sale con código 1.",
+      "sintoma": "9/9 pasadas, 4 Unhandled Rejection y exit 1; el gate no llegó a los demás paquetes.",
+      "causa_raiz": "El argumento del matcher (un import dinámico) se evalúa después de crear la promesa que rechaza. En la fase roja no se vio porque el caso fallaba antes, por módulo inexistente.",
+      "prevencion": "Ningún await en los argumentos de un matcher que sigue a rejects o resolves.",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/67/aprendizajes/02-probador-rojo-bloque2-vuelta2.json",
+          "linea": 18
+        }
+      ],
+      "tarea": 67,
+      "version_fabrica": "1.1.15"
+    },
+    {
+      "firma": "factory/probador-rojo-ro99-repetido",
+      "alcance": "factory",
+      "resumen": "En una tanda, el probador-rojo deja en rojo aserciones RO-99 en tres bloques seguidos (2, 3 y 4), y cada vez cuesta una vuelta del aprobador sin cambio de código",
+      "sintoma": "bloques 2, 3 y 4 de #67: la vuelta 1 cierra con gate rojo solo por tests que el probador tocó a medias",
+      "causa_raiz": "El probador-rojo entrega con el rojo de sus casos nuevos sin distinguirlo del rojo de aserciones viejas que la spec ya cumple; el aprobador lo descubre en el gate",
+      "prevencion": "Que 02-pruebas.md traiga, por cada test que existía, la aserción que debe pasar a verde con el código pedido y por qué; o que el probador-rojo marque como «rojo por spec» solo lo que el constructor puede poner en verde sin tocar el test",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/67/aprendizajes/06-aprobador-bloque4-vuelta1.json",
+          "linea": 51
+        },
+        {
+          "ruta": ".fabrica/tareas/67/02-pruebas.md",
+          "linea": 27
+        }
+      ],
+      "tarea": 67,
+      "version_fabrica": "1.1.15"
+    },
+    {
+      "firma": "spec/archivos-a-tocar-incompletos",
+      "alcance": "factory",
+      "resumen": "El redactor de la spec deja afuera de §4 el controlador que arma el borrador del formulario y la etapa 2 lo descubre; ya pasó en tres bloques de esta tanda",
+      "sintoma": "02-pruebas.md avisa por FA-128 que controlador.ts falta en §4. El constructor lo toca porque C29 lo exige, y CE1 lo va a marcar en la auditoría junto con contenedor.tsx y tareas-resumen-mensual.test.ts de bloques anteriores",
+      "causa_raiz": "§4 lista la pantalla y el núcleo, pero no la capa intermedia que copia los campos uno por uno (`guardarPlan`, `BorradorPlan`)",
+      "prevencion": "Al listar en §4 un campo nuevo de un formulario, el redactor sigue su camino desde la pantalla hasta la llamada del SDK (grep del nombre de la función que guarda) y suma cada archivo que copia los campos. Cuando la etapa 2 avisa por FA-128 que falta un archivo, el director corrige §4 antes de construir",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/67/aprendizajes/06-aprobador-bloque7-vuelta1.json",
+          "linea": 51
+        },
+        {
+          "ruta": ".fabrica/tareas/67/02-pruebas.md",
+          "linea": 4
+        }
+      ],
+      "tarea": 67,
+      "version_fabrica": "1.1.15"
+    },
+    {
+      "firma": "ui/especificidad-data-size-radix",
+      "alcance": "plataforma:radix-nova",
+      "resumen": "Clases de tamaño sobre primitivas radix-nova con `data-[size=default]:` no ganan con utilidades sueltas (`h-11`, `sm:max-w-lg`): el ajuste debe llevar el mismo prefijo de atributo",
+      "sintoma": "05-rev-ui: SelectTrigger con `h-11 sm:h-8` mide 32 px a 375 px; AlertDialogContent con `sm:max-w-lg` sigue en `max-w-sm`",
+      "causa_raiz": "Las primitivas de components/ui/ fijan alto y ancho con selectores de atributo de mayor especificidad",
+      "prevencion": "Al dar alto o ancho a Select o AlertDialogContent, copiar la forma con `data-[size=default]:` de una pantalla vecina",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/67/aprendizajes/06-aprobador-bloque5-vuelta1.json",
+          "linea": 51
+        },
+        {
+          "ruta": "capausuario_nicho_juridico/components/app/enviar-documento.tsx",
+          "linea": 143
+        }
+      ],
+      "tarea": 67,
+      "version_fabrica": "1.1.15"
+    },
+    {
+      "firma": "ui/monto-sin-break-all",
+      "alcance": "plataforma:tailwind",
+      "resumen": "Para no cortar una cifra en una tarjeta angosta, cada monto va en un span whitespace-nowrap y el dd usa break-words en vez de break-all. El textContent no cambia y los tests que lo leen siguen en ver…",
+      "sintoma": "break-all cortaba «$49.000 · US$ 49.00» en medio de una cifra (rev-ui)",
+      "causa_raiz": "break-all permite cortar en cualquier carácter",
+      "prevencion": "un monto en un contenedor angosto no lleva break-all",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/67/aprendizajes/03-constructor-bloque7-vuelta2.json",
+          "linea": 50
+        }
+      ],
+      "tarea": 67,
+      "version_fabrica": "1.1.15"
+    },
+    {
+      "firma": "spec/actor-guardado-de-tarea-sin-ciclo-de-vida",
+      "alcance": "factory",
+      "resumen": "Una spec que guarda el id de una persona como actor de una tarea automática debe decir qué pasa cuando esa persona deja la empresa o pierde el rol; si no, la tarea se detiene en silencio",
+      "sintoma": "`activadaPor` queda en `OrgSettings.carpetaVigilada`; si `removeMember` quita a esa persona o la bajan a lector, `empresa()` sale en carpeta-vigilada.ts:176-179 con solo un `console.error` por ronda, sin bitácora ni aviso, y el ajuste sigue `activa: true` en la pantalla. La spec (S1, S10) solo dijo quién figura.",
+      "causa_raiz": "La plantilla de spec pide camino de error para las rutas, pero no pregunta por el ciclo de vida de un actor guardado para una tarea en segundo plano.",
+      "prevencion": "En la skill `spec-factory`, en la lista de supuestos de una tarea programada: «si la tarea actúa a nombre de alguien guardado, qué pasa (y qué rastro queda) cuando esa persona ya no existe o ya no puede». El revisor de seguridad lo mira como «escritura o detención sin su auditoría».",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/67/aprendizajes/05-revisor-seguridad-bloque3-vuelta2.json",
+          "linea": 180
+        },
+        {
+          "ruta": "capabase_core/src/tareas/carpeta-vigilada.ts",
+          "linea": 177
+        },
+        {
+          "ruta": "capabase_core/src/engine/capabase.ts",
+          "linea": 1177
+        }
+      ],
+      "tarea": 67,
+      "version_fabrica": "1.1.15"
+    },
+    {
+      "firma": "factory/sha-del-gate-igual-al-codigo-aprobado",
+      "alcance": "factory",
+      "resumen": "En una vuelta 2 o 3 el revisor mide primero que el sha del gate es el HEAD de código y el delta exacto de la vuelta; los hallazgos bajos que siguen se citan con sus líneas nuevas",
+      "sintoma": "La vuelta 3 movió `guardarCredencial`, `firmar` y los `console.error` de capabase.ts unas líneas (borrar `mismoTexto` local, sumar `avisarError`). Un informe que repitiera las líneas de la vuelta 2 (`:308`, `:445`, `:1894`) apuntaría a código distinto y el aprobador no podría verificarlo.",
+      "causa_raiz": "Los informes 03-06 se sobrescriben por vuelta y el 05 de seguridad se copia con cambios mínimos; las líneas de los hallazgos no se recalculan solas.",
+      "prevencion": "Antes de escribir el 05 de una vuelta K ≥ 2: las dos comprobaciones de sha y un grep por hallazgo heredado; anotar en `revisado.cambio_de_la_vuelta` el delta y en cada hallazgo qué parte quedó atendida.",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/67/aprendizajes/05-revisor-seguridad-bloque2-vuelta3.json",
+          "linea": 31
+        }
+      ],
+      "tarea": 67,
+      "version_fabrica": "1.1.15"
+    },
+    {
+      "firma": "metodo/baja-sin-descarte-se-pierde-al-cerrar",
+      "alcance": "factory",
+      "resumen": "Las tres bajas de seguridad de la vuelta 2 no aparecen ni en pendientes ni en descartes de 06-aprobacion.json: una baja sin descarte escrito se pierde al cerrar el bloque",
+      "sintoma": "06-aprobacion.json (vuelta 2) lista 10 pendientes y 2 descartes, ninguno de rev-seguridad; el código de acciones.ts:126, capabase.ts:2612 y handler.ts:814 llegó igual a la vuelta 3.",
+      "causa_raiz": "La escala solo obliga al aprobador con alta y media; una baja no exige decisión y queda sin rastro fuera del 05 del revisor, que se sobrescribe en cada vuelta.",
+      "prevencion": "El aprobador anota cada baja de los revisores en `descartes` con su razón («baja, queda para el PR» o «fuera de alcance») o en los pendientes del PR, para que el cierre del bloque no la pierda; el revisor la repite en cada vuelta hasta verla anotada.",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/67/aprendizajes/05-revisor-seguridad-bloque4-vuelta3.json",
+          "linea": 79
+        },
+        {
+          "ruta": ".fabrica/tareas/67/06-aprobacion.json",
+          "linea": 16
+        },
+        {
+          "ruta": "capabase_core/src/plataforma/acciones.ts",
+          "linea": 126
+        }
+      ],
+      "tarea": 67,
+      "version_fabrica": "1.1.15"
+    },
+    {
+      "firma": "secretos/credencial-no-sale-se-mide-en-export-y-log",
+      "alcance": "factory",
+      "resumen": "«La credencial nunca sale» se verifica leyendo la exportación y los logs en el código, no solo con el test que lo afirma: exportOrg arma el zip con una lista explícita",
+      "sintoma": "La spec (C12) dice que el zip exportado no contiene el token; el test lo mide con el token en claro, pero un ciphertext en el zip también sería una fuga diferida (si la llave se compromete). Había que ver si `exportOrg` enumeraba colecciones por empresa de forma genérica.",
+      "causa_raiz": "`exportOrg` (capabase.ts:3428-3455) escribe organizacion, personas, mantenedores, trabajos, bitacora y los archivos del bucket; `conexiones_carpeta` no entra. Los logs de `conexion.ts` registran `e.name` o textos fijos.",
+      "prevencion": "Cuando una spec promete «nunca en respuesta, log ni exportación», el revisor abre la función de exportación y cada `console.error` del camino, y anota en el informe qué lista explícita o qué campo filtrado lo garantiza; el test del criterio es la segunda prueba, no la primera.",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/67/aprendizajes/05-revisor-seguridad-bloque2-vuelta2.json",
+          "linea": 57
+        },
+        {
+          "ruta": "capabase_core/src/engine/capabase.ts",
+          "linea": 3441
+        },
+        {
+          "ruta": "capabase_core/src/carpeta/conexion.ts",
+          "linea": 218
+        }
+      ],
+      "tarea": 67,
+      "version_fabrica": "1.1.15"
+    },
+    {
+      "firma": "spec/adaptador-identidad-desde-metadata-por-confirmar",
+      "alcance": "plataforma:lemonsqueezy",
+      "resumen": "Si la suscripción de la pasarela nace al pagar, la empresa del aviso sale solo de la metadata del checkout: ese supuesto de confianza va a la tabla por confirmar con la cuenta real",
+      "sintoma": "`lemonsqueezy.ts:278` toma `orgId` de `meta.custom_data.org_id` y `:279` el intento; la tabla `POR_CONFIRMAR_LS` (`:44`, `:57`) confirma que la metadata llega en todos los eventos, pero no dice que el comprador no pueda cambiarla desde la URL del checkout alojado. `aplicar.ts:114` inserta el cobro `pagado` antes de evaluar `calzo` (`:133`).",
+      "causa_raiz": "La spec (S3) resolvió el calce del primer pago con la metadata porque Lemon Squeezy no entrega el id de la suscripción al crear el checkout; la tabla por confirmar listó la forma de los datos, no la confianza en ellos.",
+      "prevencion": "En una spec de adaptador cuya suscripción nace al pagar, la tabla «por confirmar» lleva una fila de confianza por cada dato del aviso que decide a qué empresa se aplica el pago (no solo filas de forma de los campos).",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/67/aprendizajes/05-revisor-seguridad-bloque7-vuelta1.json",
+          "linea": 56
+        },
+        {
+          "ruta": "capabase_core/src/cobro/lemonsqueezy.ts",
+          "linea": 278
+        },
+        {
+          "ruta": "capabase_core/src/cobro/aplicar.ts",
+          "linea": 114
+        }
+      ],
+      "tarea": 67,
+      "version_fabrica": "1.1.15"
+    },
+    {
+      "firma": "construccion/calce-cambia-clave-revisar-estado-consumido",
+      "alcance": "factory",
+      "resumen": "Otra vuelta en el bloque 7 (Lemon Squeezy): el calce por intento acepta intentos ya pagados, falta el aviso de devolución en US$, el diálogo de contratar pide datos chilenos con un perfil internacion…",
+      "sintoma": "Gate verde y ninguna alta. Quedan cuatro medias: rev-codigo en suscripciones.ts:192 y aplicar.ts:87; rev-ux, rev-ui y rev-codigo en dialogo-contratar.tsx:130; rev-ui en resumen-plataforma.tsx:35",
+      "causa_raiz": "El constructor cambió la regla del calce (intento y variante en vez de monto) sin revisar el estado `pagado` del intento. En los avisos aplicó «US$» solo a los dos que nombra C12/C13, aunque §3 SÍ dice «los avisos». El diálogo de contratar lo marcó como fuera de alcance, pero C16 y C27 cambian justo qué datos se exigen",
+      "prevencion": "Cuando una spec cambia la clave de un calce (monto → id propio), el constructor relee cada condición del `find` que usa esa clave, incluido el estado ya consumido. Un «todos los X» de §3 SÍ se recorre con grep de cada X (aquí, cada `avisos.emitir` con `monto`), no solo con los que nombra un Cn. Un texto que deja de servir porque el criterio cambió los datos exigidos no es «fuera de alcance»",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/67/aprendizajes/06-aprobador-bloque7-vuelta1.json",
+          "linea": 31
+        },
+        {
+          "ruta": "capabase_core/src/plataforma/suscripciones.ts",
+          "linea": 192
+        },
+        {
+          "ruta": "capabase_core/src/cobro/aplicar.ts",
+          "linea": 87
+        }
+      ],
+      "tarea": 67,
+      "version_fabrica": "1.1.15"
+    },
+    {
+      "firma": "factory/riesgo-test-kit-no-es-test",
+      "alcance": "factory",
+      "resumen": "Un *.test-kit.ts dentro de una ruta alta cuenta como código alto aunque la regla tenga excepto_tests",
+      "sintoma": "capabase_core/src/cobro/contrato.test-kit.ts sale alto por cobro/**. No cambió el nivel de #67, que ya era alto por otras rutas",
+      "causa_raiz": "el patrón de test de riesgo.mjs reconoce *.test.* y *.spec.*, pero no *.test-kit.*",
+      "prevencion": "decidir si un kit de pruebas dentro de src/ es test o código. Si es test, sumar *.test-kit.* al patrón",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/67/aprendizajes/07-revisor-riesgo.json",
+          "linea": 68
+        }
+      ],
+      "tarea": 67,
+      "version_fabrica": "1.1.15"
+    },
+    {
+      "firma": "factory/scratchpad-compartido",
+      "alcance": "factory",
+      "resumen": "El scratchpad «de la sesión» traía logs de gate de otro agente (brain.log, build.log, spec.log de 15:19); el auditor casi los toma por suyos. Hay que escribir en un subdirectorio propio con marca de…",
+      "sintoma": "Al mirar la cola de mis comandos, brain.log, spec.log y build.log ya tenían contenido con mtime anterior al inicio de mi corrida; mi cadena seguía en test:hooks.",
+      "causa_raiz": "Los subagentes de una misma sesión del director comparten el scratchpad y los nombres de archivo coinciden.",
+      "prevencion": "auditor-ciego: escribir sus logs en <scratchpad>/auditor-<id>-<hora>/ y comprobar la marca de tiempo antes de citar un resultado.",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/67/aprendizajes/08-auditor-ciego.json",
+          "linea": 97
+        }
+      ],
+      "tarea": 67,
+      "version_fabrica": "1.1.15"
     }
   ]
 }
