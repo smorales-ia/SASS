@@ -7,9 +7,9 @@
   "riesgo": null,
   "bloqueo": null,
   "espera": {
-    "motivo": "archivos reservados por #89, #90, #91, #92, #93, #94: capausuario_nicho_juridico/lib/pack.ts, capabase_core/src/engine/capabase.ts, capabase_core/src/types.ts, capabase_core/src/engine/values.ts, capabase_core/src/plantillas/matrices.ts, capausuario_nicho_juridico/app/(app)/operaciones/[id]/revision/page.tsx",
+    "motivo": "archivos reservados por #90, #91, #92, #93, #94: capabase_core/src/engine/capabase.ts, capabase_core/src/types.ts, capabase_core/src/engine/values.ts, capabase_core/src/plantillas/matrices.ts, capausuario_nicho_juridico/app/(app)/operaciones/[id]/revision/page.tsx, capausuario_nicho_juridico/lib/pack.ts",
     "desde": "2026-12-29T18:16:09.758Z",
-    "ultima": "2026-12-29T19:55:20.115Z"
+    "ultima": "2026-12-29T20:24:12.963Z"
   },
   "historial": [
     {
@@ -41,6 +41,12 @@
       "resultado": "en espera: archivos reservados por #89, #90, #91, #92, #93, #94: capausuario_nicho_juridico/lib/pack.ts, capabase_core/src/engine/capabase.ts, capabase_core/src/types.ts, capabase_core/src/engine/values.ts, capabase_core/src/plantillas/matrices.ts, capausuario_nicho_juridico/app/(app)/operaciones/[id]/revision/page.tsx",
       "fecha": "2026-12-29T19:55:20.115Z",
       "sesion": "cse_019NUuk9cK61rQsSrGqdxNxe"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "en espera: archivos reservados por #90, #91, #92, #93, #94: capabase_core/src/engine/capabase.ts, capabase_core/src/types.ts, capabase_core/src/engine/values.ts, capabase_core/src/plantillas/matrices.ts, capausuario_nicho_juridico/app/(app)/operaciones/[id]/revision/page.tsx, capausuario_nicho_juridico/lib/pack.ts",
+      "fecha": "2026-12-29T20:24:12.963Z",
+      "sesion": "cse_012gisQPRXycaw3jBo2PGEAz"
     }
   ],
   "issue_huella": "1f6806daa8e54a37"
