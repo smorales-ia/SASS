@@ -49,7 +49,19 @@
       "resultado": "reanudada",
       "fecha": "2026-12-29T20:53:13.055Z",
       "sesion": "cse_019NUukBZnrBBGAjoArkfsgd"
+    },
+    {
+      "etapa": "spec",
+      "resultado": "respuestas: el issue cambió; se rehace la spec",
+      "fecha": "2026-12-29T20:53:25.041Z",
+      "sesion": "cse_019NUukBZnrBBGAjoArkfsgd"
+    },
+    {
+      "etapa": "spec",
+      "resultado": "ok",
+      "fecha": "2026-12-29T20:58:19.525Z",
+      "sesion": "cse_019NUukBZnrBBGAjoArkfsgd"
     }
   ],
-  "issue_huella": "b6f5a1130ce18a42"
+  "issue_huella": "af55c87c39a30e8f"
 }

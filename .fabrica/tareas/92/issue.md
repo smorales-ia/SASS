@@ -6,7 +6,7 @@
 
 - **Etiquetas:** bug, fabrica
 - **Puso la etiqueta `fabrica`:** smorales-ia
-- **Recibido:** 2026-12-29T18:00:14Z
+- **Recibido:** 2026-12-29T20:53:24Z
 
 ## Cuerpo (literal, sin resumir ni corregir; solo sin RUT, correos ni teléfonos)
 
@@ -44,4 +44,14 @@ Pasarelas simuladas, sin red. La batería común `cobro/contrato.test-kit.ts` si
 ## Notas
 
 Comparte archivos con #82, #90 y el issue hermano de pagos perdidos: va después de ellos si se cruzan. Lo que no esté dicho se resuelve con el supuesto más simple, escrito en la spec, sin dejar preguntas que bloqueen.
+
+
+## Agregado el 29-dic-2026 (tras entrar #90 y #91 a `dev`)
+
+La baja de la cuenta tiene la misma causa del punto 2: `cancelarCobroEnBaja` (`capabase_core/src/cobro/baja.ts`) no cancela la suscripción externa guardada si el último pago fue manual, aunque el diálogo dice que no habrá más cobros.
+
+- La baja también elige la pasarela por la suscripción externa guardada y viva, con la misma regla compartida de los demás casos.
+- **C8.** Dada una cuenta con suscripción viva y un pago manual registrado después, cuando un administrador la da de baja, entonces la pasarela recibe la cancelación de esa suscripción antes de borrar algo; si la pasarela falla, 502 con el texto de hoy y no se borra nada.
+- **C9.** Dado el caso de C8, si no se puede saber qué pasarela tiene esa suscripción o no es la configurada, entonces responde 409 con el texto de hoy («Tu suscripción necesita una revisión antes de la baja. Escríbenos para completarla.») y no se borra nada.
+- **C10.** Dada una cuenta con cobro manual y sin suscripción externa, cuando se da de baja, entonces no hay llamadas y se borra como hoy.
 ```
