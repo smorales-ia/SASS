@@ -1,0 +1,74 @@
+{
+  "version": 3,
+  "agente": "redactor-spec",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-29T19:00:00Z",
+  "paso": "spec",
+  "issue": 89,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Carril; Contrato de riesgo; Candado", "util": "si" },
+      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "seccion": "RN-02, RN-06, RF-13, RF-42, RF-53, RF-55, RF-57, RF-75", "util": "si" },
+      { "ruta": "capabase_core/docs/PRIVACIDAD.md", "seccion": "§2, §4, §6, §7, §8", "util": "si" },
+      { "ruta": "capabase_core/src/cobro/morosidad.ts", "seccion": "DIAS_GRACIA, DIAS_AVISO", "util": "si" },
+      { "ruta": "capabase_core/src/engine/capabase.ts", "seccion": "deleteOrg", "util": "si" },
+      { "ruta": ".claude/hooks/ceguera.mjs", "seccion": "criteriosCiegos, revisarGit", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/lib/retencion.test.ts", "seccion": "C23, RF-77 · C35", "util": "si" },
+      { "ruta": "capa_estructura_sass/src/publico/precios.test.tsx", "seccion": "C9", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Cómo verifica el auditor ciego que un archivo es copia literal de un texto largo del issue, si no puede leer issue.md?",
+        "donde_busco": [".claude/skills/spec-factory/SKILL.md", ".fabrica/plantillas/01-spec.md"],
+        "respuesta_hallada_en": "No hallado: se resolvió con un Anexo A en la spec y un comando diff contra el bloque ts del anexo."
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "redactor-spec-01",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "RN-02 y RF-13 (y los avisos prueba_terminada y cuenta_suspendida) prometen exportar todo con la cuenta suspendida, pero ninguna pantalla ofrece exportar: GET org/export existe solo en la API. #89 ajusta los textos públicos a «ver y descargar».",
+      "firma": "spec/rn-02-exportar-sin-pantalla",
+      "evidencia": [
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "extracto": "RN-02 (línea 27): puede ver, descargar y exportar todo; RF-13 (línea 62): «puedes ver y exportar tus datos»" },
+        { "ruta": "capabase_core/docs/PRIVACIDAD.md", "extracto": "§6: Un admin descarga todo con GET /api/org/export (SDK: api.exportOrgUrl())" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": true,
+      "severidad": "media",
+      "confianza": "inferida",
+      "alcance": "proyecto"
+    },
+    {
+      "id": "redactor-spec-02",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "El texto legal 0.2 trae plazos comerciales que ningún código cumple (devolución 10 y 45 días, aviso de precio 30, cierre 60, proveedor nuevo 15, baja y datos en 10 días hábiles, tope de 12 meses); la skill reglas-proyecto §Mensajes pide contrastar cada plazo con el código. Se copian como propuesta preliminar y quedan en P1.",
+      "firma": "legal/plazos-sin-codigo",
+      "evidencia": [
+        { "ruta": ".claude/skills/reglas-proyecto/SKILL.md", "extracto": "§Mensajes: cada borrado, plazo o tercero que nombra se contrasta con el código que lo cumple antes de dejarlo" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/reglas-proyecto/SKILL.md",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "inferida",
+      "alcance": "proyecto"
+    },
+    {
+      "id": "redactor-spec-03",
+      "tipo": "leccion",
+      "resumen": "Si el issue trae un texto largo que se copia tal cual, la spec lo lleva entero en un anexo y C11 lo compara con diff: el constructor y el auditor ciego no leen issue.md. El redactor sin Bash no puede correr ese diff antes; el comando queda sin probar.",
+      "firma": "spec/texto-literal-en-anexo",
+      "evidencia": [
+        { "ruta": ".claude/skills/fabrica/referencia.md", "extracto": "08-auditoria.md: auditor-ciego (de la carpeta solo lee 01-spec.md y lo suyo)" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/spec-factory/SKILL.md",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "inferida",
+      "alcance": "factory"
+    }
+  ]
+}
