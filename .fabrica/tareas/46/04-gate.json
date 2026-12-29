@@ -1,0 +1,14 @@
+{
+  "ok": true,
+  "sha": "f18f7bfb92c24c51f517e8366570796b4e5ee8ae",
+  "pasos": [
+    { "nombre": "typecheck", "ok": true, "resumen": "pnpm run typecheck: código 0 en los 3 paquetes" },
+    { "nombre": "lint", "ok": true, "resumen": "pnpm run lint: código 0, sin errores" },
+    { "nombre": "test", "ok": true, "resumen": "TZ=UTC · capabase_core 1466/1466 (123 archivos); generico 14/14; juridico 172/172 (43 archivos); sin fallos" },
+    { "nombre": "test:hooks", "ok": true, "resumen": "pnpm run test:hooks: código 0" },
+    { "nombre": "brain:check", "ok": true, "resumen": "ERRORES (0) · AVISOS (196): deuda conocida, no cuenta" },
+    { "nombre": "spec:check", "ok": true, "resumen": "pnpm run spec:check: código 0" },
+    { "nombre": "build", "ok": true, "resumen": "pnpm run build: código 0" }
+  ],
+  "fecha": "2026-12-29T17:15:33Z"
+}

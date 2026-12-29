@@ -1,0 +1,27 @@
+{
+  "nivel": "alto",
+  "motivos": [
+    "script: capabase_core/src/entrada/brevo.ts — alto — correo de entrada: ruta pública con secreto que escribe y borra en la base de todos los SaaS (capabase_core/src/entrada/**, riesgo.reglas_proyecto de factory.config.json:236)",
+    "juicio: capabase_core/src/entrada/brevo.ts — alto — sin subida (el script ya da el máximo); confirmo alto: es núcleo compartido por todos los nichos y cambia el nombre con que se escriben correos_entrada.attachmentName y la ruta del adjunto en el almacenamiento (escritura nueva a la base desde una ruta pública); el saneo sigue en safeFileName/joinRel sin cambios y lo prueba C8",
+    "juicio: .fabrica/tareas/84/01-spec.md — alto — la spec §6 esperaba «bajo» y es falso: capabase_core/src/entrada/** es alto por regla del proyecto; gana la config (lo mismo señaló el revisor-seguridad)",
+    "juicio: capabase_core/test/correo-entrada.test.ts — bajo — la lógica nueva (nombreAdjunto, R1–R3) queda cubierta por C1–C10; capabase_core/src/api/** no cambia; el gate (sha 4134077) probó el mismo código: los 3 commits posteriores solo tocan .fabrica/tareas/84/",
+    "juicio: .fabrica/tareas/84/06-aprobacion.json — bajo — sin descartes; ningún hallazgo alta en los revisores"
+  ],
+  "auto_merge": false,
+  "script": {
+    "nivel": "alto",
+    "auto_merge": false,
+    "motivos": [
+      {
+        "archivo": "capabase_core/src/entrada/brevo.ts",
+        "nivel": "alto",
+        "regla": "correo de entrada: ruta pública con secreto que escribe y borra en la base de todos los SaaS (capabase_core/src/entrada/**)"
+      }
+    ],
+    "lineas": 16,
+    "lineas_fabrica": 846,
+    "lineas_tests": 108,
+    "archivos": 21,
+    "confirmacion": null
+  }
+}
