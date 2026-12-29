@@ -248,6 +248,24 @@
         "patron": "capausuario_nicho_*/middleware.ts",
         "motivo": "qué rutas del nicho abren sin sesión",
         "excepto_tests": false
+      },
+      {
+        "nivel": "alto",
+        "patron": "capabase_core/src/carpeta/**",
+        "motivo": "carpeta del cliente: credenciales cifradas de OneDrive y Google Drive y borrados en la cuenta del cliente",
+        "excepto_tests": true
+      },
+      {
+        "nivel": "alto",
+        "patron": "capabase_core/src/cola/**",
+        "motivo": "cola persistente con reintentos que procesa los documentos de todos los SaaS",
+        "excepto_tests": true
+      },
+      {
+        "nivel": "alto",
+        "patron": "capabase_core/src/noche/**",
+        "motivo": "trabajo de la noche: procesa documentos y manda correos reales de todos los SaaS",
+        "excepto_tests": true
       }
     ]
   },
