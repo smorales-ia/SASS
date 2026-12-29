@@ -2,7 +2,7 @@
   "id": "46",
   "titulo": "[lección a código] Que toda ruta que recibe archivos o avisos de internet tenga un tope de tamaño",
   "rama": "fabrica/46-tope-tamano-rutas-internet",
-  "etapa": "pr",
+  "etapa": "cerrada",
   "vueltas": 1,
   "riesgo": "bajo",
   "bloqueo": null,
@@ -66,6 +66,12 @@
       "etapa": "auditoria",
       "resultado": "PASA",
       "fecha": "2026-12-29T17:30:55.194Z",
+      "sesion": "cse_012gisQQ9St2RhCZxaiFwR94"
+    },
+    {
+      "etapa": "pr",
+      "resultado": "https://github.com/smorales-ia/SASS/pull/87",
+      "fecha": "2026-12-29T17:32:20.401Z",
       "sesion": "cse_012gisQQ9St2RhCZxaiFwR94"
     }
   ],
