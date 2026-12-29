@@ -437,3 +437,33 @@ del aprobador 0 · retomas 0 · esperas 0 · 1 relanzado · capturas 11 válidas
   como corrección de transporte (`01-redactor-spec:redactor-spec-03`).
 **Destino:** `brevo/nombre-adjunto-codificado` y `spec/nivel-riesgo-esperado` al buzón; fila del índice para el saneo de
 nombres de archivo y preguntas de batería al PR de reglas; duda sobre el idioma del código para smorales-ia.
+
+### 2026-12-29 — Tarea #82 · Contrato de conversión con el embudo iapro
+**Contexto:** `/crear-cuenta` conserva el origen y las UTM, y el núcleo avisa al sitio de ventas (`capabase_core/src/embudo/`)
+cuando una cuenta que llegó desde él se crea, contrata su primer plan o cierra su cancelación. Riesgo alto, auditoría
+PASA. La spec quedó bloqueada una vez por decisión de producto (a quién se avisa y el cambio a la política de privacidad);
+smorales-ia respondió P1 en el issue.
+**Números:** 122,5 min (spec 66,4 con la espera, auditoría 16,3) · gate 1 verde / 0 rojos · revisión 3 aprobado, 1 cambios ·
+otra vuelta del aprobador 0 · retomas 0 · esperas 0 · 1 relanzado · capturas 13 válidas, 0 inválidas · 27 ítems ·
+7 «no encontrado» · 0 fugas en las capturas (1 contada en el barrido).
+**Inconvenientes:**
+- `api/org-campo-nuevo-sale-al-cliente`: el campo nuevo `Org.embudo` (código del enlace y marca del primer plan) llega al
+  navegador en la sesión, porque `sinPerfil` quita un solo campo por nombre; el arreglo quedó fuera por no estar en §4
+  (`05-revisor-seguridad-vuelta1:revisor-seguridad-01`, `05-revisor-codigo-vuelta1:revisor-codigo-01`,
+  `06-aprobador-vuelta1:aprobador-01`, `08-auditor-ciego:auditor-03`).
+- `texto-legal/promesa-que-el-nucleo-no-cumple` (1 fuga): la política de privacidad enumera lo que se envía al embudo
+  sin el código del enlace ni el nombre del producto; la spec copió el texto de la Respuesta P1 sin contrastarlo con el
+  cuerpo del aviso (`08-auditor-ciego:auditor-02`, `05-revisor-ux-vuelta1:revisor-ux-01`).
+- `tests/diaria-candado-tomado-por-el-arranque` (3.ª tarea, como en #64 y #66): la prueba que corre `plataforma/tareas`
+  el mismo día del arranque ve las diarias saltadas; hay que mover el reloj al día siguiente (`02-probador-rojo:probador-rojo-01`).
+- `factory/riesgo-avisos-sin-regla`: `capabase_core/src/embudo/` hace envíos irreversibles a un tercero y no tiene regla de
+  riesgo (`07-revisor-riesgo:revisor-riesgo-01`). `spec/privacidad-envio-externo`: un envío de datos personales a un
+  sistema externo chocó con la política publicada y bloqueó la spec (`09-director:director-02`).
+- Una vez cada una: el pedido citó §1.10 como pantallas y RN-09 con otro sentido (`spec/cita-del-pedido-no-coincide`,
+  `00-recepcion:recepcion-01`, `01-redactor-spec:redactor-spec-03`); el redactor no pudo leer la spec de la hermana #89,
+  que solo vive en su rama (`factory/hermano-sin-spec-legible`); el candado leyó una regex de grep como ruta y bloqueó
+  `pnpm --filter <carpeta>` (ya enviadas); PR borrador ya abierto al desbloquear (HTTP 422) y etiqueta de disparo quitada
+  y repuesta (`09-director:director-01`, `director-03`).
+**Destino:** issue pedido para que la sesión no entregue los datos internos de la empresa y pregunta para smorales-ia
+sobre el texto de privacidad; `factory/hermano-sin-spec-legible` y `spec/fa137-mencion-en-prosa` al buzón; al PR de
+reglas, la regla de las diarias del arranque, la regla de riesgo de `src/embudo/` y una fila del índice.
