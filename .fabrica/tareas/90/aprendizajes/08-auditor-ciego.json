@@ -1,0 +1,96 @@
+{
+  "version": 3,
+  "issue": 90,
+  "agente": "auditor-ciego",
+  "modelo": "claude-fable-5-1",
+  "fecha": "2026-12-29T20:35:12Z",
+  "paso": "auditoria",
+  "vuelta": 3,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "FA · Carril · Candado · Dónde se compila", "util": "si" },
+      { "ruta": ".claude/skills/reglas-proyecto/SKILL.md", "seccion": "Estructura · Mensajes · Regla D · Qué mira cada agente", "util": "si" },
+      { "ruta": ".claude/skills/plataforma-datos/SKILL.md", "seccion": "Estados de la cuenta", "util": "si" },
+      { "ruta": ".claude/skills/stack-app/SKILL.md", "seccion": "Innegociables · Móvil", "util": "si" },
+      { "ruta": ".fabrica/tareas/90/01-spec.md", "seccion": "§3 Alcance · §4 Archivos · §5 Criterios · §6 S1-S8 · §7 P3", "util": "si" },
+      { "ruta": "docs/brain/decisiones/ADR-045-interfaz-generica-v2.md", "seccion": "texto sin nicho", "util": "parcial" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Qué palabras cuentan como «término de rubro» prohibido en una pantalla común (ADR-045)? ¿«operaciones» lo es?",
+        "donde_busco": ["docs/brain/decisiones/ADR-045-interfaz-generica-v2.md", ".claude/skills/stack-app/SKILL.md"],
+        "respuesta_hallada_en": "ADR-045 solo lista lo que usa el genérico (documentos, archivos, organización, miembros); el jobNoun de cada pack (lib/pack.ts:14 y :493) y el precedente marco/trabajo-nocturno.tsx decidieron el criterio"
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "auditor-ciego-01",
+      "tipo": "leccion",
+      "resumen": "Un criterio sobre un texto dentro de un § de un .md se mide con grep -n del texto y de los límites «## 7.»/«## 8.»: comparar números de línea es la prueba, no leer el documento",
+      "firma": "tests/criterio-md-por-numeros-de-linea",
+      "alcance": "factory",
+      "evidencia": [
+        { "comando": "grep -n \"^## 7\\.\\|^## 8\\.\" capabase_core/docs/PRIVACIDAD.md", "extracto": "156:## 7. Baja de la organización (supresión) · 199:## 8. Límites que el anexo debe mencionar" },
+        { "comando": "grep -n \"No pudimos cancelar…\\|Cancela los trabajos en curso\\|OneDrive\" capabase_core/docs/PRIVACIDAD.md", "extracto": "171 · 176 · 178 · 186" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "El propio C17 de la spec: grep -n y comparar líneas",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "auditor-ciego-02",
+      "tipo": "leccion",
+      "resumen": "Textos literales del pedido en una pantalla común con el sustantivo de un nicho («operaciones»): queda como observación ADR-045 para el responsable, no FAIL, porque el paquete ya lo usa",
+      "firma": "spec/sustantivo-de-nicho-en-pantalla-comun",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["ADR-045"],
+      "evidencia": [
+        { "ruta": "capa_estructura_sass/src/componentes/configuracion/seccion-tus-datos.tsx", "linea": 38 },
+        { "ruta": "capausuario_nicho_generico/lib/pack.ts", "linea": 14, "extracto": "jobNoun: { singular: \"documento\", plural: \"documentos\" }" },
+        { "ruta": "capausuario_nicho_juridico/lib/pack.ts", "linea": 493, "extracto": "jobNoun: { singular: \"operación\", plural: \"operaciones\" }" },
+        { "comando": "grep -rln \"las operaciones\" capa_estructura_sass/src --include=*.tsx | grep -v test", "extracto": "marco/trabajo-nocturno.tsx · componentes/configuracion/seccion-tus-datos.tsx" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -rn \"operaciones\" capa_estructura_sass/src --include=*.tsx | grep -v test: cada aparición debería venir del jobNoun del pack, no de un literal",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "auditor-ciego-03",
+      "tipo": "leccion",
+      "resumen": "Una llamada «de lectura» nueva en el camino de un borrado se lee entera: deEmpresa crea la suscripción de prueba si falta, así que deleteOrg puede escribir en suscripciones antes de borrar",
+      "firma": "api/lectura-que-escribe-si-falta",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "capabase_core/src/plataforma/suscripciones.ts", "linea": 96, "extracto": "La suscripción de la empresa; si no tiene, se le crea la de prueba (una sola)" },
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 3984 },
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 911, "extracto": "await this.suscripciones.crearPrueba(org.id);" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "auditor-ciego-04",
+      "tipo": "regla_aplicada",
+      "resumen": "Gate medido entero por el auditor en la nube (typecheck, lint, test TZ=UTC, test:hooks, brain:check, spec:check, build) más C9 y C16 con --reporter=verbose para ver cada nombre de test",
+      "firma": "factory/gate-medido-por-el-auditor",
+      "alcance": "factory",
+      "evidencia": [
+        { "comando": "TZ=UTC pnpm test", "extracto": "core 125 files/1497 tests · estructura 66/343 · generico 6/14 · juridico 44/173 · TEST_EXIT=0" },
+        { "comando": "pnpm build", "extracto": "BUILD_EXIT=0" },
+        { "comando": "pnpm --filter @capabase/core exec vitest run test/baja-cobro.test.ts --reporter=verbose", "extracto": "✓ C1 … ✓ C8 (8 tests con el nombre exacto de la spec)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Los comandos de la tabla «Comandos que corrí» de 08-auditoria.md",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}
