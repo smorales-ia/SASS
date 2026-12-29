@@ -1,0 +1,20 @@
+{
+  "revisor": "ux",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "capausuario_nicho_juridico/lib/legal.ts",
+      "linea": 79,
+      "detalle": "La política enumera lo enviado como correo, plan, identificador de la cuenta y fecha de aceptación. El código además envía el código `l` del enlace de entrada (`token`), y el correo es el de la persona administradora más antigua, que puede no ser quien lee «tu correo». El texto es el literal aprobado en la Respuesta P1 y C15 lo exige igual: no se cambia sin el responsable.",
+      "sugerencia": "Para que el responsable lo decida al aprobar los textos: «Enviamos el correo de quien administra la cuenta, el plan, el identificador de la cuenta, la fecha en que aceptó la política y el código que traía el enlace por el que llegaste, para unirlo con el contacto que ya nos habías dejado.»"
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capausuario_nicho_juridico/lib/legal.ts",
+      "linea": 67,
+      "detalle": "La sección «Qué datos guardamos» no menciona que la empresa guarda el código `l` del enlace de entrada; `capabase_core/docs/PRIVACIDAD.md` sí lo dice. La spec deja esa sección fuera del alcance.",
+      "sugerencia": "Para el responsable, al aprobar los textos: «Si llegaste desde nuestro sitio de ventas, el código que traía el enlace de entrada.»"
+    }
+  ]
+}

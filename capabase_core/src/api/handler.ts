@@ -353,7 +353,10 @@ export function createHandlers(app: Capabase): { GET: Handler; POST: Handler; PA
       case "sesion":
         return volverALaApp(ini.volver, [sessionCookie(COOKIE, r.token, 14 * 86400)]);
       case "alta":
-        return volverALaApp(`/acceso/google?volver=${encodeURIComponent(ini.volver)}`, [cookieGoogle(COOKIE_GOOGLE_ALTA, app.cookiesGoogle.firmarAlta(datos), GOOGLE_COOKIE_S)]);
+        // el token del embudo (issue #82) pasa del inicio al alta pendiente, solo en la cookie firmada
+        return volverALaApp(`/acceso/google?volver=${encodeURIComponent(ini.volver)}`, [
+          cookieGoogle(COOKIE_GOOGLE_ALTA, app.cookiesGoogle.firmarAlta({ ...datos, ...(ini.l ? { l: ini.l } : {}) }), GOOGLE_COOKIE_S),
+        ]);
       case "invitacion_vencida":
         return volverALaApp(invitacion);
       case "invitacion_otro_correo":
@@ -397,12 +400,13 @@ export function createHandlers(app: Capabase): { GET: Handler; POST: Handler; PA
       return json({ ...session, ...(backupCodes ? { backupCodes } : {}) }, 200, { "Set-Cookie": sessionCookie(COOKIE, token, 14 * 86400) });
     },
     // Ingreso con Google (RF-50): el inicio guarda `state`, `nonce`, el verificador PKCE, `volver` y la invitación en su
-    // cookie; también `terminos=1` (RF-55), obligatorio con una invitación cuando el pack trae sus términos
+    // cookie; también `terminos=1` (RF-55), obligatorio con una invitación cuando el pack trae sus términos, y el token
+    // `l` del embudo de venta (issue #82)
     "GET auth/google": async ({ url }) => {
       const cfg = exigirGoogle();
       const terminos = url.searchParams.get("terminos") === "1";
       if (url.searchParams.get("invitacion")) app.exigirTerminos(terminos);
-      const ini = nuevoInicio(url.searchParams.get("volver"), url.searchParams.get("invitacion"), terminos);
+      const ini = nuevoInicio(url.searchParams.get("volver"), url.searchParams.get("invitacion"), terminos, url.searchParams.get("l"));
       return conCookies(302, [cookieGoogle(COOKIE_GOOGLE, app.cookiesGoogle.firmarInicio(ini), GOOGLE_COOKIE_S)], undefined, urlAutorizacion(cfg, ini));
     },
     "GET auth/google/vuelta": vueltaDeGoogle,
@@ -417,14 +421,15 @@ export function createHandlers(app: Capabase): { GET: Handler; POST: Handler; PA
       if (!alta) throw new HttpError(400, ALGO_NO_SALIO);
       const b = await bodyAcotado<{ orgName?: unknown; aceptaTerminos?: unknown }>(req);
       app.exigirTerminos(b.aceptaTerminos);
-      const { token, session } = await app.crearCuentaConGoogle(alta, typeof b.orgName === "string" ? b.orgName : "", { ip, agente: agenteDe(req) }, b.aceptaTerminos);
+      const { token, session } = await app.crearCuentaConGoogle(alta, typeof b.orgName === "string" ? b.orgName : "", { ip, agente: agenteDe(req) }, b.aceptaTerminos, alta.l);
       return conCookies(201, [sessionCookie(COOKIE, token, 14 * 86400), cookieGoogle(COOKIE_GOOGLE_ALTA, "", 0)], session);
     },
     "POST auth/register": async ({ req, ip }) => {
       if (process.env.CAPABASE_ALLOW_SIGNUP === "false") throw new HttpError(403, REGISTRO_CERRADO);
       // 5 por hora por IP (RF-47), antes de crear nada; cuenta todo pedido, también el que termina en 400 o 409
       await intentos.pedidoPorIp("crear-cuenta", ip);
-      const b = await body<{ orgName: string; name: string; email: string; password: string; aceptaTerminos?: unknown }>(req);
+      // `l`: el token del embudo de venta (issue #82), que el motor guarda tal cual si es válido
+      const b = await body<{ orgName: string; name: string; email: string; password: string; aceptaTerminos?: unknown; l?: unknown }>(req);
       // con los términos del pack (RF-55), sin aceptarlos no se crea nada
       app.exigirTerminos(b.aceptaTerminos);
       const { token, session } = await app.register(b, { ip, agente: req.headers.get("user-agent") ?? "" });

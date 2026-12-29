@@ -1,0 +1,97 @@
+{
+  "version": 3,
+  "origen": "tarea",
+  "issue": 82,
+  "agente": "revisor-seguridad",
+  "modelo": "claude-fable-5-1",
+  "fecha": "2026-12-29T19:05:00Z",
+  "paso": "revision",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Escala de severidad · Candado por agente", "util": "si" },
+      { "ruta": "docs/brain/reglas/capa-servidor.md", "seccion": "RO-110 · RO-118", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-005-doppler-secretos.md", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-004-ambientes-dev-qa-prd.md", "util": "parcial" },
+      { "ruta": ".fabrica/brain/decisiones/DF-001-airtable-cerebro-make-transporte.md", "util": "no" },
+      { "ruta": ".fabrica/tareas/82/01-spec.md", "seccion": "§4 · §5 · §6 Riesgo de seguridad", "util": "si" },
+      { "ruta": ".fabrica/tareas/82/03-construccion.md", "seccion": "Desvíos", "util": "si" },
+      { "ruta": ".claude/skills/stack-app/SKILL.md", "seccion": "Doppler · Sentry · Qué mira cada agente", "util": "si" },
+      { "ruta": ".claude/skills/plataforma-datos/SKILL.md", "seccion": "Estados de la cuenta", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "Qué campos del documento `Org` llegan al navegador en la sesión y cuál es la regla para un campo nuevo (lista blanca o lista negra)",
+        "donde_busco": ["docs/brain/reglas/capa-servidor.md", "capabase_core/docs/PRIVACIDAD.md", ".claude/skills/reglas-proyecto/SKILL.md"],
+        "respuesta_hallada_en": "capabase_core/src/cuentas/facturacion.ts:84-87 (`sinPerfil` quita solo `perfilFacturacion`; todo lo demás sale)"
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "revisor-seguridad-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Un campo nuevo en `Org` sale al navegador por omisión: la sesión entrega el documento entero salvo `perfilFacturacion` (`sinPerfil` es lista negra)",
+      "sintoma": "`Org.embudo.token` (token del sitio de ventas) y `planAvisado` llegan en `POST auth/register`, `GET auth/me` y `PATCH settings` a toda persona de la empresa sin que la pantalla los use",
+      "causa_raiz": "La única limpieza de `Org` antes de la sesión es `sinPerfil` (`cuentas/facturacion.ts:84`), que quita un campo por nombre; un campo interno nuevo no la atraviesa salvo que alguien lo agregue ahí, y ese archivo no estaba en §4 de la spec",
+      "solucion": "Quitar `embudo` en `sinPerfil` (o un `sinInternos` que la envuelva) y una prueba que afirme que la sesión no trae esa clave",
+      "prevencion": "Regla para el redactor de spec y el constructor: cada campo nuevo de `Org` o `User` dice en la spec si sale al cliente; si no sale, `cuentas/facturacion.ts` (o el filtro que corresponda) entra a §4 con su prueba",
+      "firma": "api/org-campo-nuevo-sale-al-cliente",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-118"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capabase_core/src/cuentas/facturacion.ts", "linea": 84, "extracto": "export function sinPerfil(org: Org): Org { const { perfilFacturacion: _p, ...resto } = org; return resto; }" },
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 907, "extracto": "...(token ? { embudo: { token } } : {})," },
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 1115, "extracto": "return { session: { user: this.publicUser(user), org: sinPerfil(org) }, sid: p.sid };" },
+        { "ruta": ".fabrica/tareas/82/03-construccion.md", "linea": 55, "extracto": "Nota fuera de alcance (FA-128, no aplicada): la sesión devuelve la empresa con `sinPerfil(org)` ... así que `org.embudo` ... sale en la respuesta del alta y en `GET me`" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": "docs/brain/reglas/capa-servidor.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Prueba en capabase_core/test/: tras `POST auth/register` con `l`, `GET auth/me` no tiene la clave `embudo` (`expect(json.org).not.toHaveProperty(\"embudo\")`)",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-02",
+      "tipo": "regla_aplicada",
+      "resumen": "El aviso saliente al embudo cumple la regla del log sin cuerpo: evento y status solamente, respuesta no leída, y C10/C12 afirman que ningún log trae correo, token ni secreto",
+      "firma": "secretos/log-sin-cuerpo-webhook-saliente",
+      "alcance": "proyecto",
+      "candidata_fabrica": true,
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capabase_core/src/embudo/conversion.ts", "linea": 104, "extracto": "console.error(`[capabase] el aviso ${cuerpo.evento} al embudo no se entregó: ${falla}`);" },
+        { "ruta": "capabase_core/src/embudo/conversion.ts", "linea": 96, "extracto": "// la respuesta no se lee: puede traer de vuelta datos de la persona · void res.body?.cancel()" },
+        { "ruta": "capabase_core/test/embudo-conversion.test.ts", "linea": 352, "extracto": "for (const prohibido of [EMAIL, TOKEN, SECRETO]) expect(lineas.filter((l) => l.includes(prohibido)), prohibido).toEqual([]);" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "La prueba C10 ya lo mide; un patrón reutilizable: `espiarLog()` + lista de valores prohibidos en toda salida a un tercero",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-03",
+      "tipo": "leccion",
+      "resumen": "El candado leyó `]+\"` de una expresión regular de grep como una ruta y bloqueó el barrido de secretos del revisor; los patrones con clases de caracteres y comillas no van en Bash",
+      "sintoma": "PreToolUse bloqueado: «]+\"» está fuera de lo que revisor-seguridad puede escribir; el comando solo leía el diff con `grep -E`",
+      "causa_raiz": "El candado toma como posibles rutas los trozos del comando que parecen nombres de archivo; una regex con `[^'\"]{8,}` y comillas produce trozos así",
+      "solucion": "Repetir el barrido con alternancias simples (`bearer|x-api-key|AKIA|BEGIN RSA|eyJhb`) sin clases de caracteres ni comillas dentro del patrón",
+      "prevencion": "En el agente revisor-seguridad, anotar que el barrido de secretos sobre el diff usa patrones planos (sin `[...]`, `{n,}` ni comillas) o la herramienta Grep sobre los archivos tocados",
+      "firma": "factory/candado-regex-como-ruta",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "fuga": false,
+      "evidencia": [
+        { "comando": "git diff origin/dev...HEAD -- ':(exclude).fabrica' | grep -E '^\\+' | grep -inE 'bearer |x-api-key|...|secret\\s*[:=]\\s*[...]{12,}|...'", "extracto": "PreToolUse:Bash hook error: Bloqueado por el candado de revisor-seguridad (.claude/hooks/candado.mjs): «]+\"» está fuera de lo que revisor-seguridad puede escribir ... ese comando escribe archivos y lo nombra (si solo querías leerlo, usa Read)." }
+      ],
+      "destino_sugerido": "bitacora",
+      "destino_ruta": ".claude/agents/revisor-seguridad.md",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

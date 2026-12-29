@@ -3,14 +3,16 @@
  *
  * - Activo solo con `GOOGLE_CLIENT_ID` y `GOOGLE_CLIENT_SECRET` (`ingresoGoogleActivo` de `index.ts`); se leen en cada
  *   petición. La URI de vuelta es `CAPABASE_APP_URL` + `/api/auth/google/vuelta` (S2).
- * - Lo necesario para la vuelta (`state`, `nonce`, verificador PKCE, `volver`, invitación) va en una cookie firmada de 10
- *   minutos; el alta pendiente de un correo sin cuenta, en otra igual. Ninguna lleva un token de Google.
+ * - Lo necesario para la vuelta (`state`, `nonce`, verificador PKCE, `volver`, invitación y el token `l` del embudo) va en
+ *   una cookie firmada de 10 minutos; el alta pendiente de un correo sin cuenta (con el mismo `l`), en otra igual. Ninguna
+ *   lleva un token de Google.
  * - El código se cambia por el token del ID directo con el servidor de Google, por TLS: así lo admite OpenID Connect como
  *   validación del emisor (Core §3.1.3.7, punto 6). Del token del ID se validan emisor, audiencia, vencimiento y `nonce`, y
  *   se exige `email_verified`. Ningún token de Google se guarda ni se escribe en el log.
  */
 import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { ingresoGoogleActivo } from "../index";
+import { tokenEmbudo } from "../embudo/conversion";
 import { type TokenPayload, signToken, verifyToken } from "./auth";
 
 /** Lo que se confirma con la cuenta real de Google Cloud (S3 · `06-plan-cierre-tandas.md` §5 B y C.3) */
@@ -52,6 +54,8 @@ export interface InicioGoogle {
   invitacion?: string;
   /** La persona aceptó los términos y la privacidad antes de ir a Google (`terminos=1` del inicio, RF-55) */
   terminos?: true;
+  /** El token del embudo de venta (`l` del inicio, issue #82), tal cual; pasa al alta pendiente */
+  l?: string;
 }
 
 /** Lo que el núcleo usa de la persona de Google */
@@ -60,6 +64,9 @@ export interface DatosGoogle {
   email: string;
   nombre?: string;
 }
+
+/** El alta pendiente de un correo sin cuenta: la persona de Google y, si el inicio lo trajo, el token del embudo (issue #82) */
+export type AltaGoogle = DatosGoogle & { l?: string };
 
 /** Por qué no se pudo entrar: `correo` = Google no verificó el correo; `google` = cualquier otra causa */
 export class ErrorGoogle extends Error {
@@ -85,11 +92,21 @@ export function volverSeguro(volver: unknown): string {
 
 /**
  * Un inicio nuevo: `state`, `nonce` y verificador PKCE distintos en cada llamada. `terminos`: la persona aceptó los
- * términos antes de ir a Google (RF-55); viaja en la cookie firmada, nunca en la vuelta
+ * términos antes de ir a Google (RF-55); viaja en la cookie firmada, nunca en la vuelta. `l`: el token del embudo (issue
+ * #82), solo si es válido (`tokenEmbudo`); también viaja solo en la cookie
  */
-export function nuevoInicio(volver: unknown, invitacion?: unknown, terminos = false): InicioGoogle {
+export function nuevoInicio(volver: unknown, invitacion?: unknown, terminos = false, l?: unknown): InicioGoogle {
   const inv = typeof invitacion === "string" && invitacion ? invitacion.slice(0, 200) : undefined;
-  return { state: azar(), nonce: azar(), verificador: azar(), volver: volverSeguro(volver), ...(inv ? { invitacion: inv } : {}), ...(terminos ? { terminos: true as const } : {}) };
+  const token = tokenEmbudo(l);
+  return {
+    state: azar(),
+    nonce: azar(),
+    verificador: azar(),
+    volver: volverSeguro(volver),
+    ...(inv ? { invitacion: inv } : {}),
+    ...(terminos ? { terminos: true as const } : {}),
+    ...(token ? { l: token } : {}),
+  };
 }
 
 /** La URL de autorización de Google con el desafío PKCE (S256) del inicio */
@@ -199,17 +216,18 @@ export class CookiesGoogle {
     const p = verifyToken(valor, this.llave("inicio")) as (TokenPayload & { g?: InicioGoogle }) | null;
     const g = p?.g;
     if (!g || typeof g.state !== "string" || typeof g.nonce !== "string" || typeof g.verificador !== "string") return null;
-    const { terminos, ...resto } = g;
-    return { ...resto, volver: volverSeguro(g.volver), ...(terminos === true ? { terminos: true as const } : {}) };
+    const { terminos, l, ...resto } = g;
+    const token = tokenEmbudo(l);
+    return { ...resto, volver: volverSeguro(g.volver), ...(terminos === true ? { terminos: true as const } : {}), ...(token ? { l: token } : {}) };
   }
 
-  firmarAlta(d: DatosGoogle): string {
+  firmarAlta(d: AltaGoogle): string {
     return this.firmar("alta", { g: d });
   }
 
   /** El alta pendiente de una cookie firmada y vigente, o `null` */
-  leerAlta(valor: string | null): DatosGoogle | null {
-    const p = verifyToken(valor, this.llave("alta")) as (TokenPayload & { g?: DatosGoogle }) | null;
+  leerAlta(valor: string | null): AltaGoogle | null {
+    const p = verifyToken(valor, this.llave("alta")) as (TokenPayload & { g?: AltaGoogle }) | null;
     const g = p?.g;
     return g && typeof g.sub === "string" && g.sub && typeof g.email === "string" && g.email ? g : null;
   }
