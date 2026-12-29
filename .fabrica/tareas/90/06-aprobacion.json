@@ -1,8 +1,6 @@
 {
-  "decision": "otra_vuelta",
-  "vuelta": 2,
-  "pendientes": [
-    "[rev-ui] capa_estructura_sass/src/componentes/configuracion/seccion-tus-datos.tsx:97 — C15 no se cumple en la vista: con break-words (l. 112) el nombre de 60 «a» sin espacios ensancha la columna implícita (auto) de la rejilla del form y el diálogo se desplaza en horizontal a 375 px (rev-codigo y rev-ux lo midieron en Chrome con una réplica: 483-501 px de ancho desplazable contra 320 px). Cambiar el className del form a \"grid min-w-0 grid-cols-1 gap-4\" (columna minmax(0,1fr)) y dejar break-words en la l. 112; no tocar las pruebas — verifica: grep -n 'grid min-w-0 grid-cols-1 gap-4' en el archivo imprime la línea del <form>; grep -n 'break-all' no imprime nada; los dos grep de C15 siguen sin salida; el comando de C16 termina con código 0"
-  ],
+  "decision": "listo",
+  "vuelta": 3,
+  "pendientes": [],
   "descartes": []
 }
