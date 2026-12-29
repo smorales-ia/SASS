@@ -1,14 +1,14 @@
 {
-  "ok": false,
-  "sha": "99973a79b1d641778c569e6b323fa3ca4a42e9e8",
+  "ok": true,
+  "sha": "f46d11a64846c3dd467ad5ad0e25c7284ff023da",
   "pasos": [
-    { "nombre": "typecheck", "ok": true, "resumen": "4 de 5 paquetes (capabase_core, capa_estructura_sass, nichos generico y juridico) sin errores de tipos" },
-    { "nombre": "lint", "ok": true, "resumen": "0 errores; 7 avisos de deuda conocida (no-unused-vars en tests del juridico), no cuentan" },
-    { "nombre": "test", "ok": false, "resumen": "1501/1507; 6 rojos: test/cobro-pagos-perdidos.test.ts:244 C5 (expected undefined to deeply equal {suspendidas: 0}); test/tareas.test.ts:289,352,585 y C7, C11, C27 (orden viejo prueba antes que cobros; no está en §4)" },
+    { "nombre": "typecheck", "ok": true, "resumen": "pnpm run typecheck sin errores de tipos en los paquetes que lo tienen (nichos genérico y jurídico, núcleo y capa)" },
+    { "nombre": "lint", "ok": true, "resumen": "0 errores; 7 avisos de deuda conocida (no-unused-vars en tests del jurídico), no cuentan" },
+    { "nombre": "test", "ok": true, "resumen": "TZ=UTC; todo verde: núcleo 1507/1507 (126 archivos), capa 339/339 (66), genérico 14/14 (6), jurídico 173/173 (44); total 2033/2033" },
     { "nombre": "test:hooks", "ok": true, "resumen": "1025 pasan, 0 fallan, 27 omitidas (1052 en total)" },
     { "nombre": "brain:check", "ok": true, "resumen": "0 errores; 196 avisos (no cuentan)" },
     { "nombre": "spec:check", "ok": true, "resumen": "126 archivos revisados, 0 errores, 0 avisos" },
-    { "nombre": "build", "ok": true, "resumen": "build de los dos nichos y del paquete sin errores (Next.js 15.5)" }
+    { "nombre": "build", "ok": true, "resumen": "build de los dos nichos sin errores (Next.js 15.5; compiló y generó páginas)" }
   ],
-  "fecha": "2026-12-29T20:00:00Z"
+  "fecha": "2026-12-29T20:03:30Z"
 }

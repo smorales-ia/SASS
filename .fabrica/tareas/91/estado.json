@@ -2,7 +2,7 @@
   "id": "91",
   "titulo": "Cobro: ningún pago se pierde y ningún rechazo ajeno deja en mora",
   "rama": "fabrica/91-cobro-ningun-pago-pierde",
-  "etapa": "gate",
+  "etapa": "revision",
   "vueltas": 2,
   "riesgo": null,
   "bloqueo": null,
@@ -84,6 +84,12 @@
       "etapa": "construccion",
       "resultado": "ok",
       "fecha": "2026-12-29T19:57:12.767Z",
+      "sesion": "cse_012gisQPWNBjaHmsxo3TcYKC"
+    },
+    {
+      "etapa": "gate",
+      "resultado": "verde",
+      "fecha": "2026-12-29T20:03:55.834Z",
       "sesion": "cse_012gisQPWNBjaHmsxo3TcYKC"
     }
   ],
