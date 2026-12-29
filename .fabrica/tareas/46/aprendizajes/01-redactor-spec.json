@@ -1,0 +1,113 @@
+{
+  "version": 3,
+  "issue": 46,
+  "agente": "redactor-spec",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-29T17:20:00Z",
+  "paso": "spec",
+  "lecturas": {
+    "archivos": [
+      { "ruta": "docs/brain/reglas/capa-servidor.md", "seccion": "RO-110", "util": "parcial" },
+      { "ruta": "docs/brain/reglas/capa-servidor.md", "seccion": "RO-118", "util": "si" },
+      { "ruta": "capabase_core/src/api/handler.ts", "util": "si" },
+      { "ruta": "capabase_core/test/topes-cuerpo.test.ts", "util": "si" },
+      { "ruta": "capabase_core/test/cobro-notificacion-tope.test.ts", "util": "si" },
+      { "ruta": "capabase_core/test/correo-entrada.test.ts", "seccion": "RF-69 C3", "util": "si" },
+      { "ruta": "capabase_core/test/ingreso.test.ts", "seccion": "C6 (f) tope", "util": "si" },
+      { "ruta": ".fabrica/aprendizajes/registro.json", "seccion": "api/json-publico-sin-tope", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿En qué línea vive hoy bytesConTope y body() de handler.ts?",
+        "donde_busco": ["docs/brain/reglas/capa-servidor.md:14", "docs/brain/reglas/capa-servidor.md:19"],
+        "respuesta_hallada_en": "capabase_core/src/api/handler.ts:150 (bytesConTope) y :221 (body)"
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "redactor-spec-01",
+      "tipo": "dato_brain_falso",
+      "resumen": "RO-110 apunta a bytesConTope en handler.ts:84 y a body() en handler.ts:149; hoy están en :150 y :221.",
+      "sintoma": "Los punteros de línea de RO-110 caen en otras funciones (en :84 está TOPE_JSON_PUBLICO).",
+      "causa_raiz": "Punteros por número de línea a un archivo que crece en cada tanda.",
+      "solucion": "Actualizar los punteros o citar por nombre de función.",
+      "prevencion": "En las RO, citar el símbolo (`bytesConTope` de handler.ts) en vez de la línea.",
+      "firma": "brain/ro-110-punteros-viejos",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-110"],
+      "evidencia": [
+        { "ruta": "docs/brain/reglas/capa-servidor.md", "linea": 14 },
+        { "ruta": "capabase_core/src/api/handler.ts", "linea": 150 },
+        { "ruta": "capabase_core/src/api/handler.ts", "linea": 221 }
+      ],
+      "destino_sugerido": "dato_brain",
+      "destino_ruta": "docs/brain/reglas/capa-servidor.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Grep -n 'async function bytesConTope' capabase_core/src/api/handler.ts y comparar con el puntero de RO-110.",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-02",
+      "tipo": "dato_brain_falso",
+      "resumen": "El «Resto conocido» de RO-110 dice que las rutas JSON públicas leen req.json() sin tope; ya hay bodyAcotado y cuerpoContacto (16 KB) en varias.",
+      "sintoma": "RO-110 no nombra bodyAcotado (handler.ts:90) ni cuerpoContacto (:106), usados en :395, :418, :462, :753, :771; login, registro, verify, forgot, reset y el operador siguen con body().",
+      "causa_raiz": "La regla no se actualizó cuando #66/#67 sumaron el lector JSON acotado.",
+      "solucion": "Reescribir el resto conocido: qué rutas JSON públicas ya usan bodyAcotado y cuáles siguen con body().",
+      "prevencion": "Al agregar un lector con tope, la RO que lo exige lo nombra en el mismo PR.",
+      "firma": "brain/ro-110-resto-conocido-viejo",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-110"],
+      "evidencia": [
+        { "ruta": "docs/brain/reglas/capa-servidor.md", "linea": 19 },
+        { "ruta": "capabase_core/src/api/handler.ts", "linea": 90 },
+        { "ruta": "capabase_core/src/api/handler.ts", "linea": 381 }
+      ],
+      "destino_sugerido": "dato_brain",
+      "destino_ruta": "docs/brain/reglas/capa-servidor.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Grep 'bodyAcotado\\(' y 'await body' en capabase_core/src/api/handler.ts.",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-03",
+      "tipo": "leccion",
+      "resumen": "La lección api/cuerpo-sin-tope ya estaba casi construida (#63): faltaba la prueba de matrices, intake y cierre, y un guardia para rutas futuras.",
+      "sintoma": "El issue pedía construir algo que el handler ya hace; solo 5 de 8 rutas de archivo tenían prueba de tope.",
+      "causa_raiz": "El bibliotecario pidió la lección el 2026-12-08; la tanda #63 (22-dic) la cerró en el código y #66 sumó rutas sin sumarlas a topes-cuerpo.test.ts.",
+      "solucion": "Spec de tipo test: pruebas de las tres rutas y un guardia que cuenta los sitios con lector de archivo.",
+      "prevencion": "Antes de abrir un pedido aprendizaje-a-codigo, el bibliotecario mide si una tanda posterior ya lo cerró (FA-48).",
+      "firma": "factory/leccion-ya-construida",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": "capabase_core/test/topes-cuerpo.test.ts", "linea": 78 },
+        { "ruta": "capabase_core/src/api/handler.ts", "linea": 608 },
+        { "ruta": "capabase_core/src/api/handler.ts", "linea": 694 }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-04",
+      "tipo": "leccion",
+      "resumen": "Un escáner de req.text() en handler.ts debe saltar comentarios: handler.ts:181 tiene `req.text()` en un comentario.",
+      "sintoma": "Grep '\\breq\\.(formData|text|arrayBuffer|blob)\\(' en capabase_core/src da una coincidencia y es un comentario.",
+      "causa_raiz": "El comentario de textoNotificacion explica que equivale a req.text().",
+      "solucion": "La prueba quita los comentarios antes de buscar y prueba el buscador con un texto inventado.",
+      "prevencion": "Todo guardia por grep sobre código prueba que no es vacío y que ignora comentarios.",
+      "firma": "tests/grep-guardia-comentarios",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "capabase_core/src/api/handler.ts", "linea": 181 }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}
