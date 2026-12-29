@@ -87,7 +87,7 @@ export const TEXTOS_LEGALES: PackLegal = {
     {
       titulo: "Cuánto tiempo los guardamos",
       parrafos: [
-        "Las operaciones, con sus documentos, se conservan el plazo que elige el administrador de tu estudio; al vencer, se borran con los archivos que la app guardó en tu carpeta o, si así lo elige, se anonimizan y se conservan solo fechas, mutuaria, proyecto y tiempos de cada etapa.",
+        "Las operaciones, con sus documentos, se conservan el plazo que elige el administrador de tu estudio; al vencer, se borran con los archivos que la app guardó en tu carpeta o, si así lo elige, se anonimizan y se conservan solo fechas, mutuaria, proyecto y tiempos de cada etapa. En tu carpeta de OneDrive o Google Drive se borran solo los archivos que la app creó y que nadie cambió, mientras siga conectada; los demás los administras tú.",
         "Los mensajes de contacto se borran a los doce meses. Los cobros y sus facturas se guardan el tiempo que exige la ley tributaria.",
       ],
     },

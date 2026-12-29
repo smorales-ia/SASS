@@ -1,0 +1,37 @@
+{
+  "version": 3,
+  "issue": 67,
+  "agente": "probador-rojo",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-26T08:47:00Z",
+  "paso": "pruebas",
+  "vuelta": 3,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Candado por agente", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/06-aprobacion.json", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "probador-rojo-01",
+      "tipo": "motivo_vuelta_aprobador",
+      "resumen": "La prueba de una pantalla común dio por hecho que llama al SDK porque §4 no listaba el contenedor; stack-app pide props: la prueba debe exigir la prop y reportar el desvío.",
+      "firma": "tests/pantalla-comun-llama-sdk",
+      "alcance": "proyecto",
+      "evidencia": [
+        {
+          "comando": "cd capa_estructura_sass && pnpm exec vitest run src/plataforma/trabajo-nocturno.test.tsx",
+          "extracto": "expect(onTrabajoNocturno.mock.calls).toEqual(...) Received []\nTests  1 failed (1)"
+        }
+      ],
+      "fuga": true,
+      "costo": { "vueltas_aprobador": 1 },
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    }
+  ]
+}

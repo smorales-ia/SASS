@@ -1,0 +1,58 @@
+{
+  "version": 3,
+  "issue": 67,
+  "agente": "director",
+  "modelo": "claude-opus-5-5",
+  "sesion": "cse_019NUukADJGiXYuEfXpDybgS",
+  "fecha": "2026-12-26T17:30:00Z",
+  "paso": "pr",
+  "operacion": {
+    "minutos": 160,
+    "relanzados": [],
+    "bloqueos_guardia": []
+  },
+  "lecturas": {
+    "archivos": [],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "director-01",
+      "tipo": "leccion",
+      "resumen": "Gate de integración rojo por lint (no-explicit-any) en una prueba nueva del nicho: probador-rojo y constructor no corrieron el lint del paquete; costó una vuelta.",
+      "firma": "tanda/integracion-lint-en-pruebas",
+      "alcance": "factory",
+      "reglas_relacionadas": [],
+      "fuga": false,
+      "evidencia": [
+        {
+          "extracto": "otra_vuelta por no-explicit-any en cierre5-integracion.test.ts:48",
+          "ruta": ".fabrica/tareas/67/bloques/8/06-aprobacion.json"
+        }
+      ],
+      "destino_sugerido": "claude_carpeta",
+      "verificable_con_codigo": true,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "director-02",
+      "tipo": "leccion",
+      "resumen": "CE1 quedó sin dueño: tres archivos de los bloques 4 y 7 fuera del §4 de sus specs; el director no edita specs y la auditoría de la tanda salió FALLA solo por eso.",
+      "firma": "tanda/ce1-sin-dueno",
+      "alcance": "factory",
+      "reglas_relacionadas": [],
+      "fuga": false,
+      "evidencia": [
+        {
+          "comando": "node scripts/fabrica/alcance.mjs verificar 67",
+          "extracto": "CE1 FALLA · archivos fuera de la tabla «Archivos a tocar» (de las 11 specs de la tanda)"
+        }
+      ],
+      "destino_sugerido": "claude_carpeta",
+      "verificable_con_codigo": true,
+      "severidad": "media",
+      "confianza": "medida"
+    }
+  ]
+}

@@ -1,0 +1,43 @@
+{
+  "version": 3,
+  "issue": 67,
+  "agente": "probador-gate",
+  "modelo": "claude-haiku-5-5",
+  "fecha": "2026-12-26T04:10:00Z",
+  "paso": "gate",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Carril, §Candado, §Dónde se compila", "util": "si" },
+      { "ruta": ".fabrica/brain/reglas.md", "seccion": "§comandos: FA-131, FA-135, FA-138, FA-141", "util": "si" },
+      { "ruta": "docs/brain/reglas/comandos.md", "seccion": "RO-26, RO-36", "util": "si" },
+      { "ruta": ".github/workflows/gate.yml", "seccion": "cabecera (pasos en factory.config.json)", "util": "si" },
+      { "ruta": "factory.config.json", "seccion": "gate.completo, gate.liviano, gate.entorno", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/01-spec.md", "seccion": "alcance y criterios", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "probador-gate-01",
+      "tipo": "error_gate",
+      "resumen": "test: vitest de capabase_core sale con código 1 por 4 unhandled rejections en carpeta-contrato.test.ts aunque 1317/1317 pruebas pasan",
+      "sintoma": "pnpm run test (TZ=UTC) imprime 'Vitest caught 4 unhandled errors' con AccesoVencidoCarpeta desde pedirToken (src/carpeta/contrato.ts:189); pnpm -r corta el resto con ERR_PNPM_RECURSIVE_RUN_FIRST_FAIL.",
+      "causa_raiz": "Sin determinar. Los rechazos vienen de subir/guardar en onedrive.ts (llamadas sin manejar o sin await) en los casos C4 y C29; no se leyó el código fuente.",
+      "solucion": "Pendiente para el constructor: manejar o esperar cada promesa de la prueba de carpeta-contrato que rechaza.",
+      "firma": "tests/unhandled-rejection",
+      "alcance": "proyecto",
+      "evidencia": [
+        {
+          "ruta": "capabase_core/test/carpeta-contrato.test.ts",
+          "comando": "TZ=UTC pnpm run test",
+          "extracto": "Vitest caught 4 unhandled errors during the test run. AccesoVencidoCarpeta: El acceso a la carpeta venció ❯ pedirToken src/carpeta/contrato.ts:189:94 ... ❯ Object.guardar src/carpeta/onedrive.ts:124:24. ERR_PNPM_RECURSIVE_RUN_FIRST_FAIL"
+        }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "severidad": "alta",
+      "confianza": "medida"
+    }
+  ]
+}

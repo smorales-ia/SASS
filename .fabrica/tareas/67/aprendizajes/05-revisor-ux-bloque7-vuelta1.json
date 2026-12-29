@@ -1,0 +1,37 @@
+{
+  "version": 3,
+  "issue": 67,
+  "agente": "revisor-ux",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-26T13:18:34Z",
+  "paso": "revision",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "util": "si" },
+      { "ruta": "CLAUDE.md", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/67/01-spec.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/03-construccion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/04-gate.json", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/67/contexto.md", "util": "parcial" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-ux-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Un formulario cambió de campos según el modo, pero el aviso que manda a completarlo siguió pidiendo los campos del modo anterior.",
+      "firma": "ui/aviso-pide-campos-que-no-existen",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": "capa_estructura_sass/src/componentes/plan/dialogo-contratar.tsx", "linea": 130, "extracto": "Necesitamos la razón social, el RUT, el giro, la dirección y el correo de facturación para emitir tus facturas." }
+      ],
+      "destino_sugerido": "bitacora",
+      "prevencion": "Cuando una spec cambia los campos de un formulario según un modo, buscar en la interfaz los textos que nombran esos campos e incluirlos en los criterios.",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    }
+  ]
+}

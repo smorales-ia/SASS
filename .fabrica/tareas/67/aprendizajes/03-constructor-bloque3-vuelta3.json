@@ -1,0 +1,51 @@
+{
+  "version": 3,
+  "issue": 67,
+  "agente": "constructor",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-26T07:20:00Z",
+  "paso": "construccion",
+  "vuelta": 3,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".fabrica/tareas/67/06-aprobacion.json", "seccion": "pendientes", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/01-spec.md", "seccion": "C16 y S7", "util": "si" },
+      { "ruta": "capabase_core/src/engine/capabase.ts", "seccion": "crearDesdeCarpeta, insumosNuevos, limpiarTrabajo, deleteJob", "util": "si" },
+      { "ruta": "capabase_core/src/util/misc.ts", "seccion": "numberedName", "util": "si" },
+      { "ruta": "capabase_core/test/carpeta-vigilada.test.ts", "seccion": "harness y C16", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "constructor-01",
+      "tipo": "regla_aplicada",
+      "resumen": "FA-125: para el nombre repetido reutilicé numberedName de util/misc.ts (ya lo usa carpeta/contrato.ts) y para deshacer el borrador, limpiarTrabajo + remove como en deleteJob, sin escribir ayudantes nuevos.",
+      "firma": "proyecto/reusar-numberedName-y-limpiarTrabajo",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["FA-125"],
+      "evidencia": [
+        { "comando": "grep -rn numberedName capabase_core/src", "extracto": "capabase_core/src/carpeta/contrato.ts:13:import { HttpError, numberedName, textoTope } from \"../util/misc\";" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-02",
+      "tipo": "regla_aplicada",
+      "resumen": "CE1 (solo archivos de §4): todos los tests de §4 estaban en el candado, así que verifiqué el camino nuevo con un test temporal fuera de §4, lo corrí y lo borré antes de cerrar; el caso permanente queda propuesto como nota para el probador-rojo o INT-1.",
+      "firma": "factory/verificacion-temporal-sin-salir-de-alcance",
+      "alcance": "factory",
+      "reglas_relacionadas": ["FA-128"],
+      "evidencia": [
+        { "comando": "node scripts/fabrica/alcance.mjs verificar 67", "extracto": "CE1 OK · 145 archivos, todos en la spec o en .fabrica/tareas/67/ · Criterios estándar: CUMPLE" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

@@ -47,7 +47,7 @@ const forma = (f: { key: string; label: string; type: string; required?: boolean
 
 describe("RF-61 · nicho jurídico", () => {
   it("C10 · mantenedores del nicho", () => {
-    expect((pack.catalogs ?? []).map((c) => c.id)).toEqual(["mutuarias", "proyectos", "bancos-alzantes", "apoderados"]);
+    expect((pack.catalogs ?? []).map((c) => c.id)).toEqual(["mutuarias", "proyectos", "bancos-alzantes", "apoderados", "notarias"]);
 
     const bancos = catalogo("bancos-alzantes");
     expect([bancos.name, bancos.singular, bancos.titleField, bancos.seed]).toEqual(["Bancos alzantes", "Banco alzante", "nombre", undefined]);

@@ -1,0 +1,13 @@
+{
+  "revisor": "codigo",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "capa_estructura_sass/src/componentes/plan/plan-actual.tsx",
+      "linea": 121,
+      "detalle": "RF-43 bloque 6, vuelta 3. Sigue de las vueltas anteriores y el aprobador ya lo descartó en la vuelta 2 como deuda: «Podrás contratar de nuevo cuando termine el período pagado.» está escrita aquí y en `dialogo-cancelar.tsx:46` (FA-05).",
+      "sugerencia": "Nada que hacer en este bloque. En una tarea posterior, exportar la frase como constante desde `dialogo-cancelar.tsx` y usarla en ambos."
+    }
+  ]
+}

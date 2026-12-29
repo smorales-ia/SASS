@@ -1,0 +1,17 @@
+{
+  "decision": "listo",
+  "vuelta": 3,
+  "pendientes": [],
+  "descartes": [
+    {
+      "origen": "rev-seguridad",
+      "hallazgo": "capabase_core/test/aislamiento.test.ts:41 — `vistos_carpeta` no está en `POR_EMPRESA` de la guardia de aislamiento",
+      "razon": "fuera de §4 (CE1): el archivo no está en «Archivos a tocar» de RF-78 y el constructor no puede tocarlo en este bloque; hoy no hay fuga (la única apertura es por `paraEmpresa`, capabase_core/src/tareas/carpeta-vigilada.ts:130, y C17 mide el borrado en la baja). Queda para el bloque de integración INT-1, que ya trae `aislamiento.test.ts` en su alcance (01-spec-INT-1.md:61), o para «Pendientes» del PR. Se repite el descarte de la vuelta 2"
+    },
+    {
+      "origen": "rev-ux",
+      "hallazgo": "capabase_core/src/tareas/carpeta-vigilada.ts:176 — la carpeta vigilada se detiene sin aviso si `activadaPor` deja la empresa o queda lector; propone apagar el ajuste y dejar un texto en la bitácora",
+      "razon": "fuera del alcance SÍ y decisión de producto: la spec fija `createdBy` = `activadaPor` (S1, S10, C6) y no dice qué pasa cuando esa persona deja de poder crear; apagar el ajuste en `removeMember` o escribir un texto nuevo en la bitácora es elegir comportamiento y texto que la Spec no trae (reglas-proyecto §Mensajes: literales, nunca inventados), y el propio revisor pide que el texto lo confirme el responsable. Hoy la ronda falla en seguro (no crea a nombre de alguien sin rol). Va como pregunta para el responsable en «Pendientes» del PR. Se repite el descarte de la vuelta 2 (rev-codigo lo bajó a baja en esta vuelta)"
+    }
+  ]
+}

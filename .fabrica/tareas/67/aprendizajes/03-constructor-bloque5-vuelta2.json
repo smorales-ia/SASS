@@ -1,0 +1,82 @@
+{
+  "version": 3,
+  "issue": 67,
+  "agente": "constructor",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-26T11:00:00Z",
+  "paso": "construccion",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".fabrica/tareas/67/06-aprobacion.json", "seccion": "los 7 pendientes de la vuelta 1", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/lib/nivel-lectura.ts", "seccion": "nivelDe y ordenarPorNivel", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/lib/field-values.ts", "seccion": "shownValue e isDoubtful", "util": "si" },
+      { "ruta": "capabase_core/src/engine/values.ts", "seccion": "displayValue (boolean a «Sí»/«No»)", "util": "si" },
+      { "ruta": "capabase_core/src/engine/respuesta.ts", "seccion": "snapshotRecipient", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/components/ui/select.tsx", "seccion": "clases del SelectTrigger (data-[size=default]:h-8, line-clamp-1)", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "constructor-01",
+      "tipo": "regla_aplicada",
+      "resumen": "FA-125: la validación de correo del envío reutiliza snapshotRecipient de respuesta.ts en vez de una copia de EMAIL_RE; envio-documento.test.ts siguió verde sin cambiar respuesta.ts.",
+      "firma": "engine/reusar-validacion-de-correo",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["FA-125"],
+      "evidencia": [
+        { "comando": "rg -n 'EMAIL_RE|pareceCorreo' capabase_core/src/engine/envio.ts", "extracto": "sin salida; 90/90 del bloque en verde" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-02",
+      "tipo": "leccion",
+      "resumen": "Una señal de recarga que se sube en un solo camino de guardado (el .then de save) se pierde cuando otro componente guarda por la misma cola (CrossChecks con encolar). Derivarla del dato que todos los caminos cambian (job.fields[*].history) cubre todos sin tocar al otro componente.",
+      "firma": "ui/version-derivada-del-dato",
+      "alcance": "plataforma:react",
+      "reglas_relacionadas": [],
+      "evidencia": [
+        { "comando": "rg -n 'setCorrecciones' 'capausuario_nicho_juridico/app/(app)/operaciones/[id]/revision/page.tsx'", "extracto": "sin salida" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-03",
+      "tipo": "leccion",
+      "resumen": "Con un primitivo shadcn que fija la altura por data-[size=default]:h-8, una clase h-11 del consumidor no gana: hay que sobrescribir con el mismo selector de atributo (data-[size=default]:min-h-11 y h-auto).",
+      "firma": "ui/sobrescribir-con-el-mismo-selector",
+      "alcance": "plataforma:tailwind",
+      "reglas_relacionadas": [],
+      "evidencia": [
+        { "comando": "grep -n 'data-\\[size=default\\]:h-8' capausuario_nicho_juridico/components/ui/select.tsx", "extracto": "línea 46 del SelectTrigger" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-04",
+      "tipo": "regla_aplicada",
+      "resumen": "Skill stack-app §Móvil (teclado): un AlertDialog controlado igual se abre con AlertDialogTrigger asChild para que el foco vuelva al botón al cerrar; onOpenChange(true) sigue limpiando el error.",
+      "firma": "ui/dialogo-con-trigger",
+      "alcance": "plataforma:radix-ui",
+      "reglas_relacionadas": [],
+      "evidencia": [
+        { "comando": "rg -n 'setAbierto\\(true\\)' capausuario_nicho_juridico/components/app/enviar-documento.tsx capausuario_nicho_juridico/components/app/equivalencias-guardadas.tsx", "extracto": "sin salida" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

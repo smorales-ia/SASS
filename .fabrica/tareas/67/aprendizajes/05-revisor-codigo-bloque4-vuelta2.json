@@ -1,0 +1,57 @@
+{
+  "version": 3,
+  "issue": 67,
+  "agente": "revisor-codigo",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-26T08:45:00Z",
+  "paso": "revision",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · §Escala de severidad", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/01-spec.md", "seccion": "C1-C27 · S1-S8", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/03-construccion.md", "seccion": "Desvíos", "util": "si" },
+      { "ruta": "capabase_core/src/cola/cola.ts", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-codigo-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Una tarea que delega en un método que puede no hacer nada (retorno temprano) anota igual el resultado como hecho",
+      "sintoma": "El paso de las 06:00 anota no_procesada «pasó a la cola de día» aunque la operación estaba en curso y no se encoló",
+      "causa_raiz": "iniciarLectura retorna sin efecto para extrayendo o generando y quien llama no lo distingue",
+      "solucion": "Releer y saltar las operaciones en curso antes de anotar",
+      "prevencion": "Al reutilizar un camino con retorno temprano silencioso, el llamador comprueba la condición o el método devuelve si actuó",
+      "firma": "api/retorno-temprano-anotado-como-hecho",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "capabase_core/src/noche/noche.ts", "linea": 260, "extracto": "await this.d.procesarDeDia(j, await this.correoDe(org.id, j.noche!.marcadaPor));" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "inferida"
+    },
+    {
+      "id": "revisor-codigo-02",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Un proceso en segundo plano nuevo, fuera de la cola, no se registra en `running` y la baja de la empresa no lo espera",
+      "sintoma": "La lectura nocturna puede escribir el texto extraído después de borrar orgs/<id>",
+      "causa_raiz": "El registro y la limpieza viven dentro de `lanzar` (la cola); el camino que corre runExtraction por fuera no los hereda",
+      "solucion": "Registrar la corrida en `running` y borrar la carpeta si la empresa ya no existe",
+      "prevencion": "Toda corrida de runExtraction o runGeneration fuera de la cola se registra en `running`",
+      "firma": "api/proceso-fuera-de-running",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-79", "RF-80"],
+      "evidencia": [
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 2643, "extracto": "await this.runExtraction(ref, por, { soloLeer: true });" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "inferida"
+    }
+  ]
+}

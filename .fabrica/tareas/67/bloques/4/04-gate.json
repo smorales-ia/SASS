@@ -1,0 +1,14 @@
+{
+  "ok": true,
+  "sha": "31b0605c90a6cd8dc3839deea701f3572050c50a",
+  "pasos": [
+    { "nombre": "typecheck", "ok": true, "resumen": "pnpm -r typecheck (tsc --noEmit): 4 de 5 proyectos del workspace sin errores de tipos" },
+    { "nombre": "lint", "ok": true, "resumen": "0 errores; 5 avisos no-unused-vars en tests del nicho juridico (deuda conocida, no cuentan)" },
+    { "nombre": "test", "ok": true, "resumen": "TZ=UTC · capabase_core 1355/1355 (115 archivos); capa_estructura_sass 322/322 (60); nicho generico 14/14 (6); nicho juridico 165/165 (40)" },
+    { "nombre": "test:hooks", "ok": true, "resumen": "node --test: 1049 pruebas, 1022 ok, 0 fallos, 27 omitidas" },
+    { "nombre": "brain:check", "ok": true, "resumen": "0 errores (ERRORES 0); 196 avisos (no cuentan)" },
+    { "nombre": "spec:check", "ok": true, "resumen": "spec-mapa al día (sha d3491f382fae33e1); 126 archivos revisados · 0 errores · 0 avisos" },
+    { "nombre": "build", "ok": true, "resumen": "pnpm -r build: nichos generico y juridico compilados sin errores (Done), sin variables de gate.entorno" }
+  ],
+  "fecha": "2026-12-26T09:05:00Z"
+}

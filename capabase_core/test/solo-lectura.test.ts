@@ -219,12 +219,20 @@ function peticiones(m: MundoE, docx: Buffer): Record<string, { ruta: string; bod
     // #66 RF-73 · C22: crear y anular un enlace de seguimiento
     "POST jobs/:id/seguimiento": { ruta: `jobs/${jobId}/seguimiento`, body: {} },
     "DELETE jobs/:id/seguimiento/:enlace": { ruta: `jobs/${jobId}/seguimiento/enl_inventado` },
+    // #67 RF-76 · C8: volver a guardar en la carpeta
+    "POST jobs/:id/outputs/:salida/folder": { ruta: `jobs/${jobId}/outputs/${m.ids.outputId}/folder`, body: {} },
+    // #67 RF-81 · C19: enviar el documento generado
+    "POST jobs/:id/send": { ruta: `jobs/${jobId}/send`, body: { destinoId: itemId, texto: "Texto inventado." } },
+    // #67 RF-82 · C12: aceptar, descartar y quitar una equivalencia
+    "POST equivalences/:id/accept": { ruta: "equivalences/eqv_inventada/accept" },
+    "POST equivalences/:id/dismiss": { ruta: "equivalences/eqv_inventada/dismiss" },
+    "DELETE equivalences/:id": { ruta: "equivalences/eqv_inventada" },
   };
 }
 
 // #64 RF-51 · S5: quitar el segundo factor de otra persona sigue con la cuenta suspendida, como quitar personas
 const EXCEPTUADAS = ["DELETE team/:id", "DELETE team/invitations/:id", "DELETE team/:id/totp"];
-const GRUPOS = ["jobs", "catalogs", "templates", "team", "inbox"];
+const GRUPOS = ["jobs", "catalogs", "templates", "team", "inbox", "equivalences"];
 
 describe("RF-13 · solo lectura en cuenta suspendida", () => {
   it("C1 · C8 · cuenta suspendida: toda mutación de trabajos, mantenedores, plantillas y equipo responde 402", async () => {
@@ -234,9 +242,9 @@ describe("RF-13 · solo lectura en cuenta suspendida", () => {
     const lista = RUTAS.filter((r) => r.sesion && !r.operador && r.metodo !== "GET" && GRUPOS.includes(r.patron.split("/")[0]) && !EXCEPTUADAS.includes(`${r.metodo} ${r.patron}`));
     const claves = lista.map((r) => `${r.metodo} ${r.patron}`);
     const tabla = peticiones(m, docx);
-    // la lista llamada incluye las 38 rutas (2 de #66 RF-73 · C22, 1 de #66 RF-72 · C5, 2 de #66 RF-69 · C23, 1 de #66 RF-70 · C22, 3 del cierre de #66 RF-71, 24 de RF-13, 2 de RF-58 · C8, 1 de RF-63 · C11, 1 de RF-64 y 1 de RF-66 · C7); una sin ids ni cuerpo hace fallar la prueba
+    // la lista llamada incluye las 43 rutas (1 de #67 RF-81 · C19, 3 de #67 RF-82 · C12, 1 de #67 RF-76 · C8, 2 de #66 RF-73 · C22, 1 de #66 RF-72 · C5, 2 de #66 RF-69 · C23, 1 de #66 RF-70 · C22, 3 del cierre de #66 RF-71, 24 de RF-13, 2 de RF-58 · C8, 1 de RF-63 · C11, 1 de RF-64 y 1 de RF-66 · C7); una sin ids ni cuerpo hace fallar la prueba
     expect(claves.sort()).toEqual(Object.keys(tabla).sort());
-    expect(claves).toHaveLength(38);
+    expect(claves).toHaveLength(43);
 
     const antes = await m.foto();
     const fallas: string[] = [];
@@ -253,6 +261,11 @@ describe("RF-13 · solo lectura en cuenta suspendida", () => {
     await esperaReal(100);
     expect(m.llamadas).toHaveLength(0);
   }, 60_000);
+
+  it("RF-81 · C19 · RF-82 · C12 · las mutaciones nuevas están entre las de solo lectura", () => {
+    const claves = RUTAS.filter((r) => r.sesion && !r.operador && r.metodo !== "GET" && GRUPOS.includes(r.patron.split("/")[0]!)).map((r) => `${r.metodo} ${r.patron}`);
+    expect(claves).toEqual(expect.arrayContaining(["POST jobs/:id/send", "POST equivalences/:id/accept", "POST equivalences/:id/dismiss", "DELETE equivalences/:id"]));
+  });
 
   it("C2 · el editor también recibe 402", async () => {
     const m = await armarE();

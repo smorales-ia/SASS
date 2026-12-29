@@ -1,0 +1,115 @@
+{
+  "version": 3,
+  "issue": 67,
+  "agente": "revisor-seguridad",
+  "modelo": "claude-fable-5-1",
+  "fecha": "2026-12-26T06:05:00Z",
+  "paso": "revision",
+  "vuelta": 3,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · §Vueltas · §Escala de severidad · §Candado", "util": "si" },
+      { "ruta": "CLAUDE.md", "seccion": "Reglas de oro · La fábrica en este proyecto", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/67/01-spec.md", "seccion": "RF-76 §3-§6 (C7, C11-C14, S3) · RF-77 §3-§6 (C9-C12, S1-S2, S13)", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/03-construccion.md", "seccion": "Archivos · Pendientes del aprobador (vuelta 2 → 3) · Desvíos", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/04-gate.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/06-aprobacion.json", "seccion": "pendientes de la vuelta 2 (los 9) · descartes", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/05-rev-seguridad.json", "seccion": "la vuelta 2: hallazgos bajos y el bloque `revisado`, para no repetir y para mover las líneas", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/contexto.md", "util": "parcial" },
+      { "ruta": ".fabrica/brain/decisiones/DF-005-doppler-secretos.md", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-004-ambientes-dev-qa-prd.md", "util": "parcial" },
+      { "ruta": ".fabrica/brain/decisiones/DF-001-airtable-cerebro-make-transporte.md", "util": "no" },
+      { "ruta": "docs/brain/reglas/capa-servidor.md", "seccion": "RO-110 · RO-118", "util": "si" },
+      { "ruta": "factory.config.json", "seccion": "herramientas[].secretos · riesgo.reglas_proyecto · repo.rama_integracion", "util": "si" },
+      { "ruta": "capabase_core/src/util/errores.ts", "seccion": "avisarError (:169-177): devuelve void y absorbe la promesa", "util": "si" },
+      { "ruta": "capa_estructura_sass/src/comun/use-accion.ts", "seccion": "mensajeDeError: muestra e.message tal cual", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "seguridad-01",
+      "tipo": "leccion",
+      "resumen": "En una vuelta 2 o 3 el revisor mide primero que el sha del gate es el HEAD de código y el delta exacto de la vuelta; los hallazgos bajos que siguen se citan con sus líneas nuevas",
+      "sintoma": "La vuelta 3 movió `guardarCredencial`, `firmar` y los `console.error` de capabase.ts unas líneas (borrar `mismoTexto` local, sumar `avisarError`). Un informe que repitiera las líneas de la vuelta 2 (`:308`, `:445`, `:1894`) apuntaría a código distinto y el aprobador no podría verificarlo.",
+      "causa_raiz": "Los informes 03-06 se sobrescriben por vuelta y el 05 de seguridad se copia con cambios mínimos; las líneas de los hallazgos no se recalculan solas.",
+      "solucion": "`git diff <sha gate> HEAD --stat -- . ':(exclude).fabrica'` vacío → el gate probó lo que reviso; `git diff <sha vuelta K-1> <sha vuelta K> --stat` → solo esos archivos se leen enteros; después un `grep -n` por cada hallazgo bajo que se conserva para fijar la línea actual.",
+      "prevencion": "Antes de escribir el 05 de una vuelta K ≥ 2: las dos comprobaciones de sha y un grep por hallazgo heredado; anotar en `revisado.cambio_de_la_vuelta` el delta y en cada hallazgo qué parte quedó atendida.",
+      "firma": "metodo/vuelta-k-mide-sha-del-gate-y-recalcula-lineas",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "evidencia": [
+        { "comando": "git diff 3fe2980 HEAD --stat -- . ':(exclude).fabrica'", "extracto": "(vacío)" },
+        { "comando": "git diff 1f80739 3fe2980 --stat -- . ':(exclude).fabrica'", "extracto": "7 files changed, 36 insertions(+), 26 deletions(-): configuracion/index.ts, seccion-carpeta.tsx, pagina-empresa.tsx, marco/carpeta-pendiente.tsx, carpeta/conexion.ts, engine/capabase.ts, operaciones/[id]/page.tsx" },
+        { "comando": "grep -n 'signToken\\|private firmar' capabase_core/src/carpeta/conexion.ts", "extracto": "306: private firmar · 307: return signToken(… c: ini …) (en la vuelta 2 era :308)" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/agents/revisor-seguridad.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "En `05-rev-<x>.json` de una vuelta K ≥ 2, `revisado.sha_gate_vs_head` cita el comando y su salida vacía; cada `linea` de un hallazgo coincide con un `grep -n` del extracto en HEAD.",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "seguridad-02",
+      "tipo": "regla_aplicada",
+      "resumen": "Un callback que guarda un token rotado debe comprobar que el registro sigue siendo el mismo (`conectadaEn`) antes de escribir: el id de la conexión es fijo por empresa y una reconexión lo reutiliza",
+      "causa_raiz": "`vuelta` crea el registro con `id: cnx_<orgId>` (conexion.ts:199) tras `borrarDeEmpresa`; un `TokenConector` vivo de la conexión anterior podía rotar su token y, por el mismo id, pisar la credencial recién guardada con una que el proveedor ya invalidó. El pendiente 8 del aprobador lo cerró: `update` sale sin escribir si `x.conectadaEn !== c.conectadaEn`, igual que `vencer`.",
+      "prevencion": "Cuando un registro por empresa tiene id determinista y una credencial que se rota en segundo plano, todo `update` diferido compara una marca de identidad del registro (fecha de alta o versión) antes de escribir; el revisor busca cada `update` dentro de un callback asíncrono y pide esa comparación.",
+      "firma": "secretos/token-rotado-no-pisa-reconexion",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-77"],
+      "evidencia": [
+        { "ruta": "capabase_core/src/carpeta/conexion.ts", "linea": 249, "extracto": "if (x.conectadaEn !== c.conectadaEn) return;  x.credencial = cifrar(nuevo, cfg.clave);" },
+        { "ruta": "capabase_core/src/carpeta/conexion.ts", "linea": 288, "extracto": "vencer: if (x.estado !== \"conectada\" || x.conectadaEn !== c.conectadaEn) return;" },
+        { "ruta": "capabase_core/src/carpeta/conexion.ts", "linea": 199, "extracto": "id: `cnx_${orgId}`" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -n 'conectadaEn !== c.conectadaEn' capabase_core/src/carpeta/conexion.ts → 2 líneas (guardarCredencial y vencer).",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "seguridad-03",
+      "tipo": "regla_aplicada",
+      "resumen": "Un mensaje que el cliente arma con un campo del servidor solo es seguro si ese campo sale saneado del núcleo: `folderError.reason` pasa por `motivoCarpeta`; `FallaProveedorCarpeta` no es `HttpError`",
+      "causa_raiz": "El pendiente 3 hizo que `carpeta-pendiente.tsx` lance `new Error(`${NO_SE_PUDO_GUARDAR_EN_CARPETA}. ${sigue.reason}`)` y `mensajeDeError` lo muestra tal cual. Había que confirmar que `reason` nunca lleva status, proveedor, token ni stack: `motivoCarpeta` deja pasar solo `UserFacingError`/`HttpError` y lo demás es el canónico; los errores del proveedor son `FallaProveedorCarpeta extends Error`.",
+      "prevencion": "Por cada texto que una pantalla compone con un campo del servidor, el revisor abre la función que escribe ese campo en el núcleo y verifica el filtro de clases de error; si el campo lo escribe más de un camino (generateOne, volverAGuardar, acceptUploads), todos deben usar la misma función.",
+      "firma": "ui/mensaje-compuesto-solo-con-campo-saneado-del-nucleo",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-76"],
+      "evidencia": [
+        { "ruta": "capa_estructura_sass/src/marco/carpeta-pendiente.tsx", "linea": 43, "extracto": "if (sigue) throw new Error(`${NO_SE_PUDO_GUARDAR_EN_CARPETA}. ${sigue.reason}`);" },
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 260, "extracto": "function motivoCarpeta(e) { return (e instanceof UserFacingError || e instanceof HttpError) && e.message ? e.message : ALGO_NO_SALIO; }" },
+        { "comando": "grep -n 'motivoCarpeta(' capabase_core/src/engine/capabase.ts", "extracto": "260 (def) · 1998 · 2121 · 3073: los tres caminos que escriben folderError/folderCopyError usan la misma función" },
+        { "ruta": "capabase_core/src/carpeta/contrato.ts", "linea": 58, "extracto": "export class FallaProveedorCarpeta extends Error" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -c 'motivoCarpeta(' en capabase.ts = número de escrituras de `folderError`/`folderCopyError` + 1 (la definición).",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "seguridad-04",
+      "tipo": "regla_aplicada",
+      "resumen": "`avisarError` del núcleo devuelve `void` y absorbe la promesa por dentro: la regla «se llama con void, nunca con await» de la skill stack-app ya está cumplida sin el prefijo",
+      "causa_raiz": "El pendiente 9 sumó `avisarError(this.reportarError, e, { origen: \"tarea\", ruta: \"tarea avisos\" })` sin `void`. La skill pide `void` para que un aviso no frene la respuesta; en este proyecto el ayudante no devuelve promesa y hace `Promise.resolve(r).catch(() => undefined)` él mismo, igual que el uso existente en la purga (:3527). No es un hallazgo.",
+      "prevencion": "Antes de marcar «falta `void`» en una llamada a `avisarError`, leer su firma en `util/errores.ts`; la regla de la skill se cumple por construcción del ayudante.",
+      "firma": "api/avisar-error-devuelve-void-no-necesita-prefijo",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "capabase_core/src/util/errores.ts", "linea": 169, "extracto": "export function avisarError(reportar, error, contexto): void { … if (r && typeof r.then === \"function\") Promise.resolve(r).catch(() => undefined); }" },
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 447, "extracto": "avisarError(this.reportarError, e, { origen: \"tarea\", ruta: \"tarea avisos\" });" },
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 3527, "extracto": "avisarError(this.reportarError, e, { origen: \"tarea\", ruta: \"tarea purga\" });" }
+      ],
+      "destino_sugerido": "dato_brain",
+      "destino_ruta": ".claude/skills/stack-app/SKILL.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -n 'export function avisarError' capabase_core/src/util/errores.ts → firma con `: void`.",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

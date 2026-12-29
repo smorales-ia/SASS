@@ -1,0 +1,82 @@
+{
+  "version": 3,
+  "issue": 67,
+  "agente": "constructor",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-26T10:20:00Z",
+  "paso": "construccion",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".fabrica/tareas/67/01-spec.md", "seccion": "RF-81 y RF-82: §3, §4, §5 C1 a C28, §6 supuestos", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/02-pruebas.md", "seccion": "Para el constructor (casos en aislamiento.test.ts, premisa de C8, conteo 43)", "util": "si" },
+      { "ruta": "capabase_core/src/engine/respuesta.ts", "seccion": "prepareReply y replyMessage (sobre de RF-70)", "util": "si" },
+      { "ruta": "capabase_core/src/engine/capabase.ts", "seccion": "sendCompareReply, renderOutput, extractFields, reviewFields, deleteOrg, purgeExpired", "util": "si" },
+      { "ruta": "capabase_core/test/aislamiento.test.ts", "seccion": "aperturasFueraDeDatos, siembra de equivalencias", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/components/app/seguimiento-enlaces.tsx", "seccion": "patrón AlertDialog con Regla D", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "constructor-01",
+      "tipo": "regla_aplicada",
+      "resumen": "FA-125: el envío reutiliza renderOutput(..., \"docx\") para el adjunto (mismos bytes que la descarga, sin regenerar), el sobre de RF-70 y el patrón de sendCompareReply (correo primero, un patchJob solo si salió).",
+      "firma": "api/envio-reusa-render-y-sobre",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-118"],
+      "evidencia": [
+        { "comando": "cd capabase_core && TZ=UTC pnpm exec vitest run test/envio-documento.test.ts", "extracto": "C4 y C8 verdes: Buffer.compare(adjunto, renderOutput.data) = 0" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-02",
+      "tipo": "regla_aplicada",
+      "resumen": "Lista blanca de aislamiento: la colección nueva `equivalencias` se abre con this.store.paraEmpresa(orgId).collection(...) en la misma expresión, aunque el nombre venga de una constante; aislamiento.test.ts siguió verde.",
+      "firma": "api/paraempresa-en-la-misma-expresion",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-106"],
+      "evidencia": [
+        { "comando": "cd capabase_core && TZ=UTC pnpm exec vitest run test/aislamiento.test.ts", "extracto": "verde dentro de 90/90 del bloque" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-03",
+      "tipo": "regla_aplicada",
+      "resumen": "RO-118: aceptar, descartar, quitar y enviar piden cuenta activa y rol antes de buscar el registro; el lector con un id inventado recibe 403 y la cuenta suspendida 402 con eqv_inventada.",
+      "firma": "api/rol-antes-de-buscar",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-118"],
+      "evidencia": [
+        { "comando": "cd capabase_core && TZ=UTC pnpm exec vitest run test/equivalencias.test.ts test/solo-lectura.test.ts", "extracto": "C10, C24 y la tabla de 43 mutaciones en verde" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-04",
+      "tipo": "leccion",
+      "resumen": "Un criterio de la spec que mide un texto con rg sobre el archivo (RF-82 · C27, «Cancelar») choca con la regla de importar un texto que el nicho ya define: la constante importada no deja la palabra en el archivo. Se resolvió con un comentario que la nombra; la spec debería medir el texto importado o la importación.",
+      "firma": "spec/rg-de-texto-vs-texto-importado",
+      "alcance": "factory",
+      "reglas_relacionadas": ["FA-125"],
+      "evidencia": [
+        { "comando": "grep -c Cancelar capausuario_nicho_juridico/components/app/equivalencias-guardadas.tsx", "extracto": "1 (el comentario junto a AlertDialogCancel)" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { displayValue } from "@capabase/core";
 import { api, type FieldDef, type GeneratedOutput, type Job } from "@capabase/core/client";
-import { PlazosOperacion } from "@capabase/estructura/marco";
+import { CarpetaPendiente, PlazosOperacion } from "@capabase/estructura/marco";
 import { AlertCircle, ArrowDownToLine, ChevronDown, ChevronUp, ClipboardCheck, Clock3, FileCheck2, FileText, FolderOpen, History, PenLine, ShieldCheck, ThumbsDown, ThumbsUp } from "lucide-react";
 import { toast } from "sonner";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -14,6 +14,7 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/component
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Skeleton } from "@/components/ui/skeleton";
 import { DocumentPreview } from "@/components/app/document-preview";
+import { EnviarDocumento } from "@/components/app/enviar-documento";
 import { InformeDownloads } from "@/components/app/informe-downloads";
 import { OperationHeader, outputNoun } from "@/components/app/operation-header";
 import { ProcessTimeline } from "@/components/app/process-timeline";
@@ -252,6 +253,8 @@ function Result({ job, onJob }: { job: Job; onJob: (j: Job) => void }) {
       </section>
 
       <aside className="flex flex-col gap-4">
+        {/* #67 RF-76: lo que no llegó a la carpeta, con su motivo y «Volver a guardar» para un editor o admin */}
+        <CarpetaPendiente job={job} puedeEditar={canEdit} onJob={onJob} />
         <Card className="py-0">
           <CardHeader className="p-5 pb-2">
             <CardTitle className="text-xl font-bold text-primary">{Title}</CardTitle>
@@ -259,6 +262,8 @@ function Result({ job, onJob }: { job: Job; onJob: (j: Job) => void }) {
           </CardHeader>
           <CardContent className="flex flex-col gap-3 p-5 pt-2">
             <DownloadMenu job={job} out={selected} label={selected.id === latest.id ? "Descargar" : `Descargar versión ${selected.version}`} />
+            {/* #67 RF-81: enviar la escritura aprobada y generada a una notaría del mantenedor, y el último envío */}
+            <EnviarDocumento job={job} onJob={onJob} />
             <div className="grid grid-cols-2 gap-2">
               <Button asChild variant="outline">
                 <Link href={`/operaciones/${job.id}/revision`}>
@@ -279,9 +284,12 @@ function Result({ job, onJob }: { job: Job; onJob: (j: Job) => void }) {
                   <p className="font-mono break-all text-muted-foreground">
                     {folder.dir} / <span className="text-foreground">{folder.file}</span>
                   </p>
-                  <Link href={`/carpeta?ruta=${encodeURIComponent(folder.dir)}`} className="mt-1 inline-block font-medium text-link hover:underline">
-                    Ver en Mi carpeta
-                  </Link>
+                  {/* #67 RF-77: con un conector externo la salida no está en la carpeta interna que abre /carpeta */}
+                  {!latest.deliveredIn ? (
+                    <Link href={`/carpeta?ruta=${encodeURIComponent(folder.dir)}`} className="mt-1 inline-block font-medium text-link hover:underline">
+                      Ver en Mi carpeta
+                    </Link>
+                  ) : null}
                 </div>
               </div>
             ) : null}
@@ -323,7 +331,10 @@ function Result({ job, onJob }: { job: Job; onJob: (j: Job) => void }) {
               <CardTitle className="flex items-center gap-2 text-base font-bold text-primary">
                 <FileCheck2 className="size-4 text-link" aria-hidden /> Informe final
               </CardTitle>
-              <p className="text-sm text-muted-foreground">Reemplazó al borrador en la carpeta. El borrador sigue en el historial.</p>
+              {/* #67 RF-76: si el definitivo no llegó a la carpeta, no se afirma que reemplazó al borrador */}
+              {!informe.definitivo.folderError ? (
+                <p className="text-sm text-muted-foreground">Reemplazó al borrador en la carpeta. El borrador sigue en el historial.</p>
+              ) : null}
             </CardHeader>
             <CardContent className="flex flex-col gap-3 p-5 pt-2">
               <span className="inline-flex w-fit items-center rounded-md bg-success-soft px-2.5 py-1 text-xs font-semibold text-success">Definitivo</span>

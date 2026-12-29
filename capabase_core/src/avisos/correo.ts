@@ -24,6 +24,20 @@ export interface MensajeCorreo {
   nombreRemitente?: string;
   /** Cabeceras extra, p. ej. `In-Reply-To` y `References` para seguir una cadena (#66 RF-70) */
   cabeceras?: Record<string, string>;
+  /** Archivos adjuntos (#67 RF-81): su nombre y sus bytes. La consola nunca imprime su contenido */
+  adjuntos?: AdjuntoCorreo[];
+}
+
+/** Un archivo adjunto de un correo (#67 RF-81) */
+export interface AdjuntoCorreo {
+  nombre: string;
+  contenido: Buffer;
+}
+
+/** Los adjuntos en base64 con las claves de cada proveedor; `undefined` sin adjuntos (el cuerpo sale igual que antes) */
+function adjuntosEn<K extends string, C extends string>(m: MensajeCorreo, claveNombre: K, claveContenido: C): Array<Record<K | C, string>> | undefined {
+  if (!m.adjuntos?.length) return undefined;
+  return m.adjuntos.map((a) => ({ [claveNombre]: a.nombre, [claveContenido]: Buffer.from(a.contenido).toString("base64") }) as Record<K | C, string>);
 }
 
 /** Los campos opcionales que vienen en el mensaje, sin claves vacías: un mensaje sin ellos sale igual que antes */
@@ -80,6 +94,7 @@ function correoBrevo(clave: string, remitente: string): Correo {
     proveedor: "brevo",
     enviar: async (m) => {
       const x = extras(m);
+      const attachment = adjuntosEn(m, "name", "content");
       const cuerpo = JSON.stringify({
         sender: x.nombreRemitente ? { email: remitente, name: x.nombreRemitente } : { email: remitente },
         to: [{ email: m.para }],
@@ -89,6 +104,7 @@ function correoBrevo(clave: string, remitente: string): Correo {
         subject: m.asunto,
         textContent: m.texto,
         htmlContent: m.html,
+        ...(attachment ? { attachment } : {}),
       });
       await enviarPost("Brevo", BREVO_URL, { "api-key": clave, "content-type": "application/json", accept: "application/json" }, cuerpo);
     },
@@ -99,7 +115,8 @@ function correoWebhook(url: string, secreto: string): Correo {
   return {
     proveedor: "webhook",
     enviar: async (m) => {
-      const cuerpo = JSON.stringify({ para: m.para, asunto: m.asunto, texto: m.texto, html: m.html, ...extras(m) });
+      const adjuntos = adjuntosEn(m, "nombre", "contenido");
+      const cuerpo = JSON.stringify({ para: m.para, asunto: m.asunto, texto: m.texto, html: m.html, ...extras(m), ...(adjuntos ? { adjuntos } : {}) });
       const firma = createHmac("sha256", secreto).update(cuerpo).digest("hex");
       await enviarPost("El webhook de correo", url, { "content-type": "application/json", "X-Capabase-Firma": firma }, cuerpo);
     },

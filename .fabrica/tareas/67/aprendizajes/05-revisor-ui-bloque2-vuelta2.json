@@ -1,0 +1,47 @@
+{
+  "version": 3,
+  "issue": 67,
+  "agente": "revisor-ui",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-26T04:30:00Z",
+  "paso": "revision",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Escala de severidad y §Tanda", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/01-spec.md", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/app/globals.css", "seccion": "tokens", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-ui-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Al volver no fatal una falla de entrega, los textos de pantalla que daban la entrega por hecha quedaron falsos",
+      "firma": "ui/texto-da-por-hecho-lo-fallido",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "capausuario_nicho_juridico/app/(app)/operaciones/[id]/page.tsx", "linea": 328 }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "inferida"
+    },
+    {
+      "id": "revisor-ui-02",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Con conector externo, la pantalla de la operación sigue enlazando a Mi carpeta, que lee solo la interna",
+      "firma": "ui/enlace-a-carpeta-equivocada",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "capausuario_nicho_juridico/app/(app)/operaciones/[id]/page.tsx", "linea": 285 }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "inferida"
+    }
+  ]
+}

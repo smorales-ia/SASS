@@ -129,6 +129,24 @@ export const TEXTOS_AVISOS = {
     asunto: "Tu resumen mensual",
     cuerpo: "Este es el resumen de {periodo} de {empresa}. Total de {unidad} del mes: {total}. Revisa el detalle en {enlace}.",
   },
+  // #67 RF-77 (respuesta RF-77 · P1): a los admins cuando vence el acceso a la carpeta externa; `{proveedor}` = «OneDrive»
+  // o «Google Drive»; aún no está en la tabla de RF-30
+  carpeta_vencida: {
+    asunto: "El acceso a tu carpeta venció",
+    cuerpo: "El acceso de {empresa} a su carpeta en {proveedor} venció. Los documentos nuevos se guardan en la carpeta interna de {producto}. Conéctala de nuevo en {enlace}.",
+  },
+  // #67 RF-78 (respuesta RF-78 · P1): a los admins tras una ronda de la carpeta vigilada que tomó archivos; `{asociados}` y
+  // `{sinAsociar}` son cantidades de archivos y `{enlace}`, Inicio; aún no está en la tabla de RF-30
+  carpeta_vigilada: {
+    asunto: "Llegaron archivos a la carpeta de entrada",
+    cuerpo: "Revisamos la carpeta de entrada de {empresa}. Archivos asociados: {asociados}. Archivos sin asociar: {sinAsociar}. Nada se aprobó: revisa los borradores en {enlace}.",
+  },
+  // #67 RF-80 (respuesta RF-80 · P1 y P2): en la mañana, a cada persona que marcó operaciones para la noche; `{fecha}` es
+  // la del día en que empezó la noche, `{listas}`, `{alertas}` y `{noProcesadas}` son cantidades y `{enlace}`, Inicio
+  resumen_noche: {
+    asunto: "Resultado de la noche",
+    cuerpo: "Esto dejó la noche del {fecha} en {empresa}: {listas} listas, {alertas} con alertas y {noProcesadas} no procesadas. Revisa el detalle en {enlace}.",
+  },
 } satisfies Record<string, TextoAviso>;
 
 /**

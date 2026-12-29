@@ -1,0 +1,102 @@
+{
+  "version": 3,
+  "issue": 67,
+  "agente": "revisor-seguridad",
+  "modelo": "claude-fable-5-1",
+  "fecha": "2026-12-26T11:58:00Z",
+  "paso": "revision",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · §Vueltas · §Escala de severidad · FA-111 · FA-141 · FA-147", "util": "si" },
+      { "ruta": "CLAUDE.md", "seccion": "Reglas de oro", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/67/01-spec.md", "seccion": "RF-43 §3, §4, C1-C21, §6 Riesgo de seguridad, S1-S10, tabla por confirmar", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/03-construccion.md", "seccion": "Archivos · Desvíos · Notas para el director", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/04-gate.json", "seccion": "sha b456fc2", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/contexto.md", "util": "parcial" },
+      { "ruta": ".fabrica/brain/decisiones/DF-005-doppler-secretos.md", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-004-ambientes-dev-qa-prd.md", "util": "parcial" },
+      { "ruta": ".fabrica/brain/decisiones/DF-001-airtable-cerebro-make-transporte.md", "seccion": "Para la fábrica: el servidor revalida", "util": "parcial" },
+      { "ruta": "docs/brain/reglas/capa-servidor.md", "seccion": "RO-110 · RO-118", "util": "si" },
+      { "ruta": "capa_estructura_sass/referencias/flow-api-suscripciones.md", "seccion": "Base y credenciales · Firma · Notificaciones", "util": "si" },
+      { "ruta": "factory.config.json", "seccion": "repo.rama_integracion", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/aprendizajes/05-revisor-seguridad-bloque5-vuelta2.json", "seccion": "forma de la captura anterior", "util": "parcial" },
+      { "ruta": ".fabrica/aprendizajes.schema.json", "seccion": "$defs.item · alcance (versión 3)", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Hay una regla del proyecto que diga qué exigir a la URL base de una pasarela que viene de una variable (https obligatorio, sin valor por omisión)?",
+        "donde_busco": [
+          "docs/brain/reglas/capa-servidor.md",
+          ".claude/skills/stack-app/SKILL.md (§Doppler)",
+          "capa_estructura_sass/01-diseno-construccion.md §15 (variables)"
+        ],
+        "respuesta_hallada_en": "El código: Mercado Pago trae `https://api.mercadopago.com` por omisión y `MP_API_URL` opcional (`mercadopago.ts:84,108`); Flow no tiene valor por omisión (spec S7) y `flowFromEnv` no exige `https://` (`flow.ts:80`). Queda como hallazgo bajo, no como regla."
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "seguridad-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Un adaptador de pasarela que acota el token de la notificación (200) pero no el de la vuelta del navegador deja una ruta pública que emite una petición firmada con entrada de cualquier largo",
+      "sintoma": "`flow.ts:263` aplica `TOKEN_MAX` en `procesarNotificacion`; `flow.ts:268-271` manda `query.token` sin tope a `customer/getRegisterStatus` desde `GET|POST cobro/:proveedor/vuelta` (públicas, `rutas.ts:38-39`). Mercado Pago tiene el mismo patrón (`mercadopago.ts:277-281`).",
+      "prevencion": "Cuando un adaptador define un tope para la entrada de una ruta pública, el revisor comprueba que todas las entradas del mismo adaptador que llegan de internet (notificación y vuelta) usan el mismo tope; la batería de contrato podría exigirlo con un caso «vuelta con un parámetro de 201 caracteres no consulta».",
+      "firma": "api/tope-entrada-publica-en-todas-las-vias",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-110", "RF-18", "RF-43"],
+      "evidencia": [
+        { "ruta": "capabase_core/src/cobro/flow.ts", "linea": 263, "extracto": "if (!token || token.length > TOKEN_MAX) throw new HttpError(401, TOKEN_INVALIDO);" },
+        { "ruta": "capabase_core/src/cobro/flow.ts", "linea": 268, "extracto": "const token = query?.[POR_CONFIRMAR_FLOW.parametroVuelta]?.trim(); if (!token) return []; await pedir(\"GET\", \"customer/getRegisterStatus\", { token });" },
+        { "ruta": "capabase_core/src/api/rutas.ts", "linea": 38, "extracto": "pub(\"GET\", \"cobro/:proveedor/vuelta\"), pub(\"POST\", \"cobro/:proveedor/vuelta\")" }
+      ],
+      "destino_sugerido": "test",
+      "destino_ruta": "capabase_core/src/cobro/contrato.test-kit.ts",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "`rg -n 'TOKEN_MAX' capabase_core/src/cobro/flow.ts` da dos usos (notificación y vuelta); o un caso de la batería que llame `procesarVuelta` con 201 caracteres y exija 0 peticiones.",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "seguridad-02",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Una pasarela cuya URL base viene solo de una variable sin valor por omisión debería exigir `https://` al armarse: la clave y la firma viajan en cada petición",
+      "sintoma": "`flowFromEnv` acepta cualquier `FLOW_API_URL` no vacía (`flow.ts:80`) mientras exige `https://` en la URL de redirección que devuelve Flow (`flow.ts:231`). `apiKey` y `s` van en la query de los GET y en el cuerpo de los POST (`flow.ts:115-128`).",
+      "prevencion": "En `faltantesFlow` (y en todo adaptador nuevo con URL por variable) tratar una URL que no empieza con `https://` como variable faltante, con el aviso que nombra solo la variable; un caso en la prueba de apagado (C13) lo fija.",
+      "firma": "secretos/url-base-de-pasarela-exige-https",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-18", "RF-43"],
+      "evidencia": [
+        { "ruta": "capabase_core/src/cobro/flow.ts", "linea": 80, "extracto": "apiUrl: env.FLOW_API_URL!.trim().replace(/\\/+$/, \"\")," },
+        { "ruta": "capabase_core/src/cobro/flow.ts", "linea": 71, "extracto": "return [\"FLOW_API_URL\", \"FLOW_API_KEY\", \"FLOW_SECRET_KEY\", \"CAPABASE_APP_URL\"].filter((k) => !env[k]?.trim());" },
+        { "ruta": "capabase_core/src/cobro/mercadopago.ts", "linea": 108, "extracto": "apiUrl: (env.MP_API_URL?.trim() || API_URL).replace(/\\/+$/, \"\")," }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": "docs/brain/reglas/capa-servidor.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "`rg -n 'startsWith\\(\"https://\"\\)' capabase_core/src/cobro/flow.ts` da también la línea de `flowFromEnv`/`faltantesFlow`, y C13 tiene un caso con `FLOW_API_URL=http://…` que cae a manual.",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "seguridad-03",
+      "tipo": "regla_aplicada",
+      "resumen": "En un adaptador de pasarela sin firma en sus avisos, lo que protege es que la empresa y el monto salgan solo de la consulta al proveedor, nunca del aviso, y que las claves vivan en el cierre: el revisor lo mide con C5, C6, C13 y C14, no con la firma",
+      "sintoma": "Ninguno: la regla se aplicó. Flow no firma (`referencia :23-24`); `eventosDePago` sin `de` consulta `payment/getStatus` → `invoice/get` → `subscription/get` (`flow.ts:195-202`), el 401 sale sin consultar con `token` vacío o largo (`flow.ts:263`), `JSON.stringify(adaptador)` y el `console.warn` no traen las claves (`cobro-flow.test.ts:480,493`).",
+      "prevencion": "Para una pasarela sin firma de aviso, la revisión de seguridad lista las tres pruebas que sustituyen a «firma intacta»: (1) el aviso solo aporta un identificador acotado, (2) todo dato aplicado sale de la consulta autenticada al proveedor, (3) la ruta pública queda a la vista como vía de amplificación para el límite por IP de RF-47 cuando exista la cuenta real.",
+      "firma": "api/aviso-sin-firma-se-confirma-consultando",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-110", "RF-18", "RF-43"],
+      "evidencia": [
+        { "ruta": "capabase_core/src/cobro/flow.ts", "linea": 264, "extracto": "return eventosDePago(await pedir(\"GET\", \"payment/getStatus\", { token }));" },
+        { "ruta": "capabase_core/src/cobro/flow.ts", "linea": 200, "extracto": "const orgId = texto((await pedir(\"GET\", \"subscription/get\", { subscriptionId }))[POR_CONFIRMAR_FLOW.campoSuscripcion.empresa]);" },
+        { "comando": "git diff dd9d06c^..HEAD ':(exclude).fabrica' | grep -E '^\\+' | grep -iE 'api[_-]?key|secret|token|bearer|password' | grep -vE 'FLOW_API_KEY|FLOW_SECRET_KEY|clave-api-prueba|secreto-prueba|tok_|TOKEN_MAX|TOKEN_INVALIDO|token'", "extracto": "solo `secreta123`, `secret: \"s\"`, `passwordHash: \"x\"` y nombres de campos: valores de prueba obvios" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "`cd capabase_core && pnpm exec vitest run test/cobro-flow.test.ts -t 'C5|C6|C13|C14'` en verde.",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

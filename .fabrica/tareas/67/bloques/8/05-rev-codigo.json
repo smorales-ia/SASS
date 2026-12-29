@@ -1,0 +1,41 @@
+{
+  "revisor": "codigo",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/test/integracion-cierre5.test.ts",
+      "linea": 871,
+      "detalle": "C23 fija a mano la lista exacta de 12 tareas (:871), los 28 eventos de `catalogoAvisos` (:874) y las 21 rutas públicas copiadas literal de `aislamiento.test.ts:466` (:846-855, :869). Choca con RO-99 (`docs/brain/reglas/tests.md`): la próxima tarea, aviso o ruta pública rompe esta prueba. La prueba es fiel a la spec, que lo exige así (INT-1 · C23, «medido sobre la tanda entera»), por eso queda en baja: es un choque entre spec y RO, no una falta de la prueba.",
+      "sugerencia": "No pide otra vuelta. Quien agregue una tarea, un aviso o una ruta pública debe listar `integracion-cierre5.test.ts` en su §4, igual que `avisos-preferencias.test.ts:233` y `aislamiento.test.ts`."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/test/integracion-cierre5.test.ts",
+      "linea": 415,
+      "detalle": "C3: el patrón de las escrituras permitidas acepta cualquier URL con `/children` o `subida.ejemplo`, así que crear una carpeta ajena a la entrega (o subir otro archivo por sesión de subida) pasaría. La spec pide que las escrituras sean solo las de la subida de esa salida.",
+      "sugerencia": "Para `/children`, exigir que el `name` del cuerpo sea un segmento de `g.outputs[0].deliveredTo`; para la sesión de subida, que haya una sola y que lleve el nombre de la salida."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/test/integracion-cierre5.test.ts",
+      "linea": 364,
+      "detalle": "C2 pide que ningún registro de la base contenga `rt-prueba-1`; la prueba mira solo `conexiones_carpeta`, `jobs`, `avisos` y `org_audit`. Quedan fuera, por ejemplo, `cola_trabajos` y `tareas_corridas`, que la revisión horaria escribe.",
+      "sugerencia": "Sumar a `base` `m.store.collection(\"cola_trabajos\").find()` y `m.store.collection(\"tareas_corridas\").find()`."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/test/integracion-cierre5.test.ts",
+      "linea": 778,
+      "detalle": "C14 compara el sha256 del texto del Word adjunto con `outputs[0].hash`, no el de sus bytes como dice la letra de la spec. La prueba está bien (el `hash` de la salida es el del texto) y la diferencia está anotada en `02-pruebas.md`, pero el auditor no lee ese informe y puede marcar C14 como no cumplido.",
+      "sugerencia": "Antes de la auditoría, corregir en `01-spec-INT-1.md` la frase de C14 a «el sha256 del texto de `adjuntos[0].contenido`» (quien redacta la spec; no es del constructor)."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capa_estructura_sass/src/plataforma/controlador.ts",
+      "linea": 43,
+      "detalle": "Sigue pendiente, de los bloques 4 y 7: `controlador.ts`, `plataforma/contenedor.tsx` (:328) y `capabase_core/test/tareas-resumen-mensual.test.ts` (:106) cambian frente a `origin/dev` y no aparecen en el §4 de ninguna spec (CE1). El bloque 8 no los toca: sus cuatro archivos son exactamente los de su §4. Ya descartado en `06-aprobacion.json` para este bloque.",
+      "sugerencia": "El director suma esas filas al §4 de `01-spec-RF-80.md` y `01-spec-RF-44.md` antes de la auditoría, como dice el descarte del aprobador."
+    }
+  ]
+}

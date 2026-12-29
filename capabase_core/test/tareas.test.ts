@@ -43,9 +43,11 @@ const LISTA = [
   { nombre: "respaldo", frecuencia: "diaria" }, // #64 RF-49
   { nombre: "vencimientos", frecuencia: "diaria" }, // #66 RF-72
   { nombre: "resumen_mensual", frecuencia: "diaria" }, // #66 RF-74
+  { nombre: "noche", frecuencia: "horaria" }, // #67 RF-80
 ] as const;
 const NOMBRES: string[] = LISTA.map((t) => t.nombre);
 const DIARIAS: string[] = LISTA.filter((t) => t.frecuencia === "diaria").map((t) => t.nombre);
+const HORARIAS: string[] = LISTA.filter((t) => t.frecuencia === "horaria").map((t) => t.nombre);
 
 const pack: Pack = {
   id: "demo",
@@ -209,7 +211,7 @@ describe("RF-28 · lista y candado", () => {
     for (const [i, t] of r.tareas.entries()) expect(t).toMatchObject({ tarea: LISTA[i].nombre, frecuencia: LISTA[i].frecuencia, estado: "corrida" });
     const regs = await corridas(store);
     expect(regs.map((x) => x.id).sort()).toEqual(
-      ["purga:2026-11-20", "prueba:2026-11-20", "cobros:2026-11-20", "morosidad:2026-11-20", "cuota:2026-11-20", "bienvenida:2026-11-20", "avisos:2026-11-20T12", "limpieza:2026-11-20", "respaldo:2026-11-20", "vencimientos:2026-11-20", "resumen_mensual:2026-11-20"].sort(),
+      ["purga:2026-11-20", "prueba:2026-11-20", "cobros:2026-11-20", "morosidad:2026-11-20", "cuota:2026-11-20", "bienvenida:2026-11-20", "avisos:2026-11-20T12", "limpieza:2026-11-20", "respaldo:2026-11-20", "vencimientos:2026-11-20", "resumen_mensual:2026-11-20", "noche:2026-11-20T12"].sort(),
     );
     for (const x of regs) {
       expect(x.resultado, x.id).toBe("ok");
@@ -231,10 +233,12 @@ describe("RF-28 · lista y candado", () => {
     for (const n of NOMBRES) expect(cuerpos[n], `15:40 ${n}`).not.toHaveBeenCalled();
     expect(estados(a)).toEqual(Array(NOMBRES.length).fill("saltada"));
     const b = await t.correr(new Date("2026-11-20T16:10:00.000Z"));
-    expect(cuerpos.avisos).toHaveBeenCalledTimes(1);
+    for (const n of HORARIAS) {
+      expect(cuerpos[n], `16:10 ${n}`).toHaveBeenCalledTimes(1);
+      expect(entrada(b, n).estado, n).toBe("corrida");
+    }
     for (const n of DIARIAS) expect(cuerpos[n], `16:10 ${n}`).not.toHaveBeenCalled();
-    expect(entrada(b, "avisos").estado).toBe("corrida");
-    expect(b.tareas.filter((x) => x.tarea !== "avisos").map((x) => x.estado)).toEqual(Array(NOMBRES.length - 1).fill("saltada"));
+    expect(b.tareas.filter((x) => !HORARIAS.includes(x.tarea)).map((x) => x.estado)).toEqual(Array(DIARIAS.length).fill("saltada"));
     for (const n of NOMBRES) cuerpos[n].mockClear();
     const c = await t.correr(new Date("2026-11-21T15:10:00.000Z"));
     for (const n of NOMBRES) expect(cuerpos[n], `día siguiente ${n}`).toHaveBeenCalledTimes(1);
@@ -346,7 +350,7 @@ describe("RF-28 · la ruta", () => {
     const j1 = (await r1.json()) as { tareas: Entrada[] };
     expect(j1.tareas).toHaveLength(NOMBRES.length);
     expect(j1.tareas.map((t) => t.tarea)).toEqual(NOMBRES);
-    expect(j1.tareas.map((t) => t.estado)).toEqual(NOMBRES.map((n) => (n === "avisos" ? "corrida" : "saltada")));
+    expect(j1.tareas.map((t) => t.estado)).toEqual(NOMBRES.map((n) => (HORARIAS.includes(n) ? "corrida" : "saltada")));
     const r2 = await llamar(w.h, "POST", "plataforma/tareas", { bearer: SECRETO });
     expect(r2.status).toBe(200);
     expect(((await r2.json()) as { tareas: Entrada[] }).tareas.map((t) => t.estado)).toEqual(Array(NOMBRES.length).fill("saltada"));

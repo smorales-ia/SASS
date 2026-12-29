@@ -26,6 +26,7 @@ import { estadoBienvenida, ocultarLista, omitirPaso } from "../bienvenida/estado
 import { crearTrabajoDeMuestra } from "../bienvenida/muestra";
 import { Intentos } from "../auth/intentos";
 import { MENSAJE_CONTACTO_LARGO } from "../plataforma/contactos";
+import { CARPETA_COOKIE_S, PANTALLA_CARPETA } from "../carpeta/conexion";
 import { ErrorGoogle, GOOGLE_COOKIE_S, type ConfigGoogle, canjearCodigo, configGoogle, leerTokenId, mismoTexto, nuevoInicio, urlAutorizacion } from "../auth/google";
 
 /** La ruta de las tareas programadas (RF-28): sin sesión de operador y fuera de `CAPABASE_OPERADOR_IPS` */
@@ -63,6 +64,12 @@ const RUTA_COOKIES_GOOGLE = "/api/auth/google";
 function cookieGoogle(name: string, valor: string, maxAgeSec: number) {
   const secure = process.env.NODE_ENV === "production" ? "; Secure" : "";
   return `${name}=${encodeURIComponent(valor)}; Path=${RUTA_COOKIES_GOOGLE}; HttpOnly; SameSite=Lax; Max-Age=${maxAgeSec}${secure}`;
+}
+
+/** Cookie del inicio de la conexión de la carpeta (#67 RF-77): firmada, `HttpOnly`, `Lax` (la vuelta llega del proveedor) */
+function cookieCarpeta(name: string, valor: string, maxAgeSec: number) {
+  const secure = process.env.NODE_ENV === "production" ? "; Secure" : "";
+  return `${name}=${encodeURIComponent(valor)}; Path=/api/carpeta; HttpOnly; SameSite=Lax; Max-Age=${maxAgeSec}${secure}`;
 }
 
 /** Respuesta con varias cookies (`Set-Cookie` repetida): una redirección (`body` nulo) o un JSON */
@@ -299,6 +306,9 @@ export function createHandlers(app: Capabase): { GET: Handler; POST: Handler; PA
     return new Response(null, { status: 303, headers: { Location: enlaceApp(`${PANTALLA_PLAN}?pago=confirmando`), "Cache-Control": "no-store" } });
   };
 
+  // ── carpeta del cliente (#67 RF-77): la cookie firmada del inicio solo viaja a `carpeta/*` ──
+  const COOKIE_CARPETA = `${COOKIE}_carpeta`;
+
   // ── ingreso con Google (RF-50) ──
   const COOKIE_GOOGLE = `${COOKIE}_google`;
   const COOKIE_GOOGLE_ALTA = `${COOKIE}_google_alta`;
@@ -453,8 +463,9 @@ export function createHandlers(app: Capabase): { GET: Handler; POST: Handler; PA
       await intentos.pedidoPorIp("contacto", ip);
       return json(await app.contactos.recibir(b));
     },
-    // Catálogo de planes (RF-10): con o sin sesión, los visibles ordenados, y los días de prueba de crear cuenta (RF-11)
-    "GET plans": async () => json({ items: await planesVisibles(app.store), diasPrueba: diasPrueba() }),
+    // Catálogo de planes (RF-10): con o sin sesión, los visibles ordenados, y los días de prueba de crear cuenta (RF-11);
+    // con una pasarela en dólares elegida (Lemon Squeezy), cada uno con su precio en dólares (RF-44 · respuesta P3)
+    "GET plans": async () => json({ items: await planesVisibles(app.store, { usd: app.cobro.proveedor.moneda === "USD" }), diasPrueba: diasPrueba() }),
     // Notificación del proveedor de cobro (RF-18): la valida y consulta su adaptador; lo que confirma se aplica una vez.
     // Un error que no es `HttpError` sale 500 sin efectos, para que el proveedor reintente
     "POST cobro/:proveedor/notificacion": async ({ req, url, p }) => {
@@ -706,6 +717,15 @@ export function createHandlers(app: Capabase): { GET: Handler; POST: Handler; PA
     "GET inbox": async ({ s }) => json(await app.inbox(s)),
     "POST inbox/:id/associate": async ({ req, s, p }) => json(await app.associateInboxMail(s, p.id, (await body<{ jobId?: unknown }>(req)).jobId)),
     "DELETE inbox/:id": async ({ s, p }) => (await app.discardInboxMail(s, p.id), json({ ok: true })),
+    // #67 RF-81: envío del documento generado; enviar exige cuenta activa y rol editor antes de buscar el trabajo
+    "GET jobs/:id/send": async ({ s, p }) => json(await app.prepareSend(s, p.id)),
+    "POST jobs/:id/send": async ({ req, s, p }) => json(await app.sendOutput(s, p.id, await body<{ destinoId?: unknown; texto?: unknown }>(req))),
+    // #67 RF-82: correcciones que se repiten; aceptar, descartar y quitar exigen cuenta activa y rol editor antes de buscar
+    "GET equivalences": async ({ s }) => json(await app.equivalenceProposals(s)),
+    "POST equivalences/:id/accept": async ({ s, p }) => json(await app.acceptEquivalence(s, p.id)),
+    "POST equivalences/:id/dismiss": async ({ s, p }) => json(await app.dismissEquivalence(s, p.id)),
+    "GET equivalences/accepted": async ({ s }) => json(await app.savedEquivalences(s)),
+    "DELETE equivalences/:id": async ({ s, p }) => (await app.removeEquivalence(s, p.id), json({ ok: true })),
     "GET jobs/:id/outputs/:salida": async ({ url, s, p }) => {
       const fmt = (url.searchParams.get("format") ?? "docx") as OutputFormat | "blocks";
       if (!["docx", "pdf", "md", "html", "blocks"].includes(fmt)) throw new HttpError(400, "Formato no soportado");
@@ -720,6 +740,38 @@ export function createHandlers(app: Capabase): { GET: Handler; POST: Handler; PA
       const payload = typeof out.data === "string" ? out.data : new Uint8Array(out.data as Buffer);
       return conArchivo(payload, { mime: out.mime, fileName: out.fileName, inline }, { "Cache-Control": "private, no-store" });
     },
+    // #67 RF-76: «Volver a guardar» una salida en la carpeta; la cuenta activa y el rol, antes de buscar (RO-118)
+    "POST jobs/:id/outputs/:salida/folder": async ({ s, p }) => json(await app.saveOutputToFolder(s, p.id, p.salida)),
+    // #67 RF-77: la carpeta del cliente; solo un admin, el rol antes de leer o escribir (RO-118). Sin las variables del
+    // proveedor, conectar responde 404 (ADR-050)
+    "GET carpeta": async ({ s }) => {
+      app.requireRole(s, "admin");
+      return json(await app.folderConnection(s));
+    },
+    "POST carpeta/conectar": async ({ req, s }) => {
+      app.requireRole(s, "admin");
+      const { url, cookie } = app.connectFolder(s, await bodyAcotado<{ proveedor?: unknown; carpeta?: unknown }>(req));
+      return conCookies(200, [cookieCarpeta(COOKIE_CARPETA, cookie, CARPETA_COOKIE_S)], { url });
+    },
+    // la vuelta del proveedor: redirige siempre a Empresa con el resultado y borra la cookie del inicio, que sirve una vez
+    "GET carpeta/vuelta": async ({ req, url, s }) => {
+      app.requireRole(s, "admin");
+      const r = await app.folderReturn(s, readCookie(req, COOKIE_CARPETA), url.searchParams);
+      return conCookies(303, [cookieCarpeta(COOKIE_CARPETA, "", 0)], undefined, enlaceApp(`${PANTALLA_CARPETA}?carpeta=${r}`));
+    },
+    "DELETE carpeta": async ({ s }) => {
+      app.requireRole(s, "admin");
+      return json(await app.disconnectFolder(s));
+    },
+    // #67 RF-80: trabajo nocturno; las mutaciones exigen la cuenta activa y el rol antes de leer el cuerpo (RO-118), que va
+    // acotado (RO-110). Apagado, todas menos `GET night` responden 404
+    "GET night": async ({ s }) => json(await app.night(s)),
+    "PUT night": async ({ req, s }) => {
+      await app.exigirListaNoche(s);
+      return json(await app.saveNight(s, (await bodyAcotado<{ jobIds?: unknown }>(req)).jobIds));
+    },
+    "POST night/now": async ({ s }) => json(await app.nightNow(s)),
+    "GET jobs/:id/night-preview": async ({ s, p }) => json({ blocks: await app.nightPreview(s, p.id) }),
   };
 
   // ── del operador de la plataforma (las de `RUTAS` con `operador: true`; la lógica vive en `plataforma/operadores.ts`) ──
@@ -768,6 +820,8 @@ export function createHandlers(app: Capabase): { GET: Handler; POST: Handler; PA
     "POST plataforma/orgs/:id/extend-trial": accionEmpresa("extend-trial"),
     "POST plataforma/orgs/:id/payments": accionEmpresa("payments", 201),
     "POST plataforma/orgs/:id/sync": accionEmpresa("sync"),
+    // #67 RF-80: con motivo y las dos bitácoras, como las demás acciones sobre una empresa
+    "POST plataforma/orgs/:id/night-work": async ({ req, op, p }) => json(await app.accionesConsola.trabajoNocturno(op, p.id, await body(req))),
     "GET plataforma/plans": async () => json({ items: await todosLosPlanes(app.store) }),
     "POST plataforma/plans": async ({ req, op }) => json(await app.accionesConsola.crearPlan(op, await body(req)), 201),
     "PATCH plataforma/plans/:id": async ({ req, op, p }) => json(await app.accionesConsola.editarPlan(op, p.id, await body(req))),

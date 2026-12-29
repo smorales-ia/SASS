@@ -1,0 +1,64 @@
+{
+  "version": 3,
+  "issue": 67,
+  "agente": "aprobador",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-26T04:20:00Z",
+  "paso": "aprobacion-vuelta-1",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · §Escala de severidad · §Carril", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/estado.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/02-pruebas.md", "seccion": "RF-77 Criterio → test · Diferencias con la spec · Candado", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/03-construccion.md", "seccion": "Tests que creo mal · Desvíos", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/04-gate.json", "util": "si" },
+      { "ruta": "capabase_core/test/carpeta-contrato.test.ts", "seccion": "líneas 584, 645-652, 722-735", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/01-spec.md", "seccion": "§4 · RF-76 C15-C16", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "aprobador-01",
+      "tipo": "motivo_vuelta_aprobador",
+      "resumen": "Un test del probador-rojo deja la promesa del adaptador sin manejador mientras resuelve un import dinámico en el argumento del matcher: 9/9 casos pasan pero vitest sale con 4 unhandled rejections y exit 1, el gate corta en el núcleo y la revisión se omite",
+      "sintoma": "04-gate.json paso test ok:false con 1317/1317 pruebas verdes; «Unhandled Rejection AccesoVencidoCarpeta» desde carpeta-contrato.test.ts (C4, C29); pnpm -r no llega a los otros paquetes",
+      "causa_raiz": "`await expect(promesa).rejects.toBeInstanceOf(await accesoVencido())`: JS crea la promesa al evaluar expect(...) y evalúa el argumento (import dinámico, varios ticks) antes de que el matcher ponga el manejador; la promesa rechaza en ese hueco",
+      "solucion": "otra_vuelta con pendiente [probador-rojo]: resolver la clase en una const antes del expect; el código no cambia",
+      "prevencion": "El probador-rojo no pone un `await` en el argumento de un matcher `.rejects`/`.resolves`; resuelve antes lo que el matcher necesita. Y corre su archivo con la salida de vitest completa (Errors y exit code), no solo el recuento de casos, al pasar a verde con una sonda",
+      "firma": "test/rejects-con-await-en-argumento",
+      "alcance": "plataforma:vitest",
+      "reglas_relacionadas": ["RF-77"],
+      "evidencia": [
+        { "ruta": "capabase_core/test/carpeta-contrato.test.ts", "linea": 649, "extracto": "await expect(e.carpeta.guardar(RUTA, NOMBRE, Buffer.from(\"x\")), tipo).rejects.toBeInstanceOf(await accesoVencido());" },
+        { "ruta": "capabase_core/test/carpeta-contrato.test.ts", "linea": 732, "extracto": "await expect(otra.carpeta.borrar!(cambiado), tipo).rejects.toBeInstanceOf(await accesoVencido());" }
+      ],
+      "costo": { "vueltas_aprobador": 1 },
+      "destino_sugerido": "ampliar_regla",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -nE \"\\.(rejects|resolves)\\.[a-zA-Z]+\\(await \" en los tests: 0 líneas",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "aprobador-02",
+      "tipo": "leccion",
+      "resumen": "Con el gate rojo en el núcleo, `pnpm -r` no corre las pruebas de los demás paquetes: el aprobador las corrió aparte para saber si el único rojo era el del test (paquete 58/311, jurídico 38/163, verdes)",
+      "sintoma": "El gate dice «pnpm -r corta en capabase_core»; los Cn de pantalla (RF-76 C11-C14, RF-77 C21-C25, C35) quedaban sin medir por el gate",
+      "causa_raiz": "pnpm -r se detiene en el primer paquete que falla",
+      "solucion": "Correr vitest por paquete antes de decidir, para que el pendiente sea el único y no aparezca otro rojo escondido en la vuelta siguiente",
+      "prevencion": "El probador-gate corre el test con `pnpm -r --no-bail` (o por paquete) y reporta cada paquete, así un rojo no esconde los demás",
+      "firma": "factory/gate-pnpm-r-corta-en-el-primero",
+      "alcance": "plataforma:pnpm",
+      "candidata_fabrica": true,
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/67/04-gate.json", "linea": 6, "extracto": "pnpm -r corta en capabase_core" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

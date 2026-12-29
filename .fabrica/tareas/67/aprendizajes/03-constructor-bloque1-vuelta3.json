@@ -1,0 +1,49 @@
+{
+  "version": 3,
+  "issue": 67,
+  "agente": "constructor",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-26T03:12:00Z",
+  "paso": "construccion",
+  "vuelta": 3,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Candado por agente", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/06-aprobacion.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/02-pruebas.md", "seccion": "Candado", "util": "si" },
+      { "ruta": "capabase_core/src/engine/capabase.ts", "seccion": "approve, regenerate, process", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "constructor-v3-01",
+      "tipo": "regla_aplicada",
+      "resumen": "FA-125: la guardia de regenerate copia la que ya tenían approve y process (generando/extrayendo devuelve el documento sin encolar); toda entrada que encola un trabajo del mismo documento necesita esa guardia para que la cola mantenga un trabajo en curso a la vez.",
+      "firma": "api/guardia-en-curso-en-cada-entrada-que-encola",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "capabase_core/src/engine/capabase.ts", "extracto": "regenerate: if (j.status === \"generando\" || j.status === \"extrayendo\") return j;" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep de la guardia en approve, process y regenerate de capabase.ts",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-v3-02",
+      "tipo": "regla_aplicada",
+      "resumen": "FA-04: un caso temporal que falla sin el arreglo y pasa con él separa la causa de verdad; el primer intento usó una plantilla sin campos, que va a process (que ya tenía guardia) y no medía el tramo pedido.",
+      "firma": "tests/temporal-debe-ejercer-el-tramo-del-arreglo",
+      "alcance": "factory",
+      "evidencia": [
+        { "comando": "pnpm exec vitest run test/core.test.ts -t TMP-VUELTA3 (sin la guardia)", "extracto": "expected \"encolar\" to be called +0 times, but got 1 times" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

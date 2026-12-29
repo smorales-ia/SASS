@@ -1,0 +1,20 @@
+{
+  "revisor": "codigo",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "capausuario_nicho_juridico/components/app/enviar-documento.tsx",
+      "linea": 31,
+      "detalle": "Sigue de la vuelta 1: «Enviar a la notaría» está escrito dos veces (`TEXTOS.boton`, línea 30, y `TEXTOS.titulo`, línea 31).",
+      "sugerencia": "Dejar una sola clave y usarla en el botón y en el título del diálogo."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/engine/equivalencias.ts",
+      "linea": 26,
+      "detalle": "Sigue de la vuelta 1: `NO_ENCONTRADO` repite el literal de `paraEmpresa`, y el comentario de la línea 25 lo presenta como «el de `paraEmpresa`» cuando es otra copia.",
+      "sugerencia": "Opcional: cambiar el comentario a «mismo texto que `paraEmpresa`»; exportar la constante de `datos/para-empresa.ts` queda para otra tarea (fuera de §4)."
+    }
+  ]
+}

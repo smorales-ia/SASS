@@ -1,0 +1,17 @@
+{
+  "decision": "listo",
+  "vuelta": 3,
+  "pendientes": [],
+  "descartes": [
+    {
+      "origen": "rev-ux",
+      "hallazgo": "capausuario_nicho_juridico/app/(app)/operaciones/[id]/page.tsx:280 — titular «Quedó en {NOMBRE_PROVEEDOR_CARPETA[latest.deliveredIn]}» con un conector externo",
+      "razon": "Se mantiene el descarte de la vuelta 2: es un literal que ni la Spec ni la Respuesta RF-77 · P1 traen, y RF-76 Alcance NO prohíbe cambiar textos existentes de esa página. Lo engañoso (el enlace a la carpeta interna) ya se condiciona a `!latest.deliveredIn` (page.tsx:285). El título queda en «Pendientes» del PR para el responsable, antes de encender un conector."
+    },
+    {
+      "origen": "rev-ux",
+      "hallazgo": "capabase_core/src/engine/capabase.ts (runClosingGeneration) — llama removeDeliveredCopy aunque el definitivo tenga folderError",
+      "razon": "Se mantiene el descarte de la vuelta 2: está fuera del alcance SÍ. RF-77 · C34 fija que el borrador queda con replacedBy en todos los casos, y RF-71 dice que el definitivo reemplaza al borrador. Condicionar el reemplazo a la entrega es una decisión de producto. El texto contradictorio de la pantalla ya está cerrado: page.tsx:332 no muestra el aviso si hay folderError. Queda en «Pendientes» del PR para el responsable."
+    }
+  ]
+}

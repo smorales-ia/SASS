@@ -1,0 +1,256 @@
+{
+  "version": 3,
+  "issue": 67,
+  "agente": "revisor-seguridad",
+  "modelo": "claude-fable-5-1",
+  "fecha": "2026-12-26T11:05:00Z",
+  "paso": "revision",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      {
+        "ruta": ".claude/skills/fabrica/referencia.md",
+        "seccion": "§Tanda · §Escala de severidad · §Candado por agente · FA-141 · FA-147",
+        "util": "si"
+      },
+      {
+        "ruta": "CLAUDE.md",
+        "seccion": "Reglas de oro",
+        "util": "parcial"
+      },
+      {
+        "ruta": ".fabrica/tareas/67/01-spec.md",
+        "seccion": "RF-81 §3, §4, C1-C19, §6 Seguridad, S5, S8, §8 · RF-82 §3, §4, C10-C13, C22-C25, §6",
+        "util": "si"
+      },
+      {
+        "ruta": ".fabrica/tareas/67/03-construccion.md",
+        "seccion": "Archivos · Desvíos (casos-*.ts no creados; respuesta del POST)",
+        "util": "si"
+      },
+      {
+        "ruta": ".fabrica/tareas/67/04-gate.json",
+        "seccion": "sha a81fe40",
+        "util": "si"
+      },
+      {
+        "ruta": ".fabrica/tareas/67/02-pruebas.md",
+        "seccion": "Candado · Para el constructor",
+        "util": "si"
+      },
+      {
+        "ruta": ".fabrica/tareas/67/contexto.md",
+        "util": "parcial"
+      },
+      {
+        "ruta": ".fabrica/tareas/67/tanda.md",
+        "util": "parcial"
+      },
+      {
+        "ruta": ".fabrica/brain/decisiones/DF-005-doppler-secretos.md",
+        "util": "si"
+      },
+      {
+        "ruta": ".fabrica/brain/decisiones/DF-004-ambientes-dev-qa-prd.md",
+        "util": "parcial"
+      },
+      {
+        "ruta": ".fabrica/brain/decisiones/DF-036-quien-lee-los-adjuntos.md",
+        "util": "si"
+      },
+      {
+        "ruta": "docs/brain/reglas/capa-servidor.md",
+        "seccion": "RO-106 · RO-110 · RO-118",
+        "util": "si"
+      },
+      {
+        "ruta": "factory.config.json",
+        "seccion": "repo.rama_integracion",
+        "util": "si"
+      },
+      {
+        "ruta": ".fabrica/aprendizajes.schema.json",
+        "seccion": "$defs.item · alcance (versión 3)",
+        "util": "si"
+      },
+      {
+        "ruta": ".fabrica/tareas/67/aprendizajes/05-revisor-seguridad-bloque4-vuelta3.json",
+        "seccion": "forma de un ítem",
+        "util": "si"
+      }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Qué GET con sesión debe exigir rol para dejar fuera a la sesión de soporte (RO-118 «las GET que entregan todo exigen rol»)? Hacía falta para juzgar `GET equivalences/accepted`, que devuelve valores leídos de documentos a todo rol.",
+        "donde_busco": [
+          "docs/brain/reglas/capa-servidor.md (RO-118)",
+          ".fabrica/tareas/67/01-spec.md (RF-82 C22, S8)",
+          "capabase_core/docs/CONTRATO-UI.md"
+        ],
+        "respuesta_hallada_en": "La RO solo da ejemplos (exportar, bitácora); el criterio concreto lo fijó la spec (C22: todo rol). Queda como hallazgo bajo, no como incumplimiento."
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "seguridad-01",
+      "tipo": "regla_aplicada",
+      "resumen": "Las 4 mutaciones nuevas (POST jobs/:id/send, accept, dismiss, DELETE equivalences/:id) piden cuenta activa y rol editor antes de buscar; lo ajeno responde 404 por `paraEmpresa`",
+      "sintoma": "Ninguno: la regla se aplicó. El destinatario del envío sale de `catalogItems(s.org.id).get(destinoId)` con `catalogId` comprobado, nunca de la petición; un ítem de otra empresa responde 400 sin revelar si existe.",
+      "prevencion": "Para una ruta que envía algo fuera de la app, el revisor de seguridad sigue tres puntos: (1) rol y cuenta activa antes del primer `get`, (2) el destinatario resuelto en el servidor desde un registro de la propia empresa, (3) que el `get` del almacén filtre por empresa (`para-empresa.ts:28`) y no solo el `find`.",
+      "firma": "api/envio-externo-destinatario-del-servidor",
+      "alcance": "proyecto",
+      "reglas_relacionadas": [
+        "RO-118",
+        "RN-01",
+        "RF-81",
+        "RF-82"
+      ],
+      "evidencia": [
+        {
+          "ruta": "capabase_core/src/engine/capabase.ts",
+          "linea": 3732,
+          "extracto": "await exigirCuentaActiva(this.suscripciones, s); this.requireRole(s, \"editor\"); const j = await this.getJob(s, id);"
+        },
+        {
+          "ruta": "capabase_core/src/engine/capabase.ts",
+          "linea": 3741,
+          "extracto": "const item = ... await this.catalogItems(s.org.id).get(input.destinoId) : undefined; const destino = item && item.catalogId === catalog.id ? recipientOf(...) : null;"
+        },
+        {
+          "ruta": "capabase_core/src/datos/para-empresa.ts",
+          "linea": 28,
+          "extracto": "get: async (id) => deLaEmpresa(await raw.get(id)),"
+        },
+        {
+          "ruta": "capabase_core/test/envio-documento.test.ts",
+          "linea": 359,
+          "extracto": "[\"f\", { destinoId: ajeno.id, texto: \"Texto.\" }, SIN_DESTINO]"
+        }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "envio-documento.test.ts › C7, C10 y C13(f); aislamiento.test.ts › casos `ajeno` de `POST jobs/:id/send` y de las tres rutas de escritura de equivalencias.",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "seguridad-02",
+      "tipo": "leccion",
+      "resumen": "Un adjunto de correo saliente se revisa en tres salidas: el JSON al proveedor, el JSON firmado del webhook (la firma debe cubrirlo) y la consola (nunca el contenido)",
+      "sintoma": "RF-81 sumó `MensajeCorreo.adjuntos`; Brevo lo recibe como `attachment[{name,content}]`, el webhook como `adjuntos[{nombre,contenido}]` dentro del cuerpo que firma el HMAC, y la consola sigue imprimiendo solo asunto y dirección enmascarada.",
+      "prevencion": "Al revisar un adaptador de correo con adjuntos, comprobar que la firma se calcula sobre el cuerpo ya con los adjuntos (no antes de agregarlos) y que el proveedor de consola no serializa el mensaje entero.",
+      "firma": "api/adjuntos-de-correo-firma-y-consola",
+      "alcance": "proyecto",
+      "reglas_relacionadas": [
+        "RF-81",
+        "RF-26"
+      ],
+      "evidencia": [
+        {
+          "ruta": "capabase_core/src/avisos/correo.ts",
+          "linea": 122,
+          "extracto": "const cuerpo = JSON.stringify({ ..., ...(adjuntos ? { adjuntos } : {}) }); const firma = createHmac(\"sha256\", secreto).update(cuerpo).digest(\"hex\");"
+        },
+        {
+          "ruta": "capabase_core/src/avisos/correo.ts",
+          "linea": 83,
+          "extracto": "console.info(`[capabase] correo sin proveedor (consola), no se envía: «${m.asunto}» para ${enmascarar(m.para)}`);"
+        },
+        {
+          "ruta": "capabase_core/test/correo.test.ts",
+          "linea": 362,
+          "extracto": "expect(cabecera(init, \"X-Capabase-Firma\")).toBe(createHmac(\"sha256\", ENV_WEBHOOK.CORREO_WEBHOOK_SECRETO).update(cuerpoDe(init)).digest(\"hex\"));"
+        }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "correo.test.ts › «RF-81 · C16 · webhook con adjunto» y «C17 · consola sin el contenido del adjunto».",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "seguridad-03",
+      "tipo": "hallazgo_revisor",
+      "resumen": "El texto editable de un envío con sesión no tiene tope de largo: `body()` lee `req.json()` sin tope y el texto completo se guarda en `job.envios[].texto` y va al proveedor",
+      "sintoma": "`sendOutput` solo exige `texto.trim()` no vacío; un texto enorme engorda el trabajo guardado y el cuerpo enviado a Brevo. Es el resto conocido de RO-110 (rutas JSON con sesión), que la spec reconoce en §6.",
+      "prevencion": "Una spec que agrega un campo de texto libre que se guarda y se envía fuera fija su largo máximo y el texto del 400; el revisor lo pide si falta.",
+      "firma": "api/texto-libre-sin-tope",
+      "alcance": "proyecto",
+      "reglas_relacionadas": [
+        "RO-110",
+        "RF-81"
+      ],
+      "evidencia": [
+        {
+          "ruta": "capabase_core/src/engine/capabase.ts",
+          "linea": 3739,
+          "extracto": "const texto = typeof input.texto === \"string\" ? input.texto : \"\"; if (!texto.trim()) throw new HttpError(400, ENVIO_SIN_TEXTO);"
+        },
+        {
+          "ruta": "capabase_core/src/api/handler.ts",
+          "linea": 223,
+          "extracto": "const b: unknown = await req.json();"
+        }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": "docs/brain/reglas/capa-servidor.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep de `input.texto` / `input.text` en `capabase.ts` que no vaya seguido de una comprobación de `.length`.",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "seguridad-04",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "La política de privacidad del jurídico no nombra el envío de la escritura por correo a un tercero elegido por la persona (RF-81); la spec lo deja a smorales-ia en §8",
+      "sintoma": "El texto legal no promete nada que el envío contradiga (su única mención de terceros es la lectura asistida), pero tampoco informa la salida del documento a una notaría con copia a quien confirma.",
+      "prevencion": "Cuando una RF saca datos personales fuera de la app, la spec deja una pregunta explícita sobre el texto legal, y el PR la lleva en «Pendientes».",
+      "firma": "spec/texto-legal-y-salida-de-datos",
+      "alcance": "proyecto",
+      "reglas_relacionadas": [
+        "RF-81",
+        "ADR-050"
+      ],
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/67/01-spec.md",
+          "linea": 423,
+          "extracto": "La política de privacidad (...) no nombra el envío de documentos por correo a un tercero que la persona elige; (...) Sumar una frase queda para `smorales-ia`; no entra al alcance."
+        }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "seguridad-05",
+      "tipo": "leccion",
+      "resumen": "Una spec que asigna al probador-rojo un archivo `.ts` que no es test (casos de aislamiento `casos-*.ts`) choca con su candado; los casos terminan en el test compartido que la misma spec decía no tocar",
+      "sintoma": "RF-81 §4 pedía crear `test/aislamiento/casos-envio.ts` y «no tocar aislamiento.test.ts»; el candado del probador no deja escribir un `.ts` que no sea test, así que los casos y la siembra quedaron en `aislamiento.test.ts` (02-pruebas.md §Para el constructor; 03-construccion.md §Desvíos). No es riesgo de seguridad, pero la tabla «Archivos a tocar» y el diff dejan de coincidir.",
+      "prevencion": "El redactor de spec, al nombrar archivos auxiliares de tests (casos, fixtures) que escribe el probador, usa un nombre que el candado acepte como test o los deja dentro del archivo de prueba; la skill `spec-factory` podría decirlo.",
+      "firma": "factory/candado-probador-archivos-auxiliares",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/67/02-pruebas.md",
+          "linea": 41,
+          "extracto": "el candado del probador no deja escribir un `.ts` que no sea test. Los casos, la siembra y la foto quedaron en `aislamiento.test.ts`."
+        },
+        {
+          "ruta": ".fabrica/tareas/67/01-spec.md",
+          "linea": 129,
+          "extracto": "Tocar `capabase_core/test/aislamiento.test.ts`: descubre `casos-envio.ts` solo."
+        }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/spec-factory/SKILL.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Un check que, para cada fila de §4 con `test/` en la ruta y acción «crear», pase el nombre por la regla del candado del probador.",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

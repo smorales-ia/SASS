@@ -7,7 +7,7 @@ import type { CobroHistorial } from "@capabase/core/client";
 import { ListaError, ListaVacia } from "../../comun/estados-lista";
 import { MensajeError } from "../../comun/piezas";
 import { mensajeDeError } from "../../comun/use-accion";
-import { formatoCLP, formatoFechaLarga } from "../../lib/formato";
+import { formatoFechaLarga, formatoMonto } from "../../lib/formato";
 import { Badge } from "../../ui/badge";
 import { Button } from "../../ui/button";
 import { Skeleton } from "../../ui/skeleton";
@@ -155,7 +155,7 @@ export function HistorialDeCobros({ cobros, cargando, error, onReintentar, onDes
                     <td className="px-4 py-3">
                       <Periodo periodo={cobro.periodo} />
                     </td>
-                    <td className="px-4 py-3 text-right tabular-nums">{formatoCLP(cobro.monto)}</td>
+                    <td className="px-4 py-3 text-right tabular-nums">{formatoMonto(cobro.monto, cobro.moneda)}</td>
                     <td className="px-4 py-3">
                       <Badge className={claseEstadoCobro[cobro.estado]}>{etiquetaEstadoCobro[cobro.estado]}</Badge>
                     </td>
@@ -189,7 +189,7 @@ export function HistorialDeCobros({ cobros, cargando, error, onReintentar, onDes
                 <dl className="grid grid-cols-2 gap-2 text-sm">
                   <div className="flex flex-col">
                     <dt className="text-muted-foreground">Monto</dt>
-                    <dd className="tabular-nums">{formatoCLP(cobro.monto)}</dd>
+                    <dd className="tabular-nums">{formatoMonto(cobro.monto, cobro.moneda)}</dd>
                   </div>
                   <div className="flex flex-col">
                     <dt className="text-muted-foreground">Folio</dt>

@@ -1,0 +1,20 @@
+{
+  "revisor": "ux",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "capa_estructura_sass/src/marco/trabajo-nocturno.tsx",
+      "linea": 205,
+      "detalle": "Las líneas de rechazo del panel quedan hasta el siguiente `PUT night` o hasta salir de la pantalla: «Ahora» no las limpia y, con la lista vacía, el panel queda solo con texto en rojo. No se anuncian al lector de pantalla cuando el rechazo lo causa Subir, Bajar o Quitar, y cuando lo causa el botón de una fila la misma frase sale dos veces (fila y panel).",
+      "sugerencia": "Poner `role=\"status\"` en el contenedor de las líneas y vaciarlas al pulsar «Ahora». No agrega textos."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capa_estructura_sass/src/marco/trabajo-nocturno.tsx",
+      "linea": 190,
+      "detalle": "Sigue de la vuelta 2: Subir, Bajar y Quitar tienen el mismo nombre accesible en todas las filas (los `aria-label` los fija C19), así que con lector de pantalla no se sabe sobre qué operación actúan.",
+      "sugerencia": "Sin cambiar el `aria-label`, asociar el nombre de la operación con `aria-describedby` (el `id` del `span` del nombre)."
+    }
+  ]
+}

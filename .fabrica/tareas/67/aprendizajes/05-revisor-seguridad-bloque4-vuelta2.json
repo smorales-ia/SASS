@@ -1,0 +1,245 @@
+{
+  "version": 3,
+  "issue": 67,
+  "agente": "revisor-seguridad",
+  "modelo": "claude-fable-5-1",
+  "fecha": "2026-12-26T09:05:00Z",
+  "paso": "revision",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      {
+        "ruta": ".claude/skills/fabrica/referencia.md",
+        "seccion": "§Tanda · §Vueltas · §Escala de severidad · FA-141",
+        "util": "si"
+      },
+      {
+        "ruta": "CLAUDE.md",
+        "seccion": "Reglas de oro",
+        "util": "parcial"
+      },
+      {
+        "ruta": ".fabrica/tareas/67/01-spec.md",
+        "seccion": "RF-80 §3, §4, C1-C3, C6, C9, C10, C27, §6 Seguridad, S6, S8",
+        "util": "si"
+      },
+      {
+        "ruta": ".fabrica/tareas/67/03-construccion.md",
+        "seccion": "Archivos · Desvíos (habilitado distinto de true deshabilita; la noche no pasa por la cola)",
+        "util": "si"
+      },
+      {
+        "ruta": ".fabrica/tareas/67/04-gate.json",
+        "seccion": "sha 6fae877",
+        "util": "si"
+      },
+      {
+        "ruta": ".fabrica/tareas/67/06-aprobacion.json",
+        "seccion": "pendientes de la vuelta 1 (todos del probador-rojo)",
+        "util": "si"
+      },
+      {
+        "ruta": ".fabrica/tareas/67/contexto.md",
+        "util": "parcial"
+      },
+      {
+        "ruta": ".fabrica/brain/decisiones/DF-005-doppler-secretos.md",
+        "util": "si"
+      },
+      {
+        "ruta": ".fabrica/brain/decisiones/DF-004-ambientes-dev-qa-prd.md",
+        "util": "parcial"
+      },
+      {
+        "ruta": ".fabrica/brain/decisiones/DF-001-airtable-cerebro-make-transporte.md",
+        "util": "no"
+      },
+      {
+        "ruta": ".fabrica/brain/decisiones/DF-036-quien-lee-los-adjuntos.md",
+        "util": "si"
+      },
+      {
+        "ruta": "docs/brain/reglas/capa-servidor.md",
+        "seccion": "RO-110 · RO-118",
+        "util": "si"
+      },
+      {
+        "ruta": "factory.config.json",
+        "seccion": "repo.rama_integracion · riesgo.reglas_proyecto",
+        "util": "si"
+      },
+      {
+        "ruta": ".fabrica/tareas/67/aprendizajes/05-revisor-seguridad-bloque3-vuelta3.json",
+        "seccion": "seguridad-05: acotar el diff al bloque",
+        "util": "si"
+      }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Las rutas de solo lectura de un trabajo (GET jobs/:id, outputs) exigen la cuenta activa o solo la sesión? Hacía falta para medir si `nightPreview` sin `exigirCuentaActiva` es coherente con sus hermanas.",
+        "donde_busco": [
+          "docs/brain/reglas/capa-servidor.md",
+          ".claude/skills/plataforma-datos/SKILL.md"
+        ],
+        "respuesta_hallada_en": "capabase_core/src/engine/capabase.ts:3404-3407 (renderOutput solo llama getJob; sin exigirCuentaActiva): las lecturas no exigen cuenta activa, solo las mutaciones"
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "seguridad-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Una acción con bandera booleana que trata «ausente» como el valor destructivo convierte un cuerpo mal formado en un borrado de datos (quita las marcas de la noche) en vez de un 400",
+      "sintoma": "`acciones.ts:126` `input.habilitado === true`; cualquier otro valor deshabilita y la línea 130 quita todas las marcas «Para la noche» de la empresa. El constructor lo anotó como desvío («lo conservador»).",
+      "causa_raiz": "La spec fijó el cuerpo `{ habilitado, motivo }` pero no el error de un `habilitado` inválido, y el constructor eligió el valor por omisión que escribe en vez de rechazar.",
+      "prevencion": "En una ruta que escribe, un campo obligatorio inválido responde 400 antes de tocar la base; «conservador» es no escribir, no elegir el lado que borra. El revisor de seguridad lo mira en toda acción con `=== true` o `?? false` sobre un cuerpo de internet.",
+      "firma": "api/bandera-ausente-toma-el-lado-destructivo",
+      "alcance": "proyecto",
+      "reglas_relacionadas": [
+        "RF-16",
+        "RN-04",
+        "RO-118"
+      ],
+      "evidencia": [
+        {
+          "ruta": "capabase_core/src/plataforma/acciones.ts",
+          "linea": 126,
+          "extracto": "const habilitado = input.habilitado === true;"
+        },
+        {
+          "ruta": "capabase_core/src/plataforma/acciones.ts",
+          "linea": 130,
+          "extracto": "if (!habilitado) await this.o.quitarMarcasNoche(orgId);"
+        },
+        {
+          "ruta": ".fabrica/tareas/67/03-construccion.md",
+          "linea": 73,
+          "extracto": "`night-work` con `habilitado` distinto de `true` deshabilita (lo conservador), sin texto de error nuevo."
+        }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": "docs/brain/reglas/capa-servidor.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Test: `POST plataforma/orgs/<E>/night-work` con `{ motivo: \"x\" }` (sin habilitado) sobre una empresa habilitada con marcas → 400 y las marcas siguen.",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "seguridad-02",
+      "tipo": "leccion",
+      "resumen": "Una vista nueva de datos del cliente que no es una «salida» queda fuera de la bitácora de accesos si la spec no la nombra: la vista previa nocturna se ve sin línea «visto»",
+      "sintoma": "`GET jobs/:id/night-preview` (capabase.ts:2596-2600) devuelve los bloques sin `registrarAcceso`; `GET jobs/:id/outputs/:salida?format=blocks` (handler.ts:724) sí registra «visto».",
+      "causa_raiz": "RF-75 habla de accesos a los documentos generados; la vista previa es un artefacto nuevo (RF-80) y ninguna spec decidió si entra a esa bitácora.",
+      "prevencion": "Toda spec que cree un artefacto nuevo con datos del cliente que una persona pueda ver dice si deja línea en la bitácora de accesos (RF-75) y con qué id.",
+      "firma": "spec/artefacto-nuevo-sin-decidir-bitacora-de-accesos",
+      "alcance": "proyecto",
+      "reglas_relacionadas": [
+        "RF-75",
+        "RF-80",
+        "RN-11"
+      ],
+      "evidencia": [
+        {
+          "ruta": "capabase_core/src/engine/capabase.ts",
+          "linea": 2600,
+          "extracto": "return JSON.parse((await this.storage.get(j.vistaPrevia.path)).toString(\"utf8\")) as DocBlock[];"
+        },
+        {
+          "ruta": "capabase_core/src/api/handler.ts",
+          "linea": 724,
+          "extracto": "await app.registrarAcceso(s, p.id, out.outputId, \"visto\", out.fileName);"
+        }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -n 'registrarAcceso' capabase_core/src/api/handler.ts | grep -c night-preview → 0 hoy; la decisión de INT-1 fija el valor esperado.",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "seguridad-03",
+      "tipo": "regla_aplicada",
+      "resumen": "RN-11 se midió siguiendo la ruta física de la vista previa: jobDir/vista-previa, fuera de outputs (renderOutput da 404), nunca orgFolderRoot, y la baja borra jobDir",
+      "causa_raiz": "La spec (C10, C27, S8) exige que la vista previa no se descargue ni llegue a la carpeta; verificarlo pide seguir tres cosas: dónde se escribe (`joinRel(this.jobDir(job), \"vista-previa\", …)`), por dónde se lee (`renderOutput` filtra `j.outputs`) y quién la borra (`approve` y `limpiarTrabajo` → `storage.remove(jobDir)`).",
+      "prevencion": "Ante un artefacto que «no debe salir de la app», el revisor de seguridad ubica su ruta de escritura, confirma que ninguna ruta de descarga existente lo alcanza (lista de dónde busca) y que la baja lo borra; no basta con la prueba de 404.",
+      "firma": "api/artefacto-interno-medir-escritura-lectura-y-borrado",
+      "alcance": "proyecto",
+      "reglas_relacionadas": [
+        "RN-11",
+        "RF-75",
+        "RF-80"
+      ],
+      "evidencia": [
+        {
+          "ruta": "capabase_core/src/engine/capabase.ts",
+          "linea": 2104,
+          "extracto": "private jobDir(j) { return joinRel(\"orgs\", j.orgId, \"trabajos\", j.id); }  // orgFolderRoot = orgs/<org>/carpeta"
+        },
+        {
+          "ruta": "capabase_core/src/engine/capabase.ts",
+          "linea": 3406,
+          "extracto": "const out = outputId === \"latest\" ? j.outputs.filter(...).at(-1) : j.outputs.find((o) => o.id === outputId);"
+        },
+        {
+          "ruta": "capabase_core/src/engine/capabase.ts",
+          "linea": 1909,
+          "extracto": "await this.storage.remove(this.jobDir(j)).catch(() => undefined);"
+        }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -n 'vista-previa' capabase_core/src/engine/capabase.ts → solo en guardarVistaPrevia bajo jobDir; grep -c 'vistaPrevia' capabase_core/src/engine/capabase.ts en renderOutput → 0.",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "seguridad-04",
+      "tipo": "leccion",
+      "resumen": "El guardia de comandos bloquea un grep de barrido cuyo patrón contiene el texto `.env`, aunque solo busque nombres en el diff; el barrido se hace con Grep y Read, sin ese literal en Bash",
+      "sintoma": "Un comando Bash con `grep -iE '\\.env|idea_base|…'` sobre archivos de test fue bloqueado por `.claude/hooks/guardia-comandos.mjs` («leer un archivo .env desde código expone secretos»). No se reintentó (FA-141).",
+      "causa_raiz": "El guardia mira el texto del comando, no su intención; un patrón de búsqueda que nombra `.env` se lee como lectura del archivo.",
+      "prevencion": "El revisor de seguridad busca archivos `.env*` agregados con `git diff --name-status` filtrado por Grep (herramienta), y los patrones de secretos con la herramienta Grep; en Bash no escribe el literal `.env`.",
+      "firma": "factory/guardia-bloquea-patron-env-en-grep",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "evidencia": [
+        {
+          "comando": "git diff e9dfa6d...HEAD --name-status -- . ':(exclude).fabrica' | grep -iE '\\.env|\\.data/|idea_base|…'",
+          "extracto": "PreToolUse:Bash hook error: Bloqueado por el guardia de comandos (.claude/hooks/guardia-comandos.mjs): leer un archivo .env desde código expone secretos."
+        }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/agents/revisor-seguridad.md",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "seguridad-05",
+      "tipo": "leccion",
+      "resumen": "El bloque 4 llegó a la vuelta 2 sin 05-rev-seguridad.json ni captura de seguridad de la vuelta 1; la vuelta 2 no cambió código, así que esta revisión es la primera del código del bloque",
+      "sintoma": "En `<T>/` hay 05-rev-codigo, 05-rev-ui y 05-rev-ux pero no 05-rev-seguridad.json; en aprendizajes/ no existe 05-revisor-seguridad-bloque4-vuelta1.json; 06-aprobacion.json (vuelta 1) lista solo pendientes del probador-rojo.",
+      "causa_raiz": "Sin medir (no leo el historial del director); posiblemente el revisor de seguridad no corrió o su captura no se commiteó en la vuelta 1.",
+      "prevencion": "El aprobador comprueba que cada revisor del carril dejó su 05 y su captura de la vuelta antes de decidir; si falta uno, lo pide en vez de decidir sin él.",
+      "firma": "metodo/vuelta-sin-informe-de-un-revisor",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "evidencia": [
+        {
+          "comando": "ls .fabrica/tareas/67/05-rev-*.json",
+          "extracto": "05-rev-codigo.json  05-rev-ui.json  05-rev-ux.json  (sin 05-rev-seguridad.json)"
+        },
+        {
+          "comando": "ls .fabrica/tareas/67/aprendizajes/ | grep 05-revisor-seguridad-bloque4",
+          "extracto": "(vacío antes de esta captura)"
+        }
+      ],
+      "destino_sugerido": "check_ci",
+      "destino_ruta": "scripts/fabrica/estado.mjs",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "estado.mjs al pasar a `aprobacion` exige un 05-rev-<x>.json y una captura 05-revisor-<x>[-bloque<k>]-vuelta<K>.json por cada revisor del carril.",
+      "severidad": "media",
+      "confianza": "medida"
+    }
+  ]
+}

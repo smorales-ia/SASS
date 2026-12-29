@@ -3,13 +3,22 @@
 import * as React from "react";
 import { toast } from "sonner";
 
-import { DIAS_AVISO_VENCIMIENTO_OMISION, normalizarDiasAviso, type PerfilFacturacion } from "@capabase/core/client";
+import {
+  CARPETA_VIGILADA_SIN_GOOGLE,
+  DIAS_AVISO_VENCIMIENTO_OMISION,
+  ROTULOS_PERFIL_INTERNACIONAL,
+  RUTA_CARPETA_VIGILADA,
+  normalizarDiasAviso,
+  type PerfilFacturacion,
+} from "@capabase/core/client";
 import { ListaCargando, ListaError } from "../../comun/estados-lista";
 import { BotonAccion, Campo, MensajeError } from "../../comun/piezas";
 import { TarjetaSeccion } from "../../comun/tarjeta-seccion";
 import { correoValido, useAccion } from "../../comun/use-accion";
 import { formatearRut, validarRut } from "../../lib/rut";
 import { cn } from "../../lib/utils";
+import { Label } from "../../ui/label";
+import { Switch } from "../../ui/switch";
 import { AvisoSoloAdmin } from "./configuracion-marco";
 
 export interface SeccionEmpresaProps {
@@ -20,6 +29,11 @@ export interface SeccionEmpresaProps {
   onGuardarNombre: (nombre: string) => Promise<void>;
   /** Datos de facturación ya cargados; sin ellos se muestra la carga o el error. */
   facturacion?: PerfilFacturacion;
+  /**
+   * El perfil de una empresa que paga en dólares (Lemon Squeezy, RF-44 · respuesta P2): pide `pais`, `nombreLegal`,
+   * dirección y correo de facturación, sin RUT, giro, comuna ni razón social. Lo dice el núcleo (`internacional` del perfil).
+   */
+  internacional?: boolean;
   cargandoFacturacion?: boolean;
   errorFacturacion?: string | null;
   onReintentarFacturacion?: () => Promise<void>;
@@ -165,22 +179,111 @@ function BloqueDiasAviso({ dias, onGuardar }: { dias: number[]; onGuardar: (dias
   );
 }
 
+/** El ajuste de la carpeta vigilada que se guarda (#67 RF-78) */
+export interface AjusteCarpetaVigilada {
+  activa: boolean;
+  ruta: string;
+}
+
+export interface BloqueCarpetaVigiladaProps {
+  /** El ajuste guardado de la empresa; sin él, apagada y en la carpeta de entrada por omisión. */
+  ajuste?: AjusteCarpetaVigilada;
+  /** Con Google Drive conectado no se puede activar (respuesta INT-1 · P3); si ya estaba activa, sí se puede apagar. */
+  conGoogleDrive: boolean;
+  onGuardar: (ajuste: AjusteCarpetaVigilada) => Promise<void>;
+}
+
+/** Carpeta vigilada (#67 RF-78): activarla o apagarla y elegir la carpeta de entrada. Solo un administrador. */
+export function BloqueCarpetaVigilada({ ajuste, conGoogleDrive, onGuardar }: BloqueCarpetaVigiladaProps) {
+  const [activa, setActiva] = React.useState(ajuste?.activa === true);
+  const [ruta, setRuta] = React.useState(ajuste?.ruta || RUTA_CARPETA_VIGILADA);
+  const [referencia, setReferencia] = React.useState<AjusteCarpetaVigilada>({ activa, ruta });
+  const guardar = useAccion<AjusteCarpetaVigilada>(onGuardar);
+
+  const sinCambios = activa === referencia.activa && ruta.trim() === referencia.ruta;
+
+  async function enviar() {
+    if (guardar.pendiente || sinCambios) return;
+    const datos = { activa, ruta: ruta.trim() || RUTA_CARPETA_VIGILADA };
+    if (await guardar.ejecutar(datos)) {
+      setReferencia(datos);
+      setRuta(datos.ruta);
+      toast.success("Carpeta vigilada guardada");
+    }
+  }
+
+  // Sin <form>: el interruptor de radix-ui dentro de un formulario suma un campo oculto que mide su tamaño; Enter en el
+  // campo de la ruta guarda igual que el botón
+  return (
+    <TarjetaSeccion
+      titulo="Carpeta vigilada"
+      descripcion="Cada 15 minutos revisamos la carpeta de entrada y creamos o completamos borradores con los archivos que se pueden asociar. Nada se aprueba solo."
+      pie={
+        <>
+          <MensajeError mensaje={guardar.error} className="sm:mr-auto" />
+          <BotonAccion
+            type="button"
+            className="w-full sm:w-auto"
+            pendiente={guardar.pendiente}
+            textoPendiente="Guardando…"
+            disabled={sinCambios}
+            onClick={() => void enviar()}
+          >
+            Guardar
+          </BotonAccion>
+        </>
+      }
+    >
+      <div className="flex flex-col gap-5 sm:max-w-md">
+        {conGoogleDrive ? <p className="text-sm text-muted-foreground">{CARPETA_VIGILADA_SIN_GOOGLE}</p> : null}
+        <div className="flex items-center justify-between gap-4">
+          <Label htmlFor="empresa-carpeta-vigilada" className="leading-relaxed">
+            Revisar la carpeta de entrada
+          </Label>
+          <Switch
+            id="empresa-carpeta-vigilada"
+            checked={activa}
+            disabled={guardar.pendiente || (conGoogleDrive && !activa)}
+            onCheckedChange={setActiva}
+          />
+        </div>
+        <Campo
+          id="empresa-carpeta-entrada"
+          etiqueta="Carpeta de entrada"
+          ayuda="Ruta dentro de la carpeta de la empresa."
+          value={ruta}
+          onChange={(e) => setRuta(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key !== "Enter") return;
+            e.preventDefault();
+            void enviar();
+          }}
+          autoComplete="off"
+          maxLength={200}
+        />
+      </div>
+    </TarjetaSeccion>
+  );
+}
+
 type Errores = Partial<Record<keyof PerfilFacturacion, string>>;
 
-/** Solo se revisa el formato de lo escrito: los seis datos son obligatorios para contratar, no para guardar (RF-19). */
+/** Solo se revisa el formato de lo escrito: los datos son obligatorios para contratar, no para guardar (RF-19). */
 function validar(datos: PerfilFacturacion): Errores {
   const errores: Errores = {};
-  if (datos.rut.trim()) {
+  if ((datos.rut ?? "").trim()) {
     const errorRut = validarRut(datos.rut);
     if (errorRut) errores.rut = errorRut;
   }
-  if (datos.correoFacturacion.trim() && !correoValido(datos.correoFacturacion)) {
+  if ((datos.correoFacturacion ?? "").trim() && !correoValido(datos.correoFacturacion)) {
     errores.correoFacturacion = "Escribe un correo válido, por ejemplo facturas@empresa.cl.";
   }
   return errores;
 }
 
-const CAMPOS: { clave: keyof PerfilFacturacion; etiqueta: string; autoComplete?: string; ayuda?: string; ancho?: boolean; tipo?: string }[] = [
+type CampoFacturacion = { clave: keyof PerfilFacturacion; etiqueta: string; autoComplete?: string; ayuda?: string; ancho?: boolean; tipo?: string };
+
+const CAMPOS: CampoFacturacion[] = [
   { clave: "razonSocial", etiqueta: "Razón social", autoComplete: "organization", ancho: true },
   { clave: "rut", etiqueta: "RUT", ayuda: "Formato 12.345.678-9." },
   { clave: "giro", etiqueta: "Giro" },
@@ -189,8 +292,17 @@ const CAMPOS: { clave: keyof PerfilFacturacion; etiqueta: string; autoComplete?:
   { clave: "correoFacturacion", etiqueta: "Correo de facturación", autoComplete: "email", tipo: "email", ayuda: "Enviaremos aquí cada factura." },
 ];
 
+/** Los datos de una empresa de fuera de Chile, que paga en dólares (RF-44 · respuesta P2): sin RUT, giro ni comuna */
+const CAMPOS_INTERNACIONAL: CampoFacturacion[] = [
+  { clave: "pais", etiqueta: ROTULOS_PERFIL_INTERNACIONAL.pais, autoComplete: "country-name" },
+  { clave: "nombreLegal", etiqueta: ROTULOS_PERFIL_INTERNACIONAL.nombreLegal, autoComplete: "organization" },
+  { clave: "direccion", etiqueta: "Dirección", autoComplete: "street-address", ancho: true },
+  { clave: "correoFacturacion", etiqueta: "Correo de facturación", autoComplete: "email", tipo: "email", ancho: true },
+];
+
 function BloqueFacturacion({
   facturacion,
+  internacional,
   cargandoFacturacion,
   errorFacturacion,
   onReintentarFacturacion,
@@ -213,23 +325,29 @@ function BloqueFacturacion({
       </TarjetaSeccion>
     );
   }
-  return <FormFacturacion titulo={titulo} descripcion={descripcion} facturacion={facturacion} onGuardar={onGuardarFacturacion} />;
+  return <FormFacturacion titulo={titulo} descripcion={descripcion} facturacion={facturacion} internacional={internacional === true} onGuardar={onGuardarFacturacion} />;
 }
 
 function FormFacturacion({
   titulo,
   descripcion,
   facturacion,
+  internacional,
   onGuardar,
 }: {
   titulo: string;
   descripcion: string;
   facturacion: PerfilFacturacion;
+  internacional: boolean;
   onGuardar: (datos: PerfilFacturacion) => Promise<void>;
 }) {
-  const [datos, setDatos] = React.useState<PerfilFacturacion>(facturacion);
+  // con el perfil internacional, `pais` y `nombreLegal` parten en «» si no estaban guardados
+  const [datos, setDatos] = React.useState<PerfilFacturacion>(() =>
+    internacional ? { ...facturacion, pais: facturacion.pais ?? "", nombreLegal: facturacion.nombreLegal ?? "" } : facturacion,
+  );
   const [errores, setErrores] = React.useState<Errores>({});
   const guardar = useAccion<PerfilFacturacion>(onGuardar);
+  const campos = internacional ? CAMPOS_INTERNACIONAL : CAMPOS;
 
   function actualizar(clave: keyof PerfilFacturacion, valor: string) {
     setDatos((d) => ({ ...d, [clave]: clave === "rut" ? formatearRut(valor) : valor }));
@@ -240,7 +358,7 @@ function FormFacturacion({
     e.preventDefault();
     const siguientes = validar(datos);
     setErrores(siguientes);
-    const primero = CAMPOS.find((c) => siguientes[c.clave]);
+    const primero = campos.find((c) => siguientes[c.clave]);
     if (primero) {
       document.getElementById(`fact-${primero.clave}`)?.focus();
       return;
@@ -264,7 +382,7 @@ function FormFacturacion({
         }
       >
         <div className="grid gap-5 sm:grid-cols-2">
-          {CAMPOS.map(({ clave, etiqueta, autoComplete, ayuda, ancho, tipo }) => (
+          {campos.map(({ clave, etiqueta, autoComplete, ayuda, ancho, tipo }) => (
             <div key={clave} className={cn("min-w-0", ancho && "sm:col-span-2")}>
               <Campo
                 id={`fact-${clave}`}
@@ -273,7 +391,7 @@ function FormFacturacion({
                 ayuda={ayuda}
                 type={tipo ?? "text"}
                 autoComplete={autoComplete}
-                value={datos[clave]}
+                value={datos[clave] ?? ""}
                 onChange={(e) => actualizar(clave, e.target.value)}
                 onBlur={
                   clave === "rut" && datos.rut

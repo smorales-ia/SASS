@@ -1,0 +1,49 @@
+{
+  "version": 3,
+  "issue": 67,
+  "agente": "constructor",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-26T04:42:00Z",
+  "paso": "construccion",
+  "vuelta": 3,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, Vueltas, §Candado por agente", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/06-aprobacion.json", "seccion": "pendientes", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/02-pruebas.md", "seccion": "Candado", "util": "si" },
+      { "ruta": "capa_estructura_sass/src/comun/estados-lista.tsx", "seccion": "useCarga.actualizar", "util": "si" },
+      { "ruta": "capa_estructura_sass/src/comun/use-accion.ts", "seccion": "mensajeDeError", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "constructor-01",
+      "tipo": "regla_aplicada",
+      "resumen": "FA-125: antes de importar mismoTexto de auth/google en carpeta/conexion.ts se comprobó que auth/google importa ../index y que engine/capabase.ts ya lo importaba, así que el ciclo de módulos no era nuevo; y se reutilizó useCarga.actualizar en vez de un estado paralelo.",
+      "firma": "proyecto/reutilizar-ayudante-existente-sin-ciclo-nuevo",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "comando": "grep -rn 'auth/google\"' capabase_core/src", "extracto": "capabase_core/src/engine/capabase.ts:77:import { CookiesGoogle, type DatosGoogle } from \"../auth/google\";" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-02",
+      "tipo": "regla_aplicada",
+      "resumen": "Regla D con un 200 que trae el error en el cuerpo (RF-76 C7): la acción de useAccion lanza un Error armado solo con la constante del SDK y el motivo del núcleo, así MensajeError lo muestra junto al botón y el botón se rehabilita sin literal nuevo.",
+      "firma": "proyecto/regla-d-error-en-respuesta-200",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "comando": "grep -n 'folderError' capa_estructura_sass/src/marco/carpeta-pendiente.tsx", "extracto": "42:    const sigue = job.outputs?.find((o) => o.id === salida.id)?.folderError;" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

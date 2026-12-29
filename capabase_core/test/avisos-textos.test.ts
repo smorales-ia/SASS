@@ -33,11 +33,14 @@ const V = {
   unidad: "operaciones",
   trabajo: "Trabajo Prueba",
   operador: "Operador Prueba",
+  proveedor: "OneDrive",
 };
 
 const EVENTOS = [
   "bienvenida",
   "bienvenida_recordatorio",
+  "carpeta_vencida",
+  "carpeta_vigilada",
   "codigos_respaldo_nuevos",
   "contrasena_cambiada",
   "cuenta_reactivada",
@@ -55,6 +58,7 @@ const EVENTOS = [
   "prueba_terminada",
   "recuperar_contrasena",
   "resumen_mensual",
+  "resumen_noche",
   "segundo_factor_desactivado",
   "segundo_factor_quitado",
   "soporte_ingreso",
@@ -68,6 +72,10 @@ const CUOTA = {
   cuerpo: "Empresa Prueba usó 24 de 30 operaciones del plan Profesional este mes. Puedes cambiar de plan en https://app.prueba.test/x.",
 };
 const ESPERADO: Record<string, { asunto: string; cuerpo: string }> = {
+  carpeta_vencida: {
+    asunto: "El acceso a tu carpeta venció",
+    cuerpo: "El acceso de Empresa Prueba a su carpeta en OneDrive venció. Los documentos nuevos se guardan en la carpeta interna de Producto Prueba. Conéctala de nuevo en https://app.prueba.test/x.",
+  },
   bienvenida: {
     asunto: "Tu cuenta en Producto Prueba está lista",
     cuerpo: "Hola Persona Prueba. Creaste la cuenta de Empresa Prueba. Tienes 3 días de prueba con todas las funciones. Te dejamos los primeros pasos en https://app.prueba.test/x.",
@@ -157,14 +165,16 @@ const ESPERADO: Record<string, { asunto: string; cuerpo: string }> = {
 };
 
 describe("RF-30 · textos fijos", () => {
-  it("C1 · los 25 eventos (la tabla, los dos de #63, los cuatro de #64 y los de #66 RF-72 y RF-74)", () => {
+  it("C1 · los 27 eventos (#67 carpeta_vencida y carpeta_vigilada; la tabla, los dos de #63, los cuatro de #64 y los de #66 RF-72 y RF-74)", () => {
     expect(Object.keys(TEXTOS_AVISOS).sort()).toEqual(EVENTOS);
   });
 
   it("C2 · cada texto es el de la tabla con sus variables", () => {
     // el texto de `vencimiento_proximo` (#66 RF-72) lo mide literal tareas-vencimientos.test.ts · C9
     // el de `resumen_mensual` (#66 RF-74) lo mide literal tareas-resumen-mensual.test.ts · C12
-    for (const e of EVENTOS.filter((x) => x !== "vencimiento_proximo" && x !== "resumen_mensual")) {
+    // el de `carpeta_vigilada` (#67 RF-78) lo mide literal carpeta-vigilada.test.ts · C12
+    // el de `resumen_noche` (#67 RF-80) lo mide literal trabajo-nocturno.test.ts · C16
+    for (const e of EVENTOS.filter((x) => x !== "vencimiento_proximo" && x !== "resumen_mensual" && x !== "carpeta_vigilada" && x !== "resumen_noche")) {
       expect(textoAviso(e, V), e).toEqual(ESPERADO[e]);
     }
   });

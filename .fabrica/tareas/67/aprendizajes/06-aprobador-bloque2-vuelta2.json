@@ -1,0 +1,66 @@
+{
+  "version": 3,
+  "issue": 67,
+  "agente": "aprobador",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-26T04:45:00Z",
+  "paso": "aprobacion-vuelta-2",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · §Escala de severidad · §Carril", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/estado.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/01-spec.md", "seccion": "RF-76 §3-§5 · RF-77 §3, C21-C25, C34, S3", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/03-construccion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/04-gate.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/05-rev-codigo.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/05-rev-ui.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/05-rev-ux.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/05-rev-seguridad.json", "util": "si" },
+      { "ruta": "capa_estructura_sass/src/comun/use-accion.ts", "seccion": "mensajeDeError", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "aprobador-01",
+      "tipo": "motivo_vuelta_aprobador",
+      "resumen": "La primera revisión completa del bloque 2 (la vuelta 1 se omitió por gate rojo) trajo 9 medias accionables: pantalla que contradice el nuevo estado de entrega, Regla D sin feedback en 200-con-falla, textos inventados y duplicados",
+      "sintoma": "Revisión: aprobado 1 · cambios 3; ningún alta; medias de rev-codigo (5), rev-ui (3) y rev-ux (4), varias coincidentes (enlace «Ver en Mi carpeta» con deliveredIn; «Reemplazó al borrador en la carpeta» con folderError)",
+      "causa_raiz": "El constructor cubrió los Cn literales pero no revisó las pantallas existentes que leen los campos cuyo significado cambió (deliveredTo ahora puede ser externo; el definitivo puede quedar sin entregar), ni el caso de C7 en que la ruta responde 200 con la falla; además agregó una ayuda fuera de los textos de la Respuesta P1",
+      "solucion": "otra_vuelta con 9 pendientes de una línea cada uno, sin texto nuevo: condicionar el enlace y la frase, lanzar el error con la constante del SDK + motivo, quitar la ayuda inventada, deduplicar mismoTexto y el título, guardar la credencial solo si es la misma conexión, avisar a Sentry en el catch del reintento",
+      "prevencion": "Cuando una spec cambia el significado de un campo que ya pinta una pantalla (deliveredTo, estado generado), el constructor busca con grep cada lectura de ese campo en las pantallas y revisa que el texto siga siendo cierto; y toda mutación que puede responder 200 con la falla dentro trata ese caso como error de Regla D",
+      "firma": "metodo/campo-con-significado-nuevo-en-pantalla-vieja",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-76", "RF-77"],
+      "evidencia": [
+        { "ruta": "capausuario_nicho_juridico/app/(app)/operaciones/[id]/page.tsx", "linea": 284, "extracto": "<Link href={`/carpeta?ruta=${encodeURIComponent(folder.dir)}`} ...> Ver en Mi carpeta" },
+        { "ruta": "capa_estructura_sass/src/marco/carpeta-pendiente.tsx", "linea": 39, "extracto": "onJob(await api.saveOutputToFolder(jobId, salida.id));" },
+        { "ruta": "capa_estructura_sass/src/componentes/configuracion/seccion-carpeta.tsx", "linea": 136, "extracto": "ayuda=\"La app crea esta carpeta en tu unidad y guarda dentro de ella.\"" }
+      ],
+      "costo": { "vueltas_aprobador": 1 },
+      "destino_sugerido": "ampliar_regla",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "aprobador-02",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "El cierre quita el borrador de la carpeta aunque el definitivo no haya llegado (folderError): hueco transitorio hasta el reintento; condicionarlo cambia RF-71",
+      "sintoma": "rev-ux: runClosingGeneration llama removeDeliveredCopy sin mirar out.folderError",
+      "causa_raiz": "RF-71 y RF-77 · C34 fijan el reemplazo sin condición; RF-76 introdujo que la generación termine con la entrega fallida",
+      "solucion": "Descartado en esta tarea con razón; va a Pendientes del PR para el responsable",
+      "firma": "spec/reemplazo-borrador-con-entrega-fallida",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-71", "RF-76"],
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/67/05-rev-ux.json", "extracto": "runClosingGeneration (capabase.ts) llama removeDeliveredCopy sin mirar out.folderError" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "inferida"
+    }
+  ]
+}

@@ -1,0 +1,58 @@
+{
+  "version": 3,
+  "issue": 67,
+  "agente": "revisor-codigo",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-26T13:19:30Z",
+  "paso": "revision",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · §Escala de severidad", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/01-spec.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/02-pruebas.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/03-construccion.md", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-codigo-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Al sumar una segunda moneda, un aviso siguió formateando el monto como pesos y recortó los decimales del dólar.",
+      "firma": "tests/segunda-moneda-sin-cubrir-todas-las-salidas",
+      "alcance": "proyecto",
+      "evidencia": [{ "ruta": "capabase_core/src/cobro/aplicar.ts", "linea": 87 }],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Test: una devolución de Lemon Squeezy emite operador_pago_devuelto con «US$ 49.00».",
+      "severidad": "media",
+      "confianza": "inferida"
+    },
+    {
+      "id": "revisor-codigo-02",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Un identificador de intento que la pasarela repite en cada renovación no puede volver a calzar un intento ya pagado.",
+      "firma": "api/intento-pagado-calza-de-nuevo",
+      "alcance": "proyecto",
+      "evidencia": [{ "ruta": "capabase_core/src/plataforma/suscripciones.ts", "linea": 192 }],
+      "destino_sugerido": "test",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Test: con sub_2 vigente, un pago de sub_1 con su intento ya pagado no cambia la cuenta.",
+      "severidad": "media",
+      "confianza": "inferida"
+    },
+    {
+      "id": "revisor-codigo-03",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Un archivo que un criterio exige quedó fuera de §4 de la spec; el probador lo avisó y la spec no se actualizó.",
+      "firma": "spec/archivo-necesario-fuera-de-la-tabla",
+      "alcance": "factory",
+      "evidencia": [{ "ruta": ".fabrica/tareas/67/02-pruebas.md", "linea": 3 }],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "severidad": "media",
+      "confianza": "medida"
+    }
+  ]
+}

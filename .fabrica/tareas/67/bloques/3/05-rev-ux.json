@@ -1,0 +1,34 @@
+{
+  "revisor": "ux",
+  "veredicto": "cambios",
+  "hallazgos": [
+    {
+      "severidad": "media",
+      "archivo": "capabase_core/src/tareas/carpeta-vigilada.ts",
+      "linea": 176,
+      "detalle": "Si quien activó la carpeta vigilada deja la empresa (removeMember no toca el ajuste) o queda como lector, cada ronda se salta la empresa y solo escribe console.error. La pantalla sigue mostrando el interruptor encendido y «Cada 15 minutos revisamos la carpeta de entrada…», y no hay aviso ni línea en la bitácora. «Guardar» queda deshabilitado por no haber cambios: otro admin, si llega a notarlo, tiene que apagar, guardar, encender y guardar. La función se detiene sin que nadie sepa qué pasó ni qué hacer. Vuelta 3: sigue igual (el cambio de la vuelta no lo toca). El aprobador lo descartó en la vuelta 2 como decisión de producto (06-aprobacion.json): no pide cambio al constructor; va a «Pendientes» del PR.",
+      "sugerencia": "Que la detención quede resuelta o a la vista. Lo más simple sin cambiar quién figura como creador (S10): al quitar o degradar a la persona de `activadaPor`, apagar el ajuste y dejar en la bitácora de la empresa «La carpeta vigilada se apagó porque la persona que la activó ya no puede crear operaciones. Actívala de nuevo en la configuración de la empresa.» (texto propuesto, lo confirma el responsable). Si se prefiere que siga corriendo a nombre de otro admin, es una decisión de producto."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/avisos/textos.ts",
+      "linea": 142,
+      "detalle": "El texto es el literal de la respuesta RF-78 · P1 (C12), así que no se cambia aquí. Para el responsable: con 0 asociados dice «revisa los borradores», que no existen, y no dice dónde ver cuáles quedaron sin asociar (el enlace va a Inicio; los motivos están en la bitácora).",
+      "sugerencia": "Propuesta para una próxima versión de la respuesta: «Revisamos la carpeta de entrada de {empresa}. Archivos asociados: {asociados}. Archivos sin asociar: {sinAsociar}, el motivo de cada uno está en la bitácora. Nada se aprobó. Revisa en {enlace}.»"
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capa_estructura_sass/src/componentes/configuracion/seccion-empresa.tsx",
+      "linea": 232,
+      "detalle": "Con Google Drive, el texto que explica por qué el interruptor está deshabilitado no está asociado a él; un lector de pantalla solo anuncia el interruptor deshabilitado.",
+      "sugerencia": "Dar un id al párrafo y pasar `aria-describedby` al Switch cuando `conGoogleDrive`."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capa_estructura_sass/src/componentes/configuracion/seccion-empresa.tsx",
+      "linea": 204,
+      "detalle": "Tras guardar, el campo muestra la ruta solo recortada, no la que quedó en el servidor (joinRel quita barras sobrantes: «/Entrada/» se guarda como «Entrada»).",
+      "sugerencia": "Que `onGuardar` devuelva el ajuste de la respuesta de `api.updateSettings` y usarlo en `setRuta` y `setReferencia`."
+    }
+  ]
+}

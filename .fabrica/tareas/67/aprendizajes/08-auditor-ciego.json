@@ -1,0 +1,134 @@
+{
+  "version": 3,
+  "issue": 67,
+  "agente": "auditor-ciego",
+  "modelo": "claude-fable-5-1",
+  "fecha": "2026-12-26T16:00:00Z",
+  "paso": "auditoria-tanda-vuelta-2",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Carril, §Candado", "util": "si" },
+      { "ruta": ".claude/skills/fabrica/auditor-tanda.md", "util": "si" },
+      { "ruta": "factory.config.json", "seccion": "repo, gate, riesgo.reglas_proyecto", "util": "si" },
+      { "ruta": "CLAUDE.md", "seccion": "Reglas de oro, Comandos", "util": "si" },
+      { "ruta": ".claude/skills/reglas-proyecto/SKILL.md", "seccion": "§Mensajes, §Regla D, §Qué mira cada agente", "util": "si" },
+      { "ruta": ".claude/skills/plataforma-datos/SKILL.md", "seccion": "Estados de la cuenta", "util": "si" },
+      { "ruta": ".claude/skills/stack-app/SKILL.md", "seccion": "Innegociables, Doppler, Sentry", "util": "si" },
+      { "ruta": ".fabrica/plantillas/08-auditoria.md", "util": "si" },
+      { "ruta": ".fabrica/aprendizajes.schema.json", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "Qué rutas puede escribir el probador-rojo (para juzgar por qué los casos de aislamiento no quedaron en test/aislamiento/casos-*.ts)",
+        "donde_busco": [".claude/skills/fabrica/referencia.md §Candado por agente"],
+        "respuesta_hallada_en": ".claude/hooks/candado.mjs:98 (solo *.test.ts y *.test.tsx)"
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "auditor-ciego-01",
+      "tipo": "hallazgo_auditor",
+      "resumen": "CE1 FALLA en la tanda: tres archivos coherentes con el SÍ de RF-80 y RF-44 no estaban en ninguna tabla §4 (contenedor.tsx, controlador.ts, tareas-resumen-mensual.test.ts).",
+      "sintoma": "alcance.mjs verificar 67 → «CE1 FALLA · archivos fuera de la tabla Archivos a tocar (de las 11 specs de la tanda)». Todo lo demás (256 criterios, gate, reglas duras, cuatro clases) OK.",
+      "causa_raiz": "RF-80 §2 enumeró cinco pruebas que fijan TAREAS y omitió tareas-resumen-mensual.test.ts (TAREAS[TAREAS.length - 1]); RF-80 §4 listó detalle-empresa.tsx pero no el contenedor que le pasa la acción; RF-44 §4 listó lista-planes.tsx pero no controlador.ts, que arma el borrador del plan.",
+      "solucion": "Sumar las tres filas a §4 de 01-spec-RF-80.md y 01-spec-RF-44.md (lo decide el responsable) y volver a correr alcance.mjs verificar 67; el código no cambia.",
+      "prevencion": "En una spec que agrega un elemento a una lista fija (TAREAS, EVENTOS, RUTAS) el redactor pega la salida literal de `rg 'TAREAS\\[|TAREAS\\.at\\(-1\\)|TAREAS\\.length' capabase_core/test` (FA-02), y cuando toca un componente de la consola o del paquete incluye su contenedor y su controlador (quién le pasa la prop).",
+      "firma": "spec/archivos-a-tocar-incompletos",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "reglas_relacionadas": ["RO-99"],
+      "fuga": true,
+      "evidencia": [
+        { "comando": "node scripts/fabrica/alcance.mjs verificar 67", "extracto": "CE1 FALLA · archivos fuera de la tabla «Archivos a tocar» (de las 11 specs de la tanda): capa_estructura_sass/src/plataforma/contenedor.tsx, capa_estructura_sass/src/plataforma/controlador.ts, capabase_core/test/tareas-resumen-mensual.test.ts" },
+        { "ruta": "capabase_core/test/tareas-resumen-mensual.test.ts", "linea": 106, "extracto": "-    expect(TAREAS[TAREAS.length - 1]).toEqual({ nombre: EVENTO, frecuencia: \"diaria\" });\n+    expect(TAREAS).toContainEqual({ nombre: EVENTO, frecuencia: \"diaria\" });" },
+        { "ruta": ".fabrica/tareas/67/01-spec-RF-80.md", "linea": 66, "extracto": "tareas: test/tareas.test.ts:45, :212 y :402, test/tareas-hora.test.ts:23, test/registro-errores.test.ts:285, test/respaldo.test.ts:152 y test/integracion-cierre4.test.ts:329 (falta tareas-resumen-mensual.test.ts)" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/spec-factory/SKILL.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "alcance.mjs verificar <id> ya lo mide; además, en la fase specs de una tanda, un check que compare los archivos que las pruebas viejas fijan (grep de la lista) con §4.",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "auditor-ciego-02",
+      "tipo": "leccion",
+      "resumen": "Las specs pidieron casos de aislamiento en test/aislamiento/casos-*.ts, pero el candado del probador-rojo solo abre *.test.ts(x): los casos quedaron dentro de aislamiento.test.ts.",
+      "sintoma": "RF-77 C11, RF-81 C18 y RF-82 C11 nombran casos-carpeta.ts, casos-envio.ts y casos-equivalencias.ts; ninguno existe. El diff de aislamiento.test.ts dice «el candado del probador no deja escribir casos-envio.ts».",
+      "causa_raiz": "candado.mjs permite al probador-rojo solo archivos *.test.ts y *.test.tsx; un ayudante de pruebas sin ese sufijo lo tiene que escribir el constructor, y la spec no lo dijo.",
+      "solucion": "El comportamiento se cumple (matriz verde, ajeno → 404). Se acepta con el desvío anotado.",
+      "prevencion": "spec-factory: una fila de §4 con un ayudante de pruebas que no termina en .test.* debe decir que lo escribe el constructor, o la spec lo pide dentro del *.test.ts.",
+      "firma": "factory/candado-ayudantes-de-prueba",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "evidencia": [
+        { "ruta": ".claude/hooks/candado.mjs", "linea": 98, "extracto": "...(z.tests ? ['tests (*.test.ts, *.test.tsx)'] : [])" },
+        { "comando": "git diff origin/dev...HEAD --name-status -- 'capabase_core/test/aislamiento/' ':(exclude).fabrica'", "extracto": "(vacío: ningún casos-*.ts nuevo)" },
+        { "ruta": "capabase_core/test/aislamiento.test.ts", "extracto": "// #67 RF-81 · C18: preparar y enviar el documento generado (el candado del probador no deja escribir `casos-envio.ts`)" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/spec-factory/SKILL.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "check de la spec: toda ruta de §4 bajo test/ o tests/ que no termine en .test.* ni .check.mjs lleva «constructor» en su fila.",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "auditor-ciego-03",
+      "tipo": "leccion",
+      "resumen": "RF-77 pedía la batería compartida de la carpeta en src/carpeta/contrato.test-kit.ts (como cobro/); no se creó y la batería vive dentro de carpeta-contrato.test.ts corriendo las tres implementaciones.",
+      "causa_raiz": "El constructor eligió la batería inline; los criterios C1–C6 y C27–C29 solo citan carpeta-contrato.test.ts, así que la forma no estaba medida.",
+      "prevencion": "Si un kit compartido es parte del SÍ, un criterio lo mide (p. ej. `test -f capabase_core/src/carpeta/contrato.test-kit.ts`).",
+      "firma": "tests/kit-compartido-no-medido",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "comando": "ls capabase_core/src/carpeta/", "extracto": "conexion.ts contrato.ts google-drive.ts interna.ts onedrive.ts" },
+        { "ruta": "capabase_core/test/carpeta-contrato.test.ts", "linea": 560, "extracto": "async function externa(tipo: \"onedrive\" | \"google_drive\") { ... }  /  async function interna() { ... }" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "test -f capabase_core/src/carpeta/contrato.test-kit.ts",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "auditor-ciego-04",
+      "tipo": "leccion",
+      "resumen": "El scratchpad «de la sesión» traía logs de gate de otro agente (brain.log, build.log, spec.log de 15:19); el auditor casi los toma por suyos. Hay que escribir en un subdirectorio propio con marca de tiempo.",
+      "sintoma": "Al mirar la cola de mis comandos, brain.log, spec.log y build.log ya tenían contenido con mtime anterior al inicio de mi corrida; mi cadena seguía en test:hooks.",
+      "causa_raiz": "Los subagentes de una misma sesión del director comparten el scratchpad y los nombres de archivo coinciden.",
+      "solucion": "Esperé a que mi cadena reescribiera cada log (mtime posterior al de lint.log) y recién entonces leí los exit.",
+      "prevencion": "auditor-ciego: escribir sus logs en <scratchpad>/auditor-<id>-<hora>/ y comprobar la marca de tiempo antes de citar un resultado.",
+      "firma": "factory/scratchpad-compartido",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "evidencia": [
+        { "comando": "ls -la <scratchpad>", "extracto": "brain.log 15:19 · build.log 15:20 · spec.log 15:19 · gate67/ 15:35 · riesgo.json 15:42 (anteriores al inicio de mi cadena, 15:46)" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/agents/auditor-ciego.md",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "auditor-ciego-05",
+      "tipo": "regla_aplicada",
+      "resumen": "Gate de la tanda medido una sola vez sobre la cabeza y en la nube con deps instaladas (FA-138): typecheck, test (TZ=UTC), lint, test:hooks, brain:check, spec:check y build, todos exit 0.",
+      "firma": "tests/gate-tanda-una-vez",
+      "alcance": "factory",
+      "evidencia": [
+        { "comando": "TZ=UTC pnpm test", "extracto": "capabase_core 123 archivos / 1462 tests · capa_estructura_sass 64 / 336 · nicho genérico 6 / 14 · nicho jurídico 43 / 172 · TEST_EXIT=0" },
+        { "comando": "pnpm test:hooks", "extracto": "# tests 1049 · # pass 1022 · # fail 0" },
+        { "comando": "pnpm build", "extracto": "capabase_core build: Done · Compiled successfully in 7.1s · Compiled successfully in 10.4s · BUILD_EXIT=0" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "los siete comandos del gate.completo con su código de salida",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

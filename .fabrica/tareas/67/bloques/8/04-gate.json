@@ -1,0 +1,14 @@
+{
+  "ok": true,
+  "sha": "c7473fc49d6e63e1c30400a7a23753b9a5cac7f8",
+  "pasos": [
+    { "nombre": "typecheck", "ok": true, "resumen": "pnpm run typecheck: código 0; tsc --noEmit sin errores de tipos en los proyectos (nichos y paquetes)" },
+    { "nombre": "lint", "ok": true, "resumen": "pnpm run lint: código 0; 0 errores, 7 avisos de deuda conocida en capausuario_nicho_juridico (no cuentan)" },
+    { "nombre": "test", "ok": true, "resumen": "TZ=UTC · pnpm run test: código 0; 1984/1984 tests en verde (236 archivos): capabase_core 1462, capa_estructura_sass 336, generico 14, juridico 172; 0 fallos" },
+    { "nombre": "test:hooks", "ok": true, "resumen": "pnpm run test:hooks: código 0; node --test 1022 pass, 0 fail" },
+    { "nombre": "brain:check", "ok": true, "resumen": "pnpm run brain:check: código 0; 0 errores, 196 avisos (tamaño de agentes, rutas de aprendizajes; no cuentan)" },
+    { "nombre": "spec:check", "ok": true, "resumen": "pnpm run spec:check: código 0; 126 archivos revisados · 0 errores · 0 avisos" },
+    { "nombre": "build", "ok": true, "resumen": "pnpm run build: código 0; compila los dos nichos sin errores" }
+  ],
+  "fecha": "2026-12-26T15:36:07Z"
+}

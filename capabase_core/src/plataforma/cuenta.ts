@@ -6,11 +6,13 @@
  * sesión de soporte, además la franja `soporte` de RF-17, `plataforma/soporte.ts`). Solo lee:
  * no cambia el estado de la suscripción (una prueba vencida sigue en prueba con 0 días hasta que otra tarea la cierre).
  */
+import { proveedorDe } from "../cobro/cambios";
+import type { ProveedorCobro } from "../cobro/proveedor";
 import type { Store } from "../store/store";
 import type { Cuenta, Franja, Session } from "../types";
 import { formatMonthLong, formatNumber, santiagoMonth } from "../util/chile";
 import { miembrosDe, trabajosDelMes } from "./limites";
-import { planPorId } from "./planes";
+import { planParaEmpresa, planPorId } from "./planes";
 import { CUENTA_SUSPENDIDA } from "./solo-lectura";
 import { franjaSoporte } from "./soporte";
 import { puedeVolverAContratar, type Suscripciones } from "./suscripciones";
@@ -23,12 +25,20 @@ export interface DepsCuenta {
   suscripciones: Pick<Suscripciones, "deEmpresa">;
   /** La unidad del cupo en plural (`unidadCupo(pack)`, RF-56); sin ella, «trabajos» */
   unidad?: string;
+  /**
+   * El cobro del motor: con él, la cuenta dice si su adaptador no deja reanudar (`sinReanudar`, RF-43 · P0) y, con una
+   * pasarela en dólares elegida, el precio en dólares de los planes (RF-44)
+   */
+  cobro?: { readonly proveedor: ProveedorCobro };
 }
 
 export async function cuentaDe(deps: DepsCuenta, s: Pick<Session, "org" | "user" | "soporte">): Promise<Cuenta> {
   const orgId = s.org.id;
   const sus = await deps.suscripciones.deEmpresa(orgId);
-  const plan = (await planPorId(deps.store, sus.planId)) ?? null;
+  // sin el id de la variante; el precio en dólares solo con una pasarela en dólares elegida (RF-44 · respuesta P3)
+  const usd = deps.cobro?.proveedor.moneda === "USD";
+  const delCatalogo = await planPorId(deps.store, sus.planId);
+  const plan = delCatalogo ? planParaEmpresa(delCatalogo, usd) : null;
   const cuenta: Cuenta = {
     estado: sus.estado,
     plan,
@@ -40,10 +50,12 @@ export async function cuentaDe(deps: DepsCuenta, s: Pick<Session, "org" | "user"
     cancelarAlFinal: !!sus.cancelarAlFinal,
   };
   const proximo = sus.planProximo ? await planPorId(deps.store, sus.planProximo) : undefined;
-  if (proximo) cuenta.planProximo = proximo;
+  if (proximo) cuenta.planProximo = planParaEmpresa(proximo, usd);
   if (sus.estado === "suspendida" && sus.suspendidaPor) cuenta.motivoSuspension = sus.suspendidaPor;
   // la misma regla con que `subscribe` deja volver a contratar tras la cancelación de la pasarela (#65 RF-23)
   if (puedeVolverAContratar(sus, new Date())) cuenta.volverAContratar = true;
+  // el mismo adaptador al que `resume` llamaría: si declara que no reanuda, la pantalla no lo ofrece (RF-43 · P0)
+  if (deps.cobro && proveedorDe(deps.cobro, sus)?.sinReanudar) cuenta.sinReanudar = true;
   if (sus.estado === "prueba") cuenta.pruebaDiasRestantes = Math.max(0, Math.ceil((Date.parse(sus.pruebaHasta) - Date.now()) / DIA_MS));
 
   const franjas: Franja[] = [];

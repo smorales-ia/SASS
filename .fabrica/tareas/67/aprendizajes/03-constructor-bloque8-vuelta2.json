@@ -1,0 +1,51 @@
+{
+  "version": 3,
+  "issue": 67,
+  "agente": "constructor",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-26T15:26:00Z",
+  "paso": "construccion",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".fabrica/tareas/67/06-aprobacion.json", "seccion": "pendientes y descartes de la vuelta 1", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/02-pruebas.md", "seccion": "Vuelta 2 y Candado", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/01-spec.md", "seccion": "§3 Alcance y §4 Archivos a tocar", "util": "si" },
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Vueltas, Tanda y Candado por agente", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "constructor-01",
+      "tipo": "regla_aplicada",
+      "resumen": "Candado y FA-111: el pendiente era de un test del candado. No lo edité: comprobé en el disco que el arreglo del probador-rojo (2465055) deja el lint en 0 errores y el caso en 3 de 3, sin tocar ningún expect.",
+      "firma": "factory/pendiente-de-test-del-candado",
+      "alcance": "factory",
+      "reglas_relacionadas": ["FA-111", "FA-172"],
+      "evidencia": [
+        { "comando": "pnpm --filter capausuario_nicho_juridico lint", "extracto": "7 problems (0 errors, 7 warnings)" },
+        { "comando": "pnpm --filter capausuario_nicho_juridico exec vitest run tests/cierre5-integracion.test.ts", "extracto": "Test Files 1 passed (1) · Tests 3 passed (3)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-02",
+      "tipo": "leccion",
+      "resumen": "El gate corre lint y el constructor solo pedía vitest y typecheck. Un any en un test del candado pasó la vuelta 1 y tumbó el gate. Correr también el lint del paquete tocado lo habría detectado antes.",
+      "firma": "tests/lint-en-verificacion-del-constructor",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "evidencia": [
+        { "comando": "cat .fabrica/tareas/67/04-gate.json", "extracto": "lint ok:false · cierre5-integracion.test.ts:48:110 no-explicit-any" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

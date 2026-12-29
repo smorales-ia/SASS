@@ -1,0 +1,116 @@
+{
+  "version": 3,
+  "issue": 67,
+  "agente": "aprobador",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-26T15:50:00Z",
+  "paso": "aprobacion-vuelta-2",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      {
+        "ruta": ".claude/skills/fabrica/referencia.md",
+        "seccion": "§Tanda · §Escala de severidad · §Carril",
+        "util": "si"
+      },
+      {
+        "ruta": ".fabrica/tareas/67/estado.json",
+        "seccion": "historial y tanda.bloques[8]",
+        "util": "si"
+      },
+      {
+        "ruta": ".fabrica/tareas/67/01-spec.md",
+        "seccion": "§4 · C13 · C24",
+        "util": "si"
+      },
+      {
+        "ruta": ".fabrica/tareas/67/02-pruebas.md",
+        "util": "si"
+      },
+      {
+        "ruta": ".fabrica/tareas/67/03-construccion.md",
+        "util": "si"
+      },
+      {
+        "ruta": ".fabrica/tareas/67/04-gate.json",
+        "util": "si"
+      },
+      {
+        "ruta": ".fabrica/tareas/67/05-rev-codigo.json",
+        "util": "si"
+      },
+      {
+        "ruta": ".fabrica/tareas/67/05-rev-seguridad.json",
+        "util": "si"
+      },
+      {
+        "ruta": ".fabrica/tareas/67/05-rev-ux.json",
+        "util": "si"
+      },
+      {
+        "ruta": ".fabrica/tareas/67/05-rev-ui.json",
+        "util": "si"
+      },
+      {
+        "ruta": "capabase_core/test/solo-lectura.test.ts",
+        "seccion": "toHaveLength(43) y las cinco rutas de C13",
+        "util": "si"
+      }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "aprobador-01",
+      "tipo": "regla_aplicada",
+      "resumen": "Bloque 8 listo en la vuelta 2: el gate verde se contrastó con su sha (c7473fc, sin cambios de código después) y C13 y C24 se midieron con sus comandos en el disco",
+      "sintoma": "Los informes daban gate ok y cuatro revisores aprobados con solo bajas; C13, C22 y C24 no tienen test propio",
+      "causa_raiz": "Un criterio que se mide con comandos solo queda visible si alguien corre el comando en la vuelta que se aprueba",
+      "solucion": "grep -c toHaveLength(43) imprime 1; las cinco rutas nuevas están en solo-lectura.test.ts; el filtro de C24 imprime 0 y los dos --stat no imprimen nada; git diff c7473fc..HEAD sin código fuera de .fabrica",
+      "prevencion": "El aprobador corre los comandos de los Cn sin test y compara el sha del gate con HEAD antes de dar listo (FA-111, FA-172)",
+      "firma": "factory/aprobador-mide-cn-por-comando",
+      "alcance": "factory",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/67/04-gate.json",
+          "linea": 3,
+          "extracto": "\"sha\": \"c7473fc49d6e63e1c30400a7a23753b9a5cac7f8\""
+        },
+        {
+          "ruta": ".fabrica/tareas/67/01-spec.md",
+          "linea": 469,
+          "extracto": "el `grep` imprime `1` (hoy `0`: la línea 239 dice `toHaveLength(38)`)"
+        }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "aprobador-02",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Quedan como deuda baja: C14 en la spec dice sha256 de los bytes y la prueba mide el del texto; los tests del núcleo no mandan Origin (RO-118); C23 fija listas a mano (RO-99)",
+      "sintoma": "rev-codigo: bajas en integracion-cierre5.test.ts:871, :415, :364, :778; rev-seguridad: baja en :161",
+      "causa_raiz": "La spec INT-1 · C14 redactó «bytes» donde el hash de la salida es el del texto; la spec de integración exige fijar la tanda entera",
+      "solucion": "No pide vuelta (todas baja). Antes de la auditoría conviene alinear la frase de C14 en 01-spec-INT-1.md con lo que mide 02-pruebas.md, porque el auditor no lee 02-pruebas.md",
+      "prevencion": "El redactor de una spec de integración copia la definición del hash desde el código que la calcula, no desde la intuición",
+      "firma": "spec/hash-texto-vs-bytes",
+      "alcance": "proyecto",
+      "evidencia": [
+        {
+          "ruta": "capabase_core/test/integracion-cierre5.test.ts",
+          "linea": 778
+        }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "inferida",
+      "reglas_relacionadas": [
+        "RO-99",
+        "RO-118"
+      ]
+    }
+  ]
+}

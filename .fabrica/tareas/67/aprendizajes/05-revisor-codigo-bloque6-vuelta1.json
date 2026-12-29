@@ -1,0 +1,52 @@
+{
+  "version": 3,
+  "issue": 67,
+  "agente": "revisor-codigo",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-26T11:45:00Z",
+  "paso": "revision",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · §Escala de severidad", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/01-spec.md", "seccion": "§3, §5, §6", "util": "si" },
+      { "ruta": "capa_estructura_sass/referencias/flow-api-suscripciones.md", "util": "si" },
+      { "ruta": "docs/brain/reglas/capa-servidor.md", "seccion": "RO-106, RO-110, RO-118", "util": "parcial" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-codigo-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "El `anular` de un adaptador nuevo no cumplió «si ya estaba anulada, termina sin cambios», y la batería de contrato no lo prueba",
+      "firma": "tests/contrato-adaptador-incompleto",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "capabase_core/src/cobro/flow.ts", "linea": 257 },
+        { "ruta": "capabase_core/src/cobro/proveedor.ts", "extracto": "Anula en la pasarela una suscripción que ya no sirve (...) Si ya estaba anulada, termina sin cambios" }
+      ],
+      "destino_sugerido": "test",
+      "destino_ruta": "capabase_core/src/cobro/contrato.test-kit.ts",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Caso en la batería: anular dos veces la misma suscripción, con el simulador rechazando la segunda cancelación, resuelve.",
+      "severidad": "media",
+      "confianza": "inferida"
+    },
+    {
+      "id": "revisor-codigo-02",
+      "tipo": "hallazgo_revisor",
+      "resumen": "La spec limitó a un solo export el archivo vecino y el constructor copió un ayudante de montos en vez de exportarlo",
+      "firma": "spec/alcance-fuerza-copia",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": "capabase_core/src/cobro/flow.ts", "linea": 328 },
+        { "ruta": "capabase_core/src/cobro/mercadopago.ts", "linea": 323 }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

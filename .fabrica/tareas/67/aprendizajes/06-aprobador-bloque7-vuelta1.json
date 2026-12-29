@@ -1,0 +1,69 @@
+{
+  "version": 3,
+  "issue": 67,
+  "agente": "aprobador",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-26T13:30:00Z",
+  "paso": "aprobacion-vuelta-1",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · §Escala de severidad · §Carril", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/estado.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/01-spec.md", "seccion": "§3 · §4 · §5 C1-C30 · §6", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/02-pruebas.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/03-construccion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/04-gate.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/05-rev-codigo.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/05-rev-seguridad.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/05-rev-ux.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/05-rev-ui.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/bloques/3/06-aprobacion.json", "seccion": "descarte por archivo fuera de §4", "util": "si" },
+      { "ruta": "capabase_core/src/plataforma/suscripciones.ts", "seccion": "pagoConfirmado (:170-235)", "util": "si" },
+      { "ruta": "capabase_core/src/cobro/aplicar.ts", "seccion": "rechazado, confirmado, montoAviso (:60-166)", "util": "si" },
+      { "ruta": "capa_estructura_sass/src/componentes/plan/dialogo-contratar.tsx", "seccion": ":120-140", "util": "si" },
+      { "ruta": "capa_estructura_sass/src/plataforma/resumen-plataforma.tsx", "seccion": ":25-40 · :92-102", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "aprobador-01",
+      "tipo": "motivo_vuelta_aprobador",
+      "resumen": "Otra vuelta en el bloque 7 (Lemon Squeezy): el calce por intento acepta intentos ya pagados, falta el aviso de devolución en US$, el diálogo de contratar pide datos chilenos con un perfil internacional y los montos se cortan a media cifra",
+      "sintoma": "Gate verde y ninguna alta. Quedan cuatro medias: rev-codigo en suscripciones.ts:192 y aplicar.ts:87; rev-ux, rev-ui y rev-codigo en dialogo-contratar.tsx:130; rev-ui en resumen-plataforma.tsx:35",
+      "causa_raiz": "El constructor cambió la regla del calce (intento y variante en vez de monto) sin revisar el estado `pagado` del intento. En los avisos aplicó «US$» solo a los dos que nombra C12/C13, aunque §3 SÍ dice «los avisos». El diálogo de contratar lo marcó como fuera de alcance, pero C16 y C27 cambian justo qué datos se exigen",
+      "solucion": "Los cuatro pendientes de 06-aprobacion.json, todos en archivos de §4. controlador.ts, fuera de §4 y exigido por C29, se descarta para el constructor y queda para el director",
+      "prevencion": "Cuando una spec cambia la clave de un calce (monto → id propio), el constructor relee cada condición del `find` que usa esa clave, incluido el estado ya consumido. Un «todos los X» de §3 SÍ se recorre con grep de cada X (aquí, cada `avisos.emitir` con `monto`), no solo con los que nombra un Cn. Un texto que deja de servir porque el criterio cambió los datos exigidos no es «fuera de alcance»",
+      "firma": "construccion/calce-cambia-clave-revisar-estado-consumido",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": "capabase_core/src/plataforma/suscripciones.ts", "linea": 192, "extracto": "const intento = x.intentos?.find((i) => i.proveedor === proveedorId && i.suscripcionExterna === claveIntento && calzaPlan(i.planId, i.monto));" },
+        { "ruta": "capabase_core/src/cobro/aplicar.ts", "linea": 87, "extracto": "const conMiles = importe ? `$${formatNumber(importe)}` : undefined;" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "verificable_con_codigo": true,
+      "severidad": "media",
+      "confianza": "medida",
+      "costo": { "vueltas_aprobador": 1 }
+    },
+    {
+      "id": "aprobador-02",
+      "tipo": "leccion",
+      "resumen": "El redactor de la spec deja afuera de §4 el controlador que arma el borrador del formulario y la etapa 2 lo descubre; ya pasó en tres bloques de esta tanda",
+      "sintoma": "02-pruebas.md avisa por FA-128 que controlador.ts falta en §4. El constructor lo toca porque C29 lo exige, y CE1 lo va a marcar en la auditoría junto con contenedor.tsx y tareas-resumen-mensual.test.ts de bloques anteriores",
+      "causa_raiz": "§4 lista la pantalla y el núcleo, pero no la capa intermedia que copia los campos uno por uno (`guardarPlan`, `BorradorPlan`)",
+      "solucion": "Se descarta para el constructor con razón y el director suma la fila a §4 antes de la auditoría",
+      "prevencion": "Al listar en §4 un campo nuevo de un formulario, el redactor sigue su camino desde la pantalla hasta la llamada del SDK (grep del nombre de la función que guarda) y suma cada archivo que copia los campos. Cuando la etapa 2 avisa por FA-128 que falta un archivo, el director corrige §4 antes de construir",
+      "firma": "spec/archivos-a-tocar-sin-capa-intermedia",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/67/02-pruebas.md", "linea": 4, "extracto": "`capa_estructura_sass/src/plataforma/controlador.ts` no está en «Archivos a tocar»." }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    }
+  ]
+}

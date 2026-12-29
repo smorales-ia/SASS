@@ -1,0 +1,91 @@
+{
+  "version": 3,
+  "issue": 67,
+  "agente": "aprobador",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-26T15:30:00Z",
+  "paso": "aprobacion-vuelta-1",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      {
+        "ruta": ".claude/skills/fabrica/referencia.md",
+        "seccion": "§Tanda · §Escala de severidad · §Carril",
+        "util": "si"
+      },
+      {
+        "ruta": ".fabrica/tareas/67/estado.json",
+        "seccion": "historial y tanda.bloques[8]",
+        "util": "si"
+      },
+      {
+        "ruta": ".fabrica/tareas/67/02-pruebas.md",
+        "util": "si"
+      },
+      {
+        "ruta": ".fabrica/tareas/67/03-construccion.md",
+        "util": "si"
+      },
+      {
+        "ruta": ".fabrica/tareas/67/04-gate.json",
+        "util": "si"
+      },
+      {
+        "ruta": ".fabrica/tareas/67/tanda.md",
+        "util": "si"
+      },
+      {
+        "ruta": ".fabrica/tareas/67/bloques/7/06-aprobacion.json",
+        "seccion": "descarte CE1",
+        "util": "si"
+      },
+      {
+        "ruta": "capausuario_nicho_juridico/tests/cierre5-integracion.test.ts",
+        "seccion": ":40-62",
+        "util": "si"
+      },
+      {
+        "ruta": "capausuario_nicho_juridico/tests/cierre4-integracion.test.ts",
+        "seccion": ":135",
+        "util": "si"
+      },
+      {
+        "ruta": "capausuario_nicho_juridico/eslint.config.mjs",
+        "util": "si"
+      }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "aprobador-01",
+      "tipo": "motivo_vuelta_aprobador",
+      "resumen": "Otra vuelta en el bloque 8 (integración): el lint del nicho jurídico cae por un `Promise<any>` en la prueba de integración que escribió la etapa 2, y sin gate verde la revisión no corrió",
+      "sintoma": "04-gate.json ok=false solo por lint: capausuario_nicho_juridico/tests/cierre5-integracion.test.ts:48:110 no-explicit-any. Los demás pasos en verde y las 22 pruebas pasan. No hay 05-rev-*.json del bloque",
+      "causa_raiz": "El probador-rojo copió el ayudante `ok`/`llamar` de las pruebas del núcleo (capabase_core/test/*.test.ts usan `Promise<any>` y ese paquete no corre eslint con next/typescript) a una prueba del nicho, cuyo eslint sí prohíbe `any`. Verificó con vitest y typecheck, pero no con el lint del paquete donde escribió",
+      "solucion": "Pendiente [probador-rojo]: tiparlo genérico como capausuario_nicho_juridico/tests/cierre4-integracion.test.ts:135 y repetir lint del nicho; luego gate y los cuatro revisores",
+      "prevencion": "El probador-rojo corre el lint del paquete de cada prueba nueva (`pnpm --filter <paquete> lint`) antes de cerrar la etapa 2, sobre todo cuando copia un ayudante desde otro paquete con otras reglas de eslint",
+      "firma": "pruebas/lint-del-paquete-destino-al-copiar-ayudante",
+      "alcance": "factory",
+      "evidencia": [
+        {
+          "ruta": "capausuario_nicho_juridico/tests/cierre5-integracion.test.ts",
+          "linea": 48,
+          "extracto": "const llamar = async (metodo: string, ruta: string, cookie: string, body?: unknown, status = 200): Promise<any> => {"
+        },
+        {
+          "ruta": "capausuario_nicho_juridico/tests/cierre4-integracion.test.ts",
+          "linea": 135,
+          "extracto": "const ok = async <T = Record<string, unknown>>(metodo: string, ruta: string, init: Llamada = {}, estado = 200): Promise<T> => {"
+        }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "verificable_con_codigo": true,
+      "severidad": "media",
+      "confianza": "medida",
+      "costo": {
+        "vueltas_aprobador": 1
+      }
+    }
+  ]
+}

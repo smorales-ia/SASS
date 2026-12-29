@@ -1,0 +1,40 @@
+{
+  "version": 3,
+  "issue": 67,
+  "agente": "probador-rojo",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-26T04:11:00Z",
+  "paso": "pruebas",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda, §Candado por agente", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/06-aprobacion.json", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "probador-rojo-01",
+      "tipo": "motivo_vuelta_aprobador",
+      "resumen": "Un await dentro de rejects.toBeInstanceOf(...) deja la promesa ya creada sin manejador: los casos pasan y vitest sale con código 1.",
+      "sintoma": "9/9 pasadas, 4 Unhandled Rejection y exit 1; el gate no llegó a los demás paquetes.",
+      "causa_raiz": "El argumento del matcher (un import dinámico) se evalúa después de crear la promesa que rechaza. En la fase roja no se vio porque el caso fallaba antes, por módulo inexistente.",
+      "solucion": "Resolver la clase en una constante antes de crear la promesa.",
+      "prevencion": "Ningún await en los argumentos de un matcher que sigue a rejects o resolves.",
+      "firma": "tests/await-en-matcher-de-rejects",
+      "alcance": "plataforma:vitest",
+      "evidencia": [
+        {
+          "comando": "cd capabase_core && TZ=UTC pnpm exec vitest run test/carpeta-contrato.test.ts",
+          "extracto": "Antes (06-aprobacion.json): 9/9 pasadas · 4 errors · exit 1. Después: Test Files 1 passed (1) · Tests 9 passed (9) · exit 0"
+        }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -nE '(rejects|resolves)\\.[a-zA-Z]+\\(await ' en los archivos de test",
+      "severidad": "media",
+      "confianza": "medida"
+    }
+  ]
+}

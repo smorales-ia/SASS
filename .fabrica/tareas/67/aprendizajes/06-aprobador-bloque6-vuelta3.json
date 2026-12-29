@@ -1,0 +1,48 @@
+{
+  "version": 3,
+  "issue": 67,
+  "agente": "aprobador",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-26T12:35:00Z",
+  "paso": "aprobacion-vuelta-3",
+  "vuelta": 3,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · §Escala de severidad · §Carril", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/estado.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/02-pruebas.md", "seccion": "Vuelta 3 · gemelos del núcleo", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/03-construccion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/04-gate.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/05-rev-codigo.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/05-rev-seguridad.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/05-rev-ux.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/05-rev-ui.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/06-aprobacion.json", "seccion": "vuelta 2", "util": "si" },
+      { "ruta": "capabase_core/test/cobro-flow.test.ts", "seccion": "C10 (:439) y C16 (:537)", "util": "si" },
+      { "ruta": "capabase_core/src/cobro/flow.ts", "seccion": "anular (:256-266)", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "aprobador-01",
+      "tipo": "regla_aplicada",
+      "resumen": "Bloque 6 listo en vuelta 3: el pendiente [probador-rojo] con gemelos en verde cubrió la conducta del núcleo sin que el constructor tocara código",
+      "sintoma": "Vuelta 2 dejó conducta nueva del núcleo (cambios.ts:103, catch de anular) sin prueba y los tests de §4 en el candado",
+      "causa_raiz": "Los tests de §4 están en el candado del constructor; solo el probador-rojo puede sumar el gemelo",
+      "solucion": "El probador-rojo agregó dos casos que nacen en verde y los comprobó por mutación; gate verde con sha b475cc0 y los cuatro revisores aprueban",
+      "prevencion": "Emitir el pendiente [probador-rojo] en la misma vuelta en que se pide un cambio de conducta del núcleo (firma factory/pendiente-sin-test-por-candado)",
+      "firma": "factory/pendiente-sin-test-por-candado",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": "capabase_core/test/cobro-flow.test.ts", "linea": 537, "extracto": "C16 · cambiar de plan con Flow y cancelación pendiente responde 409 sin tocar nada" },
+        { "ruta": ".fabrica/tareas/67/04-gate.json", "extracto": "\"ok\": true, \"sha\": \"b475cc0c8b1047bbdf9aa71f79427e8013aa95a9\"" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/agents/aprobador.md",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

@@ -1,0 +1,49 @@
+{
+  "version": 3,
+  "issue": 67,
+  "agente": "aprobador",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-26T07:40:00Z",
+  "paso": "aprobacion-vuelta-3",
+  "vuelta": 3,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Tanda · §Escala de severidad · §Carril", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/estado.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/02-pruebas.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/03-construccion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/04-gate.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/05-rev-codigo.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/05-rev-seguridad.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/05-rev-ux.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/05-rev-ui.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/06-aprobacion.json", "seccion": "vuelta 2", "util": "si" },
+      { "ruta": "capabase_core/src/engine/capabase.ts", "seccion": "crearDesdeCarpeta · insumosNuevos (git diff 884aec2 HEAD)", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "aprobador-01",
+      "tipo": "leccion",
+      "resumen": "Un arreglo pedido en la vuelta 2 sobre código cuyo test está en el candado queda sin caso propio en el repo: se cierra por lectura y su prueba pasa a INT-1",
+      "sintoma": "Vuelta 3 del bloque 3: los dos pendientes (try/catch en crearDesdeCarpeta y numeración de nombres repetidos en insumosNuevos) están en el diff y el gate está verde en 45a5375 (= código de HEAD), pero ninguno tiene un caso en carpeta-vigilada.test.ts; el constructor los probó con un test temporal que borró por CE1",
+      "causa_raiz": "Los pendientes de la vuelta 2 eran de código (rev-codigo) y el test que los cubriría está en el candado; el aprobador no los acompañó con un pendiente [probador-rojo] para sumar el caso",
+      "solucion": "listo: gate ok, sin bloqueantes ni altas; las dos medias abiertas (aislamiento.test.ts fuera de §4 y activadaPor como decisión de producto) se repiten en descartes; los casos que faltan quedan como baja para INT-1",
+      "prevencion": "Cuando un pendiente del aprobador cambia un comportamiento que ningún test del candado mide, sumar en la misma vuelta un pendiente [probador-rojo] con el caso, para que el arreglo quede probado en el repo y no solo por lectura",
+      "firma": "metodo/pendiente-de-codigo-sin-caso-en-candado",
+      "alcance": "factory",
+      "reglas_relacionadas": ["RF-78"],
+      "evidencia": [
+        { "comando": "git diff 45a5375 HEAD --stat -- . ':(exclude).fabrica'", "extracto": "(vacío)" },
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 2340, "extracto": "try { await this.sumarTomados(job, await this.insumosNuevos(job, archivos), POR_CARPETA_VIGILADA); } catch (e) {" }
+      ],
+      "costo": { "vueltas_aprobador": 0 },
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "En 06-aprobacion.json de una otra_vuelta, cada pendiente [rev-codigo] que cambia comportamiento va acompañado de un [probador-rojo] o de un test ya existente que lo mide",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

@@ -149,7 +149,7 @@ describe("#64 RF-49 · la tarea", () => {
     expect(TAREAS.filter((t) => (t.nombre as string) === "respaldo")).toEqual([{ nombre: "respaldo", frecuencia: "diaria" }]);
     expect(lista.indexOf("respaldo")).toBeGreaterThan(lista.indexOf("limpieza"));
     // #66 RF-72 suma `vencimientos` después de `respaldo` (su posición la mide tareas-vencimientos.test.ts)
-    expect(lista.filter((n) => n !== "respaldo" && n !== "vencimientos" && n !== "resumen_mensual")).toEqual(["purga", "prueba", "cobros", "morosidad", "cuota", "bienvenida", "avisos", "limpieza"]);
+    expect(lista.filter((n) => n !== "respaldo" && n !== "vencimientos" && n !== "resumen_mensual" && n !== "noche")).toEqual(["purga", "prueba", "cobros", "morosidad", "cuota", "bienvenida", "avisos", "limpieza"]);
 
     const m = await crear();
     enT("2026-12-11T15:00:00.000Z");

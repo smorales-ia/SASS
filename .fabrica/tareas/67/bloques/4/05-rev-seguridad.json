@@ -1,0 +1,39 @@
+{
+  "revisor": "seguridad",
+  "veredicto": "aprobado",
+  "vuelta": 3,
+  "bloque": 4,
+  "revisado": {
+    "diff": "Bloque entero: git diff e9dfa6d...HEAD -- . ':(exclude).fabrica' → 39 archivos, +2105/−68. Vuelta 3 (49762fe..HEAD, sin .fabrica): 10 archivos, +215/−81 (commits 5079292 del probador y 31b0605 del constructor). Leídos enteros los 5 archivos de código de la vuelta: capabase_core/src/noche/noche.ts, capa_estructura_sass/src/marco/trabajo-nocturno.tsx, capa_estructura_sass/src/plataforma/detalle-empresa.tsx, controlador.ts y contenedor.tsx; del núcleo, los tramos tocados y sus vecinos (capabase.ts:440-477 dependencias, :599-619 lanzar, :2544-2692 process/iniciarLectura/night*/procesarDeNoche/guardarVistaPrevia, :3160-3180 approve, :3756-3797 deleteOrg), handler.ts:756-764 y :814, acciones.ts:118-135, rutas.ts:168-171 y :195.",
+    "sha_gate_vs_head": "04-gate.json sha 31b0605; git diff 31b0605 HEAD --stat -- . ':(exclude).fabrica' → vacío: el gate probó el código de HEAD (3de72c5 solo agrega informes).",
+    "secretos": "CE2 OK según 03-construccion.md; barrido propio con Grep sobre los 7 archivos nuevos: solo `secret: \"secreto-de-prueba\"` (trabajo-nocturno.test.ts:117) y la clave `secreta123` (:133, :151), valores de prueba obvios; correos solo `*@prueba.test`; sin RUT, teléfono ni monto real. git diff --name-only del bloque: ningún .env*, .data/, idea_base/, .claude/, .github/, railway ni doppler.",
+    "cliente": "detalle-empresa.tsx ya no importa `api` (solo tipos, :11): la acción va por la prop `onTrabajoNocturno` → controlador.ts:163-171 (`p.nightWork`, error por `fallo(e)` → `mensajeDeError`, 401 lleva a entrar) → contenedor.tsx:328-332. Las tres piezas de marco/trabajo-nocturno.tsx solo llaman al SDK (api.night, saveNight, nightNow); el estado de módulo nuevo (`ultimaCola`, `escribiendo`) guarda solo ids y nombres de operaciones; los `href` salen de `hrefOperacion` del nicho con el jobId del servidor (inicio/page.tsx:84). Ningún fetch al almacenamiento ni variable de servidor.",
+    "servidor_revalida": "Si `ultimaCola` quedara desactualizada, `PUT night` responde 404 «No encontramos este documento» antes del primer `update` (noche.ts:178-182: la comprobación de pertenencia va antes de cualquier escritura). Las 4 rutas de empresa siguen en RUTAS (rutas.ts:168-171) con sesión y, las mutaciones, cuenta activa + editor + habilitado antes de leer el cuerpo (handler.ts:759-764, capabase.ts:2579-2583); el cuerpo de PUT night por bodyAcotado (RO-110). La del operador con lista de IP, sesión de operador y mismo origen (handler.ts:877-885), motivo obligatorio y dos bitácoras (acciones.ts:124-133).",
+    "datos_y_rn_11": "La dependencia `procesarDeNoche` (capabase.ts:465-475) registra la lectura en `this.running` y, al terminar, borra `orgs/<id>` solo si la empresa ya no existe en la base: el mismo patrón que `lanzar` (:608) y lo mismo que `deleteOrg` hace en :3793 tras esperar `running` (:3791-3792); redundante y seguro. `aLaColaDeDia` relee la operación (noche.ts:269-270) y salta la que ya salió de la lista o se está leyendo: no anota «no_procesada» a una operación que no pasó por la cola. La vista previa sigue bajo jobDir/vista-previa (:2689), fuera de outputs y de orgFolderRoot; approve la borra (:3170-3177); deleteJob → limpiarTrabajo borra jobDir. Nada escribe en la carpeta de entrega.",
+    "factory": "Sin cambios en .claude/, .github/, hooks, guardia ni railway.json; sin llave de tanda en issue.md.",
+    "adjuntos": "El pedido no trae adjuntos (no existe <T>/adjuntos/ ni 00-adjuntos.md)."
+  },
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/plataforma/acciones.ts",
+      "linea": 126,
+      "detalle": "Sigue igual que en la vuelta 2: `const habilitado = input.habilitado === true;` trata un cuerpo sin `habilitado`, o con un valor no booleano, como «deshabilitar», y la línea 130 quita entonces todas las marcas «Para la noche» de la empresa (S4). Un cuerpo mal formado del operador produce un borrado de marcas en vez de un 400. Riesgo acotado: la ruta exige lista de IP, sesión de operador, mismo origen y motivo. El constructor lo declaró como desvío en 03-construccion.md.",
+      "sugerencia": "Exigir `typeof input.habilitado === \"boolean\"` y, si no, `HttpError(400, …)` con el texto de datos inválidos que ya usan las demás acciones de `sobreEmpresa`, antes de escribir nada."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/engine/capabase.ts",
+      "linea": 2612,
+      "detalle": "Sigue igual que en la vuelta 2 (la línea se movió de 2600 a 2612 por el cambio de :465-475): `nightPreview` entrega los bloques de la vista previa (datos leídos del cliente) sin `registrarAcceso`, mientras que `GET jobs/:id/outputs/:salida?format=blocks` registra «visto» (handler.ts:724). Quién vio el borrador nocturno no queda en la bitácora de accesos de RF-75. La spec no lo pide (no es una salida), por eso es baja.",
+      "sugerencia": "Decidir en INT-1 o en una tarea aparte si la vista previa nocturna deja «visto» en la bitácora de accesos; si sí, llamar a `registrarAcceso` con `vistaPrevia.id` en el caso del handler."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/api/handler.ts",
+      "linea": 814,
+      "detalle": "Sigue igual que en la vuelta 2: `POST plataforma/orgs/:id/night-work` lee el cuerpo con `body(req)` (sin tope), como las demás acciones del operador (RO-110 lo anota como «resto conocido» de las rutas JSON). Coherente con sus hermanas y detrás de la lista de IP y la sesión del operador; se deja constancia, no se exige aquí.",
+      "sugerencia": "Cuando se cierre el issue `api/json-publico-sin-tope`, pasar esta ruta a `bodyAcotado` junto con las demás acciones del operador."
+    }
+  ]
+}

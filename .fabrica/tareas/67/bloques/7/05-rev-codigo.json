@@ -1,0 +1,48 @@
+{
+  "revisor": "codigo",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "capa_estructura_sass/src/plataforma/controlador.ts",
+      "linea": 202,
+      "detalle": "Sigue fuera de «Archivos a tocar» de las specs de la tanda (descartado por el aprobador en las vueltas 1 y 2, pendiente del director): sin la fila, CE1 falla en la auditoría.",
+      "sugerencia": "El director suma la fila a §4 antes de la auditoría, como dice el descarte de 06-aprobacion.json. No es trabajo del constructor."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capa_estructura_sass/src/lib/formato.ts",
+      "linea": 53,
+      "detalle": "Se mantiene de la vuelta 1: el formato «US$ » está en formatoUSD y en montoAviso (cobro/aplicar.ts:163); la regla del precio en dólares está en planes.ts, lista-planes.tsx y contrato.test-kit.ts (FA-05, FA-55).",
+      "sugerencia": "Exportar desde el SDK el prefijo y la expresión y usarlos en el núcleo y en las pantallas."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capa_estructura_sass/src/contenedores/configuracion/pagina-empresa.tsx",
+      "linea": 98,
+      "detalle": "Se mantiene: la traducción de TypeError no ocurre en producción (el SDK ya entrega ApiError con SIN_CONEXION) y ocultaría un TypeError de programación como falta de conexión.",
+      "sugerencia": "Decir en el comentario que cubre solo un rechazo no envuelto por el SDK, o que la etapa 2 haga rechazar C26 con ApiError(0, SIN_CONEXION) y quitar el catch."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/client.ts",
+      "linea": 109,
+      "detalle": "Se mantiene: el comentario de ROTULOS_PERFIL_INTERNACIONAL no dice que vive en el núcleo por el filtro \\blegal de capa_estructura_sass/src/paquete.test.ts.",
+      "sugerencia": "Agregar esa razón al comentario para que nadie lo devuelva al paquete."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/cobro/lemonsqueezy.ts",
+      "linea": 282,
+      "detalle": "Se mantiene: «sincronizar lo recupera» no es cierto para el primer pago, porque sin suscripcionExterna sincronizar devuelve [].",
+      "sugerencia": "Corregir a: `sincronizar` recupera solo pagos de una suscripción ya anotada; el primer pago sin custom_data se confirma con la cuenta real."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capa_estructura_sass/src/lib/formato.ts",
+      "linea": 73,
+      "detalle": "Para el responsable, sin cambios: un plan con variante y sin precioUsd se muestra en pesos con «+ IVA», pero contratar cobra en dólares.",
+      "sugerencia": "Sin cambio de código ahora; llevarlo a las preguntas del informe final (exigir precioUsd cuando hay variante, o mandar ese plan a cobro manual)."
+    }
+  ]
+}

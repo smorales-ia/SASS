@@ -101,6 +101,7 @@ nuevas y cambios:
 | `bitacora_plataforma` | plataforma | `id, operadorId, accion, orgId?, motivo, detalle, fecha` |
 | `tareas_corridas` | plataforma | `id = <tarea>:<fecha Santiago>`, `inicio, fin, resultado` (candado de idempotencia) |
 | `eventos_cobro` | plataforma | `id = <proveedor>:<id externo>`, `recibido, procesado` (idempotencia de notificaciones) |
+| `cola_trabajos` | plataforma | `id = <tipo>:<jobId>`, `tipo (leer·generar·leer_cierre·generar_cierre), orgId, jobId, por, estado (pendiente·en_curso), intentos, servidor?, vence?, creado` (cola de leer y generar, RF-79: un trabajo en curso por empresa, 1 intento + 3 reintentos; se quita al terminar) |
 
 Las colecciones **por empresa** solo se acceden con el acceso filtrado (§4). Las **globales** y de **plataforma**
 tienen una lista cerrada de funciones que las usan, comprobada por una prueba (§4.3).
