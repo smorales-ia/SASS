@@ -2,8 +2,8 @@
   "id": "46",
   "titulo": "[lección a código] Que toda ruta que recibe archivos o avisos de internet tenga un tope de tamaño",
   "rama": "fabrica/46-tope-tamano-rutas-internet",
-  "etapa": "pruebas",
-  "vueltas": 0,
+  "etapa": "construccion",
+  "vueltas": 1,
   "riesgo": null,
   "bloqueo": null,
   "espera": null,
@@ -24,6 +24,12 @@
       "etapa": "spec",
       "resultado": "ok",
       "fecha": "2026-12-29T17:03:57.676Z",
+      "sesion": "cse_012gisQQ9St2RhCZxaiFwR94"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "rojo",
+      "fecha": "2026-12-29T17:05:53.124Z",
       "sesion": "cse_012gisQQ9St2RhCZxaiFwR94"
     }
   ],
