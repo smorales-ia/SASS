@@ -218,6 +218,54 @@
         "patron": "capausuario_nicho_juridico/plantillas/**",
         "motivo": "plantilla fija de la escritura: texto legal que llega a notaría",
         "excepto_tests": false
+      },
+      {
+        "nivel": "alto",
+        "patron": "capausuario_nicho_juridico/scripts/construir-plantilla.mjs",
+        "motivo": "genera la plantilla fija de la escritura: su texto legal cambia aunque el .docx no esté en el diff",
+        "excepto_tests": false
+      },
+      {
+        "nivel": "alto",
+        "patron": "capabase_core/src/plantillas/**",
+        "motivo": "matrices y plantillas propias: escribe la base y el almacenamiento de todos los SaaS",
+        "excepto_tests": true
+      },
+      {
+        "nivel": "alto",
+        "patron": "capabase_core/src/entrada/**",
+        "motivo": "correo de entrada: ruta pública con secreto que escribe y borra en la base de todos los SaaS",
+        "excepto_tests": true
+      },
+      {
+        "nivel": "alto",
+        "patron": "capabase_core/src/seguimiento/**",
+        "motivo": "enlaces públicos por token: datos de una empresa sin sesión",
+        "excepto_tests": true
+      },
+      {
+        "nivel": "alto",
+        "patron": "capausuario_nicho_*/middleware.ts",
+        "motivo": "qué rutas del nicho abren sin sesión",
+        "excepto_tests": false
+      },
+      {
+        "nivel": "alto",
+        "patron": "capabase_core/src/carpeta/**",
+        "motivo": "carpeta del cliente: credenciales cifradas de OneDrive y Google Drive y borrados en la cuenta del cliente",
+        "excepto_tests": true
+      },
+      {
+        "nivel": "alto",
+        "patron": "capabase_core/src/cola/**",
+        "motivo": "cola persistente con reintentos que procesa los documentos de todos los SaaS",
+        "excepto_tests": true
+      },
+      {
+        "nivel": "alto",
+        "patron": "capabase_core/src/noche/**",
+        "motivo": "trabajo de la noche: procesa documentos y manda correos reales de todos los SaaS",
+        "excepto_tests": true
       }
     ]
   },
