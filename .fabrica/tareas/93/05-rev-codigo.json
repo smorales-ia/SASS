@@ -1,0 +1,27 @@
+{
+  "revisor": "codigo",
+  "veredicto": "cambios",
+  "hallazgos": [
+    {
+      "severidad": "media",
+      "archivo": "capausuario_nicho_juridico/app/(app)/operaciones/[id]/revision/page.tsx",
+      "linea": 271,
+      "detalle": "Con un guardado rechazado, el borrador queda en el campo pero el dato del servidor es el anterior, y la pantalla no lo cuenta: `blocked` (línea 271) no mira `saveErrors`, el pie dice «Cambios guardados» (línea 434) y «Aprobar y generar» queda habilitado, así que se genera con el valor anterior mientras el campo muestra otro. `approve()` espera `queue.current` (línea 247), que traga el error. Además, con «Solo lo pendiente» (línea 362) la fila con error puede quedar oculta y, como se quitó el aviso flotante, el error no se ve. Marcar la casilla de confirmar de esa fila borra el mensaje (`sinClaves` en `save`) y deja el borrador sin guardar a la vista. Antes de este cambio el borrador se limpiaba y la pantalla mostraba el valor real.",
+      "sugerencia": "En revision/page.tsx: (1) `const sinGuardar = Object.keys(saveErrors).length > 0;` y sumarlo a `blocked`; (2) en el pie, cuando `saving === 0 && sinGuardar`, mostrar un texto sobrio en vez de «Cambios guardados» (p. ej. «Hay cambios sin guardar», en `text-danger`); (3) en `shown`, incluir `|| saveErrors[f.key]`; (4) en `save`, no quitar el error de una clave cuando la petición solo trae `confirmed` y esa clave tiene borrador (`changes[k].value === undefined && editing[k] !== undefined`). En informe-final/page.tsx (línea 358) aplicar (2) y (4)."
+    },
+    {
+      "severidad": "media",
+      "archivo": "capabase_core/src/engine/capabase.ts",
+      "linea": 2985,
+      "detalle": "La `note` de S2 («El texto leído tiene 30.001 caracteres, más que el máximo de 30.000. Revísalo completo antes de confirmar.») no se quita cuando la persona corrige el dato: `reviewFields` cambia `value` y `origin` y conserva `cur.note`. La fila (`field-row.tsx`, `state.note`) sigue avisando que el texto se pasa cuando ya cabe.",
+      "sugerencia": "Dentro de `if (nv !== cur.value)`, quitar de `cur.note` el aviso de largo del valor anterior: `const antes = overLength(def, cur.value); if (antes && cur.note) cur.note = cur.note.replace(tooLongReadNote(antes), \"\").trim() || undefined;` (antes de asignar `cur.value = nv`). Agregar el caso en una prueba nueva del núcleo o anotarlo para la etapa 2 (no editar el candado)."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/engine/capabase.ts",
+      "linea": 1384,
+      "detalle": "`nuevo = stored[f.key] !== v` mide el campo completo: en un `rows`, cambiar una fila vuelve a medir todas, así que una fila ya guardada que se pasa (solo posible por una semilla) da 400 pese a que el comentario y CONTRATO-UI dicen que lo guardado no se vuelve a medir. La excepción de «lo ya guardado» (aquí y en `reviewFields`) no tiene prueba.",
+      "sugerencia": "Precisar el comentario y la frase de CONTRATO-UI: no se vuelve a medir el campo que llega igual a como estaba guardado (una lista `rows` cambiada se mide entera)."
+    }
+  ]
+}

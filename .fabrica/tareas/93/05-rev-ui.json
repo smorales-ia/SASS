@@ -1,0 +1,34 @@
+{
+  "revisor": "ui",
+  "veredicto": "cambios",
+  "hallazgos": [
+    {
+      "severidad": "alta",
+      "archivo": "capausuario_nicho_juridico/app/(app)/operaciones/[id]/revision/page.tsx",
+      "linea": 445,
+      "detalle": "Con un guardado rechazado (400 de largo o sin red) el campo conserva el texto sin guardar, pero 'blocked' (linea 271) no mira saveErrors: si no hay pendientes ni errores, 'Aprobar y generar' queda habilitado y la barra dice 'Cambios guardados' (linea 434). approve() espera la cola, que traga el error, y genera con el valor anterior, distinto del que se ve en pantalla (ADR-010: la persona aprueba algo que no es lo que sale). Antes el borrador se descartaba y el campo volvia al valor guardado. Igual en informe-final/page.tsx:358 ('Cambios guardados') y :499 ('Generar informe final' habilitado). Ademas, con 'Solo lo pendiente' (linea 362) la fila con el error se puede ocultar, y como ya no hay aviso flotante no queda ninguna señal; confirmar esa misma fila borra el mensaje (linea 187) y deja el borrador sin guardar.",
+      "sugerencia": "Mientras haya claves en saveErrors: deshabilitar 'Aprobar y generar' y 'Generar informe final' (en informe-final hay que subir ese estado a Cierre), mostrar en la barra y en el encabezado 'Hay cambios sin guardar' en vez de 'Cambios guardados', y en el filtro de la linea 362 incluir las filas con saveErrors[f.key]. approve() ademas debe abortar si el guardado encolado justo antes fallo (usar un ref, no el estado del render). El borrador debe seguir en el campo (C22)."
+    },
+    {
+      "severidad": "media",
+      "archivo": "capausuario_nicho_juridico/app/(app)/operaciones/[id]/revision/page.tsx",
+      "linea": 212,
+      "detalle": "En listas y si/no, despues de un guardado fallido no se puede volver al valor guardado: pick() retorna antes si value es igual a job.fields[key].value, sin limpiar el borrador. El Switch o el Select siguen mostrando la opcion que fallo (controlados por draft) y elegir la original no hace nada, hasta recargar. Antes el borrador se limpiaba siempre. Igual en informe-final/page.tsx:345.",
+      "sugerencia": "if (value === (job.fields[f.key]?.value ?? \"\")) return clearDraft(f.key);"
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capausuario_nicho_juridico/components/review/field-row.tsx",
+      "linea": 129,
+      "detalle": "El Textarea usa field-sizing-content sin alto maximo; ahora un longtext admite 30.000 caracteres (antes 4.000), que a 375 px son cientos de lineas dentro de una sola fila y alejan los datos siguientes y el mensaje de error.",
+      "sugerencia": "Acotar el alto con desplazamiento propio (p. ej. max-h-[50svh] en el className del Textarea)."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capausuario_nicho_juridico/app/(app)/operaciones/[id]/revision/page.tsx",
+      "linea": 271,
+      "detalle": "Si se sube la matriz con la clausula despues de revisar, el aviso guardado en job.issues mantiene 'Aprobar y generar' deshabilitado hasta que se guarde algun dato, y la pantalla no lo dice. La API si aprueba (C12). Esta previsto en la spec (S7, pregunta P2, no bloquea).",
+      "sugerencia": "Dejarlo como pendiente para el responsable junto con P2 (recalcular los avisos al abrir la revision)."
+    }
+  ]
+}

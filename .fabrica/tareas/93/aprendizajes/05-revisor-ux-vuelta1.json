@@ -1,0 +1,37 @@
+{
+  "version": 3,
+  "issue": 93,
+  "agente": "revisor-ux",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-29T23:30:00Z",
+  "paso": "revision",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Escala de severidad", "util": "si" },
+      { "ruta": ".fabrica/tareas/93/01-spec.md", "seccion": "§3, C22, S1-S7", "util": "si" },
+      { "ruta": "CLAUDE.md", "seccion": "Reglas de oro", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-ux-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Conservar el borrador tras un error de guardado exige bloquear la acción final y no decir «Cambios guardados»",
+      "sintoma": "Aprobar queda habilitado con un valor en pantalla que no se guardó",
+      "causa_raiz": "La spec pidió conservar el borrador y C22 solo mira la fuente; ningún criterio cubre aprobar, confirmar ni volver al valor anterior tras el error",
+      "solucion": "Sumar los errores de guardado a la condición de bloqueo y revisar confirmar y pick",
+      "firma": "ui/borrador-sin-guardar-no-bloquea",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["ADR-010"],
+      "evidencia": [
+        { "ruta": "capausuario_nicho_juridico/app/(app)/operaciones/[id]/revision/page.tsx", "linea": 271, "extracto": "const blocked = pendingKeys.length > 0 || errorIssues.length > 0;" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "alta",
+      "confianza": "inferida"
+    }
+  ]
+}
