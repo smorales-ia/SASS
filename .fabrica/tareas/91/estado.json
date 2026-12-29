@@ -6,11 +6,7 @@
   "vueltas": 0,
   "riesgo": null,
   "bloqueo": null,
-  "espera": {
-    "motivo": "relevo de sesión · corte: límite de uso · reset 2026-12-29T19:20:00.000Z",
-    "desde": "2026-12-29T19:13:03.621Z",
-    "ultima": "2026-12-29T19:13:03.621Z"
-  },
+  "espera": null,
   "historial": [
     {
       "etapa": "recepcion",
@@ -47,6 +43,12 @@
       "resultado": "en espera: relevo de sesión · corte: límite de uso · reset 2026-12-29T19:20:00.000Z",
       "fecha": "2026-12-29T19:13:03.621Z",
       "sesion": "cse_012gisQPfFjgHKzR8Pye6dfP"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "reanudada",
+      "fecha": "2026-12-29T19:22:49.866Z",
+      "sesion": "cse_012gisQPWNBjaHmsxo3TcYKC"
     }
   ],
   "issue_huella": "29b214a309903777"
