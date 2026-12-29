@@ -1,0 +1,56 @@
+{
+  "version": 3,
+  "issue": 46,
+  "agente": "aprobador",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-29T17:22:00Z",
+  "paso": "aprobacion-vuelta-1",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Escala de severidad, §Carril", "util": "si" },
+      { "ruta": ".fabrica/tareas/46/01-spec.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/46/02-pruebas.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/46/03-construccion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/46/04-gate.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/46/05-rev-codigo.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/46/05-rev-seguridad.json", "util": "si" },
+      { "ruta": "docs/brain/reglas/capa-servidor.md", "seccion": "RO-118", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "aprobador-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Un guardia de conteo con dos literales independientes (sitios 7, filas 8) se pone en verde subiendo el número sin sumar la ruta; queda como deuda baja",
+      "firma": "tests/guardia-conteo-atado",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-110"],
+      "evidencia": [
+        { "ruta": "capabase_core/test/topes-cuerpo.test.ts", "linea": 323, "extracto": "expect(archivos, aviso).toBe(7); ... expect(probadas).toHaveLength(8);" },
+        { "ruta": ".fabrica/tareas/46/05-rev-codigo.json", "extracto": "lo anotaron el constructor y los dos revisores como baja" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "expect(probadas).toHaveLength(archivos + 1) en lugar del 8 literal",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "aprobador-02",
+      "tipo": "decision_tomada",
+      "resumen": "Tarea de tipo test sin rojo: se aprueba con C1-C4 visibles en el diff y el archivo en verde (10/10), aunque no se probó que los casos fallen al quitar un tope",
+      "firma": "tests/tarea-test-sin-rojo",
+      "alcance": "factory",
+      "evidencia": [
+        { "comando": "pnpm exec vitest run test/topes-cuerpo.test.ts (en capabase_core/)", "extracto": "Test Files 1 passed (1) · Tests 10 passed (10)" },
+        { "ruta": ".fabrica/tareas/46/02-pruebas.md", "extracto": "No se comprobó en ejecución que C1, C2 y C4 se pongan rojos al quitar un tope: el candado bloqueó la copia de src" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

@@ -16,3 +16,11 @@ Reglas RO sobre cómo se escriben las pruebas del núcleo y de los nichos. Numer
   #64, 17 pruebas por el cierre por inactividad y el tope por IP, vueltas de los bloques 2, 5 y 6 y CE1; en #66, 10
   fugas y gates rojos en los bloques 3, 5 y 6). Causa: la prueba fijaba un conteo o una posición, o daba por hecho el
   valor por omisión de antes. Desde 2026-12-08, #18 · #22 · #27 · #64 · #66.
+- **RO-119 · Una prueba que lee el código fuente no se pasa subiendo un número:** un guardia que busca en el código
+  (una expresión sobre `handler.ts`, un `grep` de un criterio) también ve los comentarios: los salta antes de contar, o
+  quien escribe el código no nombra ahí lo que el guardia busca. Cuenta la función que importa (`formularioConTope(`),
+  no la llamada con sus argumentos ni el nombre del parámetro (`req`). Sus conteos se atan entre sí o a la tabla que
+  los origina (filas probadas = sitios hallados), nunca dos números sueltos que se suben a mano. TypeScript 7 no expone
+  `createSourceFile`: el guardia trabaja sobre el texto. Síntoma: en #18 un criterio de `grep` contaba el nombre de una
+  colección escrito en un comentario; en #46 `req.text()` aparecía en un comentario de `handler.ts` y el guardia de
+  topes se ponía verde subiendo 7 y 8 sin sumar la ruta (cinco capturas). Desde 2026-12-29, #18 · #46.

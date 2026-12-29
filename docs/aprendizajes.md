@@ -384,3 +384,56 @@ capturas 155 válidas, 5 inválidas (`00-recepcion`, `04-probador-gate-bloque7-v
   notarías, equivalencias) quedaron como supuestos o en las Respuestas del issue (`spec/casos-abiertos-tanda-67`).
 **Destino:** 15 lecciones al buzón (165 en total); issue pedido para la guardia de aislamiento y para los casos abiertos
 de la tanda; riesgo alto para `carpeta/`, `cola/` y `noche/` y filas del índice, al PR de reglas.
+
+### 2026-12-29 — Tarea #46 · Lección a código: tope de tamaño en toda ruta que recibe archivos o avisos
+**Contexto:** issue pedido por el bibliotecario (`api/cuerpo-sin-tope`), riesgo bajo, auditoría PASA. El código ya lo hacía
+desde la tanda #63: la tarea quedó de tipo test, con la prueba de tope de matrices, propuesta desde un documento y cierre, y
+un guardia que cuenta los lectores de archivo en `capabase_core/test/topes-cuerpo.test.ts`.
+**Números:** 34,5 min (auditoría 9,7, gate 8,1) · gate 1 verde / 0 rojos · revisión 2 aprobado, 0 cambios · otra vuelta del
+aprobador 0 · retomas 0 · esperas 0 · 0 relanzados · capturas 11 válidas, 0 inválidas · 24 ítems · 4 «no encontrado» ·
+1 fuga.
+**Inconvenientes:**
+- `factory/leccion-ya-construida`: el pedido llegó cuando una tanda posterior ya lo había cerrado; faltaban solo pruebas
+  de rutas que #66 sumó sin probar (`01-redactor-spec:redactor-spec-03`, `00-recepcion:recepcion-02`). Ligada: las
+  pruebas nacen en verde y nadie puede comprobar que se pongan rojas sin tocar el código (`factory/bloque-integracion-sin-rojo`,
+  `02-probador-rojo:probador-rojo-02`, `06-aprobador-vuelta1:aprobador-02`, `09-director:director-01`).
+- `api/cuerpo-sin-tope`: RO-110 apuntaba a una línea vieja de `bytesConTope` y su «resto conocido» decía que el JSON
+  público no tiene tope, cuando entrar, registro y contacto ya lo tienen (`00-recepcion:recepcion-01`,
+  `01-redactor-spec:redactor-spec-01`, `redactor-spec-02`).
+- `tests/guardia-conteo-atado`: el guardia cuenta sitios y filas con dos números sueltos y la forma literal de la llamada;
+  se pone verde subiendo un número, no ve una ruta con otro tope ni un parámetro con otro nombre, y debe saltar
+  comentarios (`req.text()` aparece en uno) (`03-constructor-vuelta1:constructor-03`, `05-revisor-codigo-vuelta1:revisor-codigo-01`,
+  `05-revisor-seguridad-vuelta1:revisor-seguridad-02`, `06-aprobador-vuelta1:aprobador-01`, `08-auditor-ciego:auditor-ciego-04`,
+  `01-redactor-spec:redactor-spec-04`). Lo de los comentarios ya pasó en #18 (`grep-de-coleccion/comentarios-cuentan`).
+- `api/rol-despues-del-tope` (1 fuga): `POST jobs/:id/closing/files`, `jobs/:id/files` y `compare` leen el archivo antes
+  de exigir el rol; la spec afirmó lo contrario (`05-revisor-seguridad-vuelta1:revisor-seguridad-01`,
+  `08-auditor-ciego:auditor-ciego-02`).
+- `tests/typescript-sin-api-js`: TypeScript 7 no expone `createSourceFile`; una prueba que lee código fuente no puede
+  apoyarse en su árbol (`02-probador-rojo:probador-rojo-03`). `entorno/node-modules-desfasado`: otra vez node_modules
+  atrasado frente al lockfile (`02-probador-rojo:probador-rojo-01`, `03-constructor-vuelta1:constructor-01`).
+**Destino:** `factory/leccion-ya-construida` al buzón; issue pedido para exigir el rol antes del tope; RO-110 al día y
+RO-119 (guardias que leen código) al PR de reglas.
+
+### 2026-12-29 — Tarea #84 · Correo de entrada: nombre del archivo adjunto legible
+**Contexto:** un correo real en dev mostró el nombre del adjunto con `+` y `%XX` en «Por asociar» (RF-69). Se decodifica en
+`leerAviso` de `capabase_core/src/entrada/brevo.ts` antes del saneador de nombres. Riesgo alto (regla del proyecto para
+`src/entrada/**`), auditoría PASA.
+**Números:** 40,1 min (gate 14,4, auditoría 7,9) · gate 1 verde / 0 rojos · revisión 2 aprobado, 0 cambios · otra vuelta
+del aprobador 0 · retomas 0 · esperas 0 · 1 relanzado · capturas 11 válidas, 0 inválidas · 17 ítems · 3 «no encontrado» ·
+0 fugas.
+**Inconvenientes:**
+- `brevo/nombre-adjunto-codificado`: el proveedor entrega `Attachments[].Name` codificado como formulario y el código lo
+  copiaba tal cual; con un solo ejemplo real, la regla de decodificar quedó en la spec (`05-revisor-seguridad-vuelta1:revisor-seguridad-03`,
+  `01-redactor-spec:redactor-spec-01`). Decodificar antes de sanear mantuvo cerrado el recorrido de ruta
+  (`05-revisor-seguridad-vuelta1:revisor-seguridad-02`).
+- `spec/nivel-riesgo-plantilla-nicho` (2.ª tarea, como en #65): la spec esperó riesgo bajo para `src/entrada/**` y la
+  config lo marca alto; el script mandó (`07-revisor-riesgo:revisor-riesgo-01`, `06-aprobador-vuelta1:aprobador-01`,
+  `05-revisor-seguridad-vuelta1:revisor-seguridad-01`, `09-director:director-02`).
+- `spec/nombres-codigo-espanol-capa-estructural` (2.ª tarea, como en #18): `brevo.ts` usa nombres en español y la skill
+  `reglas-proyecto` dice «código en inglés» (`08-auditor-ciego:auditor-ciego-03`).
+- `entorno/node-modules-desfasado`: tras mezclar `dev` con un lockfile nuevo, node_modules quedó viejo y el gate no
+  reinstala (`09-director:director-01`). `brain/indice-correo-de-entrada`: la recepción no halló la fila del índice,
+  que existe (`00-recepcion:recepcion-01`). `spec/rf69-nombre-adjunto`: RF-69 no dice cómo se muestra el nombre; se trató
+  como corrección de transporte (`01-redactor-spec:redactor-spec-03`).
+**Destino:** `brevo/nombre-adjunto-codificado` y `spec/nivel-riesgo-esperado` al buzón; fila del índice para el saneo de
+nombres de archivo y preguntas de batería al PR de reglas; duda sobre el idioma del código para smorales-ia.

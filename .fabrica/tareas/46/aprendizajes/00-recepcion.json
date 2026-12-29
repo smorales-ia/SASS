@@ -1,0 +1,59 @@
+{
+  "version": 3,
+  "issue": 46,
+  "agente": "recepcion",
+  "modelo": "claude-haiku-5-5",
+  "fecha": "2026-12-29T17:10:00Z",
+  "paso": "recepcion",
+  "lecturas": {
+    "archivos": [
+      { "ruta": "CLAUDE.md", "seccion": "Cómo trabajar / Reglas de oro", "util": "parcial" },
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Candado por agente, Riesgo, Carril", "util": "si" },
+      { "ruta": "docs/brain/INDICE.md", "seccion": "fila de la capa de servidor y del núcleo", "util": "parcial" },
+      { "ruta": "docs/brain/reglas/capa-servidor.md", "seccion": "RO-110, RO-118", "util": "si" },
+      { "ruta": "docs/brain/spec-mapa.md", "seccion": "RF-22", "util": "parcial" },
+      { "ruta": ".fabrica/plantillas/00-recepcion.md", "seccion": "plantilla completa", "util": "si" },
+      { "ruta": ".fabrica/aprendizajes.schema.json", "seccion": "items y alcance", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Qué archivo de prueba cubre los topes de cuerpo de las rutas?",
+        "donde_busco": ["docs/brain/INDICE.md", "docs/brain/reglas/capa-servidor.md"],
+        "respuesta_hallada_en": "capabase_core/test/topes-cuerpo.test.ts (Grep de RO-110 en capabase_core/test)"
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "recepcion-01",
+      "tipo": "dato_brain_falso",
+      "resumen": "RO-110 apunta a bytesConTope en :84 y dice cinco rutas; hoy está en handler.ts:150 y hay siete sitios de llamada.",
+      "firma": "api/ro-110-puntero-y-rutas-desactualizados",
+      "evidencia": [
+        { "ruta": "capabase_core/src/api/handler.ts", "linea": 150, "extracto": "async function bytesConTope(req: Request, tope: number, error: () => HttpError)" },
+        { "ruta": "docs/brain/reglas/capa-servidor.md", "linea": 14, "extracto": "todos sobre `bytesConTope` (`:84`)" }
+      ],
+      "destino_sugerido": "dato_brain",
+      "destino_ruta": "docs/brain/reglas/capa-servidor.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -n bytesConTope capabase_core/src/api/handler.ts y grep -n formularioConTope\\|cuerpoDeArchivo capabase_core/src/api/handler.ts",
+      "severidad": "baja",
+      "confianza": "medida",
+      "alcance": "proyecto"
+    },
+    {
+      "id": "recepcion-02",
+      "tipo": "regla_aplicada",
+      "resumen": "La premisa del issue (regla propuesta RO-110) ya existía en el brain y con prueba; hubo que verificarla antes de escribir la recepción.",
+      "firma": "factory/premisa-del-pedido-ya-cubierta",
+      "evidencia": [
+        { "ruta": "docs/brain/reglas/capa-servidor.md", "linea": 13, "extracto": "RO-110 · Todo cuerpo que llega de internet se acota antes de leerlo" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida",
+      "alcance": "factory"
+    }
+  ]
+}

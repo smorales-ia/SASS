@@ -1,0 +1,22 @@
+{
+  "revisor": "seguridad",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": ".fabrica/tareas/84/01-spec.md",
+      "linea": 127,
+      "detalle": "§6 dice «Nivel esperado: bajo. capabase_core/src/entrada/** no está en el contrato de riesgo ni en riesgo.reglas_proyecto». Es falso: factory.config.json:234-239 lista ese patrón como alto («correo de entrada: ruta pública con secreto que escribe y borra en la base de todos los SaaS») y scripts/fabrica/riesgo.mjs:143 suma esas reglas al cálculo. No hay salto del guardado real (el script lee la config, no la spec), pero el revisor-riesgo y el aprobador leen un nivel esperado equivocado y el PR no entrará solo.",
+      "sugerencia": "Que el redactor-spec contraste «Nivel esperado» con riesgo.reglas_proyecto de factory.config.json antes de escribirlo; aquí basta con que el aprobador y el revisor-riesgo tomen alto como esperado. Nada que cambiar en el código."
+    }
+  ],
+  "verificado": {
+    "secretos": "Sin claves, tokens, Bearer, x-api-key ni URLs de webhook en las líneas agregadas; los valores de prueba son fijos e inventados (SECRETO = \"s\".repeat(40), CLAVE = \"k\".repeat(20), tokens tok-N). Ningún .env*, .data/, idea_base/, .claude/ ni .github/ en el diff.",
+    "ruta_publica": "capabase_core/src/api/handler.ts:483-495 no cambia: exigirSecreto (404) → textoNotificacion con TOPE_AVISO_CORREO (413) → JSON (400) → leerAviso. La firma de la ruta queda intacta.",
+    "recorrido_de_ruta": "nombreAdjunto (capabase_core/src/entrada/brevo.ts:58-65) solo decodifica; el nombre sigue pasando por safeFileName (capabase_core/src/util/misc.ts:42 cambia / \\\\ y \\u0000-\\u001f por _) en correo-entrada.ts:264 y :268, por joinRel (storage.ts:33 rechaza el segmento ..) en :294 y por LocalStorage.abs (storage.ts:51 exige quedar bajo la raíz). extensionOf(\"..\") devuelve \"\" (readers/index.ts:60), así que un nombre decodificado a .. no tiene tipo admitido y no se elige. C8 (test:826-838) lo prueba de punta a punta con ..%2F..%2Fotra%2Fborrador.txt → orgs/<oid>/correos/<id>/.._.._otra_borrador.txt.",
+    "errores": "decodeURIComponent va en try/catch (brevo.ts:60-64): un % inválido deja el nombre crudo y no lanza; C6 y C7 lo prueban. Nada del nombre se escribe en logs ni en el aviso de errores.",
+    "datos": "Pruebas con MemoryStore, LocalStorage temporal y fetch doble (test:115-122): ninguna escritura a la base ni al proveedor reales. Sin IDs de base fijos.",
+    "adjuntos": "Sin carpeta .fabrica/tareas/84/adjuntos/. Los nombres de ejemplo del diff son inventados (Peña Prueba, Persona Prueba Uno); el nombre del caso real solo aparece en issue.md, que escribe el script de la fábrica y queda fuera del código y de los tests.",
+    "factory": "El diff no toca .claude/, .github/, hooks ni el guardia."
+  }
+}

@@ -59,7 +59,15 @@ factor, RF-51) · `auth/google`, `auth/google/vuelta` y `auth/google/cuenta` (in
 `STORAGE_S3_REGION`, `STORAGE_S3_ACCESS_KEY_ID`, `STORAGE_S3_SECRET_ACCESS_KEY`, `STORAGE_S3_PREFIX`,
 `STORAGE_S3_FORCE_PATH_STYLE`, `CORREO_PROVEEDOR`, `BREVO_API_KEY`, `CORREO_REMITENTE`, `CORREO_WEBHOOK_URL`,
 `CORREO_WEBHOOK_SECRETO`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `CAPABASE_CLAVE_CIFRADO`,
-`CARPETA_ONEDRIVE_CLIENT_ID`, `CARPETA_ONEDRIVE_CLIENT_SECRET`, `CARPETA_GOOGLE_CLIENT_ID`, `CARPETA_GOOGLE_CLIENT_SECRET`.
+`CARPETA_ONEDRIVE_CLIENT_ID`, `CARPETA_ONEDRIVE_CLIENT_SECRET`, `CARPETA_GOOGLE_CLIENT_ID`, `CARPETA_GOOGLE_CLIENT_SECRET`,
+`EMBUDO_URL`, `CONVERSION_HMAC_SECRET`, `EMBUDO_SAAS`.
+
+Aviso al embudo de venta (`src/embudo/conversion.ts`, issue #82): con `EMBUDO_URL`, `CONVERSION_HMAC_SECRET` y
+`EMBUDO_SAAS` (el nombre del SaaS en el embudo), una empresa que llegó con `/crear-cuenta?l=<token>` y aceptó la
+privacidad avisa `cuenta_creada`, `plan_contratado` (primer pago que calza) y `cuenta_cancelada` (cancelación cerrada)
+con un `POST <EMBUDO_URL>/api/conversion` firmado en `X-Iapro-Firma` (`t=<unix>,v1=<HMAC-SHA256 de "<t>.<cuerpo>">`).
+Reintenta 2 veces ante un 5xx o un error de red, nunca ante un 4xx, y no frena el alta ni el pago. Sin una de las tres,
+no se envía nada. `CONVERSION_HMAC_SECRET` es secreto: solo en el servidor (Doppler).
 
 Carpeta del cliente (`src/carpeta/`, RF-77): cada empresa guarda en la carpeta interna (`orgs/<org>/carpeta`) o conecta su
 OneDrive o su Google Drive desde Empresa. Un proveedor existe solo si `CAPABASE_CLAVE_CIFRADO` y sus dos variables

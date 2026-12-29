@@ -1,0 +1,20 @@
+{
+  "revisor": "codigo",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/test/topes-cuerpo.test.ts",
+      "linea": 319,
+      "detalle": "El conteo de C4 solo ve llamadas con `app.maxFileBytes` literal (es lo que pide la spec). Una ruta de archivo nueva con otro tope o variable, p. ej. `await formularioConTope(req, TOPE_ADJUNTO)`, no se cuenta y la suite sigue verde (comprobado con la expresión en memoria). Además los literales 7 (línea 323) y 8 (línea 328) son independientes: se puede subir el 7 sin sumar la ruta a la lista.",
+      "sugerencia": "Opcional, lo aplica probador-rojo porque el archivo está en el candado: `const archivos = cuantas(/await (?:formularioConTope|cuerpoDeArchivo)\\(req, (?!maxBytes\\b)/g);` (el `maxBytes` excluye la llamada interna de `formularioConTope`; sigue dando 7) y `expect(probadas).toHaveLength(archivos + 1)` en lugar del 8 literal."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/test/topes-cuerpo.test.ts",
+      "linea": 256,
+      "detalle": "`directas` solo reconoce el receptor `req` directo (lo que enumera C3): `req.clone().text()` o `request.arrayBuffer()` pasan el guardia sin hallazgo (comprobado con la expresión en memoria).",
+      "sugerencia": "Opcional, lo aplica probador-rojo: `/\\b(?:req|request)(?:\\s*\\.\\s*clone\\s*\\(\\s*\\))?\\s*\\??\\.\\s*(?:formData|text|arrayBuffer|blob)\\s*\\(/g`."
+    }
+  ]
+}

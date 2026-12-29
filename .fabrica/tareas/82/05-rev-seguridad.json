@@ -1,0 +1,20 @@
+{
+  "revisor": "seguridad",
+  "veredicto": "cambios",
+  "hallazgos": [
+    {
+      "severidad": "media",
+      "archivo": "capabase_core/src/engine/capabase.ts",
+      "linea": 907,
+      "detalle": "El token del embudo (`Org.embudo.token`, hasta 2 048 caracteres) y la marca `planAvisado` se guardan en el documento de la empresa y ese documento sale entero al navegador: `sinPerfil(org)` (`capabase_core/src/cuentas/facturacion.ts:84-87`) solo quita `perfilFacturacion`, y es lo que devuelven `POST auth/register` (`capabase.ts:883`), `POST auth/google/cuenta` (`:1084`), `GET auth/me` (`:1115`, `handler.ts:519`) y `PATCH settings` (`:1333`). Así un identificador interno de correlación con un tercero (el lead del sitio de ventas) llega a toda persona de la empresa, también a las invitadas después, en cada carga de sesión, sin que la pantalla lo use. La política (`PRIVACIDAD.md:38`) dice que se guarda, no que se entrega. No es un secreto (el aviso va firmado con `CONVERSION_HMAC_SECRET`, el token solo no sirve ante el embudo), por eso es media y no bloqueante. El constructor lo anotó como fuera de alcance en `03-construccion.md:55-58`.",
+      "sugerencia": "Que la sesión no lleve `embudo`: quitarlo en `sinPerfil` (o en un `sinInternos` que la envuelva) y una prueba que afirme que `GET auth/me` y la respuesta del alta no traen la clave `embudo`. `cuentas/facturacion.ts` no está en §4: el aprobador decide si entra por FA-128 en esta vuelta o se descarta con razón escrita y pedido aparte."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/auth/google.ts",
+      "linea": 108,
+      "detalle": "La cookie firmada del inicio con Google ahora lleva `l` (hasta 2 048 caracteres) junto con `state`, `nonce` y `verificador` (43 cada uno), `invitacion` (hasta 200) y `volver` (sin tope en `volverSeguro`, `:87-91`). `signToken` (`auth/auth.ts:35-39`) codifica el JSON en base64url (×4/3): con `l` al tope e `invitacion` el valor ronda 3,4 KB, y con un `volver` largo pasa los 4 KB que admite el navegador, que entonces descarta la cookie y la vuelta termina en `/entrar?error=google`. No expone nada: solo deja sin ingreso con Google a quien llega con un enlace así.",
+      "sugerencia": "Opcional: acotar `volver` en `volverSeguro` (p. ej. 500 caracteres) o anotar en el comentario de `GOOGLE_COOKIE_S` el presupuesto de la cookie. Para el revisor de código."
+    }
+  ]
+}
