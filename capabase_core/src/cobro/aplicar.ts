@@ -77,26 +77,38 @@ export class AplicadorCobro {
    * Aplica cada evento una sola vez, en orden; devuelve cuántos eran nuevos. Un evento registrado cuyos efectos no
    * terminaron (`terminado: false`, #91) se vuelve a aplicar al llegar otra vez y cuenta como nuevo: el cobro se busca por
    * su `idExterno`, el período sale del instante `recibido` del registro y los avisos tienen las mismas claves, así nada se
-   * duplica. Si un efecto falla, el registro queda sin terminar y `aplicar` rechaza
+   * duplica. Si un efecto falla, ese registro queda sin terminar, los demás eventos del lote se aplican igual (uno que
+   * falla siempre no frena a los que vienen después) y al final `aplicar` rechaza con el primer error
    */
   async aplicar(proveedorId: string, eventos: EventoCobro[]): Promise<number> {
     let nuevos = 0;
+    let fallo: { error: unknown } | null = null;
     for (const ev of eventos) {
       const id = `${proveedorId}:${ev.idExterno ?? newId("cancelada_")}`;
       const reg = await this.registrar({ id, proveedor: proveedorId, tipo: ev.tipo, orgId: ev.orgId, recibido: nowIso(), terminado: false });
       if (!reg) continue;
       nuevos += 1;
-      const ahora = new Date(reg.recibido);
-      const org = await this.o.store.collection<Org>("orgs").get(ev.orgId);
-      if (!org) {
-        // una empresa que no existe: el evento queda registrado y, si era un pago, se avisa a los operadores (#91)
-        if (ev.tipo === "pago_confirmado") await this.pagoSinEmpresa(id, ev);
-      } else if (ev.tipo === "pago_confirmado") await this.confirmado(proveedorId, id, org, ev, ahora);
-      else if (ev.tipo === "pago_rechazado") await this.rechazado(proveedorId, id, org, ev, ahora);
-      else if (ev.tipo === "suscripcion_cancelada" && ev.suscripcionExterna) await this.o.suscripciones.canceladaEnProveedor(org.id, ev.suscripcionExterna);
-      await this.eventos.update(id, (r) => void (r.terminado = true));
+      try {
+        await this.efectos(proveedorId, id, ev, new Date(reg.recibido));
+        await this.eventos.update(id, (r) => void (r.terminado = true));
+      } catch (e) {
+        // el registro queda con `terminado: false` y se reaplica cuando el evento llegue otra vez (#91)
+        fallo ??= { error: e };
+      }
     }
+    if (fallo) throw fallo.error;
     return nuevos;
+  }
+
+  /** Los efectos de un evento registrado, según su tipo y si la empresa existe */
+  private async efectos(proveedorId: string, id: string, ev: EventoCobro, ahora: Date): Promise<void> {
+    const org = await this.o.store.collection<Org>("orgs").get(ev.orgId);
+    if (!org) {
+      // una empresa que no existe: el evento queda registrado y, si era un pago, se avisa a los operadores (#91)
+      if (ev.tipo === "pago_confirmado") await this.pagoSinEmpresa(id, ev);
+    } else if (ev.tipo === "pago_confirmado") await this.confirmado(proveedorId, id, org, ev, ahora);
+    else if (ev.tipo === "pago_rechazado") await this.rechazado(proveedorId, id, org, ev, ahora);
+    else if (ev.tipo === "suscripcion_cancelada" && ev.suscripcionExterna) await this.o.suscripciones.canceladaEnProveedor(org.id, ev.suscripcionExterna);
   }
 
   /**
