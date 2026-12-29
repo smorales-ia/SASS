@@ -39,7 +39,7 @@ export function SeccionTusDatos({ nombreCuenta, urlExportar, onDarDeBaja }: Secc
               Un archivo .zip con las personas, las operaciones, los documentos y la bitácora de tu cuenta.
             </p>
           </div>
-          <Button asChild variant="outline" className="h-10 w-full shrink-0 sm:w-auto">
+          <Button asChild variant="outline" className="h-11 w-full shrink-0 sm:h-10 sm:w-auto">
             <a href={urlExportar}>
               <Download aria-hidden="true" />
               Descargar datos
@@ -89,11 +89,11 @@ function DialogoBaja({ nombreCuenta, onDarDeBaja }: Omit<SeccionTusDatosProps, "
   return (
     <AlertDialog open={abierto} onOpenChange={cambiarApertura}>
       <AlertDialogTrigger asChild>
-        <Button variant="outline" className="h-10 w-full shrink-0 sm:w-auto">
+        <Button variant="outline" className="h-11 w-full shrink-0 sm:h-10 sm:w-auto">
           Dar de baja
         </Button>
       </AlertDialogTrigger>
-      <AlertDialogContent className="data-[size=default]:sm:max-w-lg">
+      <AlertDialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto data-[size=default]:sm:max-w-lg">
         <form onSubmit={confirmar} noValidate className="grid min-w-0 gap-4">
           <AlertDialogHeader>
             <AlertDialogTitle>Dar de baja la cuenta</AlertDialogTitle>
@@ -109,7 +109,7 @@ function DialogoBaja({ nombreCuenta, onDarDeBaja }: Omit<SeccionTusDatosProps, "
           <Campo
             id={campoId}
             etiqueta="Escribe el nombre de tu cuenta para confirmar"
-            ayuda={<span className="break-all font-medium text-foreground">{nombreCuenta}</span>}
+            ayuda={<span className="break-words font-medium text-foreground">{nombreCuenta}</span>}
             value={escrito}
             onChange={(e) => setEscrito(e.target.value)}
             autoComplete="off"
@@ -118,13 +118,13 @@ function DialogoBaja({ nombreCuenta, onDarDeBaja }: Omit<SeccionTusDatosProps, "
           />
           <MensajeError mensaje={baja.error} />
           <AlertDialogFooter>
-            <AlertDialogCancel className="h-10" disabled={baja.pendiente}>
+            <AlertDialogCancel className="h-11 sm:h-10" disabled={baja.pendiente}>
               Cancelar
             </AlertDialogCancel>
             <BotonAccion
               type="submit"
               variant="destructive"
-              className="w-full sm:w-auto"
+              className="h-11 w-full sm:h-10 sm:w-auto"
               pendiente={baja.pendiente}
               textoPendiente="Dando de baja…"
               disabled={!coincide}
