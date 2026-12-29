@@ -1,14 +1,14 @@
 {
   "ok": true,
-  "sha": "c223d0d828d2d98aa3e3aa702ebb8be2a38141df",
+  "sha": "041c38bf0f45994b8af9aab47d883d4b38d59e89",
   "pasos": [
-    { "nombre": "typecheck", "ok": true, "resumen": "tsc --noEmit en capabase_core, capa_estructura_sass, capausuario_nicho_generico y capausuario_nicho_juridico: sin errores" },
-    { "nombre": "lint", "ok": true, "resumen": "0 errores; 7 avisos (no-unused-vars '_p', '_s', '_d', '_d2', '_m' en tests de capausuario_nicho_juridico, deuda conocida)" },
-    { "nombre": "test", "ok": true, "resumen": "capabase_core 1489/1489 (124 archivos); capa_estructura_sass 338/338 (66); nicho_generico 14/14 (6); nicho_juridico 180/180 (44). TZ=UTC" },
-    { "nombre": "test:hooks", "ok": true, "resumen": "node --test: 1052 pruebas, 1025 pass, 0 fail, 27 skipped" },
-    { "nombre": "brain:check", "ok": true, "resumen": "ERRORES (0); 196 avisos (tamaño de agentes, rutas de brain; no cuentan)" },
-    { "nombre": "spec:check", "ok": true, "resumen": "126 archivos revisados · 0 errores · 0 avisos; spec-mapa al día" },
-    { "nombre": "build", "ok": true, "resumen": "next build de los dos nichos: Compiled successfully (generico 19.5s, juridico 30.3s); páginas estáticas generadas sin errores" }
+    { "nombre": "typecheck", "ok": true, "resumen": "tsc --noEmit sin errores en capa_estructura_sass, capausuario_nicho_generico y capausuario_nicho_juridico (exit 0)" },
+    { "nombre": "lint", "ok": true, "resumen": "0 errores, 7 avisos (deuda conocida: '_m' sin usar en tests de capausuario_nicho_juridico, p. ej. tests/envio-notaria.test.ts:57)" },
+    { "nombre": "test", "ok": true, "resumen": "TZ=UTC · 2021/2021 pruebas en 240 archivos: capabase_core 1489, capa_estructura_sass 338, capausuario_nicho_generico 14, capausuario_nicho_juridico 180; 0 fallos" },
+    { "nombre": "test:hooks", "ok": true, "resumen": "node --test: 1025 pass, 0 fail, 27 skipped" },
+    { "nombre": "brain:check", "ok": true, "resumen": "0 errores; 196 avisos (los revisados: tamaño de agentes de .claude/agents, 61-62 líneas sobre el máximo de 60)" },
+    { "nombre": "spec:check", "ok": true, "resumen": "docs/brain/spec-mapa.md al día; 126 archivos revisados · 0 errores · 0 avisos" },
+    { "nombre": "build", "ok": true, "resumen": "pnpm run build exit 0; capausuario_nicho_juridico compiló con rutas estáticas y dinámicas" }
   ],
-  "fecha": "2026-12-29T19:40:00Z"
+  "fecha": "2026-12-29T19:53:42Z"
 }
