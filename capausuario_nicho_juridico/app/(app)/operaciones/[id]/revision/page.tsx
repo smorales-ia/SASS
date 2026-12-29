@@ -19,7 +19,7 @@ import { EmptyState, ErrorState, LoadingState } from "@/components/app/states";
 import { useTrail } from "@/components/app/trail";
 import { CrossChecks } from "@/components/review/cross-checks";
 import { EquivalenceProposals } from "@/components/review/equivalence-proposals";
-import { FieldRow, comoLeido } from "@/components/review/field-row";
+import { FieldRow, comoLeido, sinClaves } from "@/components/review/field-row";
 import { SourceViewer } from "@/components/review/source-viewer";
 import { useSession } from "@/components/session-provider";
 import { currentValues, toEditable, toSubmit, type PackField } from "@/lib/field-values";
@@ -122,6 +122,8 @@ function Review({ job, setJob }: { job: Job; setJob: (j: Job) => void }) {
   }, [pack.fields, template]);
 
   const [editing, setEditing] = useState<Record<string, string>>({});
+  // #93: el error del último guardado de cada dato, que la fila muestra junto a su borrador
+  const [saveErrors, setSaveErrors] = useState<Record<string, string>>({});
   const [activeKey, setActiveKey] = useState<string | null>(null);
   const [viewerFile, setViewerFile] = useState<string | undefined>(job.files.find((f) => f.readStatus === "leido")?.id ?? job.files[0]?.id);
   const [sheetOpen, setSheetOpen] = useState(false);
@@ -175,23 +177,29 @@ function Review({ job, setJob }: { job: Job; setJob: (j: Job) => void }) {
     [setJob],
   );
 
-  /** Guarda cambios de datos por la cola; un error sale como aviso */
+  /**
+   * Guarda cambios de datos por la cola; `after` corre solo si se guardó. Con un error (#93), el borrador queda en el
+   * campo y el mensaje en la fila de cada dato de la petición
+   */
   const save = useCallback(
     (changes: Record<string, { value?: string | null; confirmed?: boolean }>, after?: () => void) => {
+      const keys = Object.keys(changes);
+      setSaveErrors((e) => sinClaves(e, keys));
       void encolar(() => api.reviewFields(job.id, changes))
-        .catch((e) => toast.error(errorMessage(e, "No pudimos guardar el cambio. Inténtalo de nuevo.")))
-        .finally(() => after?.());
+        .then(() => after?.())
+        .catch((e) => {
+          const message = errorMessage(e, "No pudimos guardar el cambio. Inténtalo de nuevo.");
+          setSaveErrors((prev) => ({ ...prev, ...Object.fromEntries(keys.map((k) => [k, message])) }));
+        });
     },
     [encolar, job.id],
   );
 
   const draftOf = (f: PackField) => editing[f.key] ?? toEditable(f, job.fields[f.key]?.value);
-  const clearDraft = (key: string) =>
-    setEditing((e) => {
-      const n = { ...e };
-      delete n[key];
-      return n;
-    });
+  const clearDraft = (key: string) => {
+    setEditing((e) => sinClaves(e, [key]));
+    setSaveErrors((e) => sinClaves(e, [key]));
+  };
 
   function commit(f: PackField) {
     const draft = editing[f.key];
@@ -384,6 +392,7 @@ function Review({ job, setJob }: { job: Job; setJob: (j: Job) => void }) {
                         onConfirm={(c) => save({ [f.key]: { confirmed: c } })}
                         onFocus={() => onFocusField(f.key)}
                         onShowSource={() => showSource(f.key)}
+                        saveError={saveErrors[f.key]}
                       />
                     ))}
                   </div>

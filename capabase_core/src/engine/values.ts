@@ -42,11 +42,37 @@ export function normalizeValue(field: FieldDef, raw: unknown): FieldValue {
       const partial = opts.find((o) => n.includes(normalizeText(o)) || normalizeText(o).includes(n));
       return partial ?? s.slice(0, 80);
     }
-    case "longtext":
-      return s.slice(0, 4000);
+    // #93: un texto nunca se corta en silencio; su máximo lo hace cumplir quien guarda (`overLength`)
     default:
-      return s.slice(0, 300);
+      return s;
   }
+}
+
+/** Máximo de caracteres de un `longtext` (#93) */
+export const MAX_LONGTEXT = 30_000;
+/** Máximo de caracteres de un `text` (#93) */
+export const MAX_TEXT = 300;
+
+/** El máximo de caracteres del tipo (`longtext` y `text`); los demás tipos no tienen */
+export function maxLength(field: Pick<FieldDef, "type">): number | undefined {
+  return field.type === "longtext" ? MAX_LONGTEXT : field.type === "text" ? MAX_TEXT : undefined;
+}
+
+/** El largo de un texto que se pasa del máximo de su tipo, con ese máximo; `null` si cabe o el tipo no tiene máximo */
+export function overLength(field: Pick<FieldDef, "type">, value: FieldValue | undefined): { length: number; max: number } | null {
+  const max = maxLength(field);
+  if (max === undefined || typeof value !== "string" || value.length <= max) return null;
+  return { length: value.length, max };
+}
+
+/** El 400 de un texto escrito que se pasa (#93 · S1): rótulo, largo y máximo, sin repetir el texto */
+export function tooLongMessage(label: string, o: { length: number; max: number }): string {
+  return `${label}: el texto tiene ${formatNumber(o.length)} caracteres y el máximo es ${formatNumber(o.max)}. Acórtalo y vuelve a guardar.`;
+}
+
+/** El aviso de un texto leído que se pasa (#93 · S2): queda entero y por confirmar */
+export function tooLongReadNote(o: { length: number; max: number }): string {
+  return `El texto leído tiene ${formatNumber(o.length)} caracteres, más que el máximo de ${formatNumber(o.max)}. Revísalo completo antes de confirmar.`;
 }
 
 /** Una lista que llega como lista o como su texto JSON (campos `refs` y `rows` de un mantenedor, RF-61); otra cosa, vacía */
@@ -72,10 +98,15 @@ export function refsFrom(raw: unknown): string[] {
 
 /**
  * Filas de un campo `rows` (RF-61): cada fila conserva solo las claves de `columns`, normalizadas por columna; una fila
- * con todas sus columnas vacías se descarta. Devuelve también la primera columna obligatoria vacía de una fila con datos.
+ * con todas sus columnas vacías se descarta. Devuelve también la primera columna obligatoria vacía de una fila con datos
+ * y la primera columna cuyo texto se pasa de su máximo (#93), con su largo.
  */
-export function rowsFrom(columns: FieldDef[], raw: unknown): { rows: Array<Record<string, string>>; missing?: FieldDef } {
+export function rowsFrom(
+  columns: FieldDef[],
+  raw: unknown,
+): { rows: Array<Record<string, string>>; missing?: FieldDef; tooLong?: { column: FieldDef; length: number; max: number } } {
   const rows: Array<Record<string, string>> = [];
+  let tooLong: { column: FieldDef; length: number; max: number } | undefined;
   for (const r of listFrom(raw)) {
     if (!r || typeof r !== "object" || Array.isArray(r)) continue;
     const row: Record<string, string> = {};
@@ -83,14 +114,16 @@ export function rowsFrom(columns: FieldDef[], raw: unknown): { rows: Array<Recor
       const v = (r as Record<string, unknown>)[c.key];
       if (v === undefined || v === null || v === "") continue;
       const n = normalizeValue(c, v);
+      const largo = tooLong ? null : overLength(c, n);
+      if (largo) tooLong = { column: c, ...largo };
       if (n) row[c.key] = n;
     }
     if (!Object.keys(row).length) continue;
     const missing = columns.find((c) => c.required && !row[c.key]);
-    if (missing) return { rows, missing };
+    if (missing) return { rows, missing, ...(tooLong ? { tooLong } : {}) };
     rows.push(row);
   }
-  return { rows };
+  return tooLong ? { rows, tooLong } : { rows };
 }
 
 /** Corre la coma decimal: shiftDecimal("0.063", 2) → "6.3" (sin errores de punto flotante) */

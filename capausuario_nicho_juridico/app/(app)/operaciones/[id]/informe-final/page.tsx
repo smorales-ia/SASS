@@ -15,7 +15,7 @@ import { InformeDownloads } from "@/components/app/informe-downloads";
 import { OperationHeader } from "@/components/app/operation-header";
 import { EmptyState, ErrorState, LoadingState } from "@/components/app/states";
 import { useTrail } from "@/components/app/trail";
-import { FieldRow } from "@/components/review/field-row";
+import { FieldRow, sinClaves } from "@/components/review/field-row";
 import { SourceViewer } from "@/components/review/source-viewer";
 import { useSession } from "@/components/session-provider";
 import { toEditable, toSubmit, type PackField } from "@/lib/field-values";
@@ -303,6 +303,8 @@ function Papeles({ job, onJob }: { job: Job; onJob: (j: Job) => void }) {
 function DatosDelInforme({ job, encolar, saving }: { job: Job; encolar: Encolar; saving: number }) {
   const { pack, canEdit } = useSession();
   const [editing, setEditing] = useState<Record<string, string>>({});
+  // #93: el error del último guardado de cada dato, que la fila muestra junto a su borrador
+  const [saveErrors, setSaveErrors] = useState<Record<string, string>>({});
   // la fuente de un dato leído se abre al lado, como en la revisión
   const [fuente, setFuente] = useState<{ key: string; fileId?: string } | null>(null);
   const claves = camposDelCierre(pack, job.templateId).filter((k) => k !== CARATULA && k !== ENLACE);
@@ -312,17 +314,21 @@ function DatosDelInforme({ job, encolar, saving }: { job: Job; encolar: Encolar;
   const readOnly = !canEdit || job.closing?.status === "generando";
 
   const draftOf = (f: PackField) => editing[f.key] ?? toEditable(f, job.fields[f.key]?.value);
-  const clearDraft = (key: string) =>
-    setEditing((e) => {
-      const n = { ...e };
-      delete n[key];
-      return n;
-    });
+  const clearDraft = (key: string) => {
+    setEditing((e) => sinClaves(e, [key]));
+    setSaveErrors((e) => sinClaves(e, [key]));
+  };
 
+  /** Como en la revisión (#93): `after` corre solo si se guardó; con un error, el borrador queda y el mensaje va en la fila */
   function save(changes: Record<string, { value?: string | null; confirmed?: boolean }>, after?: () => void) {
+    const keys = Object.keys(changes);
+    setSaveErrors((e) => sinClaves(e, keys));
     void encolar(() => api.reviewFields(job.id, changes))
-      .catch((e) => toast.error(errorMessage(e, "No pudimos guardar el cambio. Inténtalo de nuevo.")))
-      .finally(() => after?.());
+      .then(() => after?.())
+      .catch((e) => {
+        const message = errorMessage(e, "No pudimos guardar el cambio. Inténtalo de nuevo.");
+        setSaveErrors((prev) => ({ ...prev, ...Object.fromEntries(keys.map((k) => [k, message])) }));
+      });
   }
 
   const fuenteState = fuente ? job.fields[fuente.key] : undefined;
@@ -381,6 +387,7 @@ function DatosDelInforme({ job, encolar, saving }: { job: Job; encolar: Encolar;
             onConfirm={(c) => save({ [f.key]: { confirmed: c } })}
             onFocus={() => undefined}
             onShowSource={() => setFuente({ key: f.key, fileId: job.fields[f.key]?.sourceFileId })}
+            saveError={saveErrors[f.key]}
           />
         ))}
       </CardContent>
