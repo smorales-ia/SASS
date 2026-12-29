@@ -1,0 +1,34 @@
+{
+  "revisor": "codigo",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "capausuario_nicho_juridico/lib/legal.ts",
+      "linea": 206,
+      "detalle": "La frase de #82 ya está en párrafo propio y el de proveedores vuelve a ser el del Anexo A: el pendiente de la vuelta 2 queda cerrado. Al quedar tras «Ninguno recibe tu contraseña», su «los» no nombra qué datos son y se puede leer como todos, cuando «Para qué los usamos» (línea 198) limita el aviso a correo, plan, identificador de la cuenta y fecha de aceptación. El texto es el literal que exige «tarea 82 · C15».",
+      "sugerencia": "No cambiarlo en este PR. Anotar en «Pendientes» del PR, para la revisión de textos, si la frase debe nombrar los datos («también procesan esos datos de tu cuenta ese sitio…»); cambiarla obliga a actualizar el test de #82."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capausuario_nicho_juridico/lib/legal.ts",
+      "linea": 199,
+      "detalle": "Sigue de la vuelta 2: el párrafo de bases no cubre el aviso al sitio de ventas, «Qué datos guardamos» no nombra el token del enlace de entrada que se guarda en la organización y «Qué pasa si das de baja la cuenta» no dice que lo ya enviado queda en el sitio de ventas. El Anexo A no trae esos textos: los decide el responsable.",
+      "sugerencia": "No cambiar el texto en este PR. Sumar los tres puntos a «Pendientes» del PR junto a P1, para decidirlos antes de pasar `preliminar` a `false`."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capa_estructura_sass/src/publico/tarjeta-plan.tsx",
+      "linea": 19,
+      "detalle": "Sigue de la vuelta 1: la frase agregada al comentario de cabecera dejó la línea en 174 columnas; el resto del bloque corta cerca de las 120.",
+      "sugerencia": "Volver a partir el comentario de las líneas 18 a 20 en líneas de hasta 120 columnas, sin cambiar su texto."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capa_estructura_sass/src/componentes/plan/plan-actual.tsx",
+      "linea": 18,
+      "detalle": "Sigue de la vuelta 1, fuera del alcance (archivo no tocado): las líneas 18, 20 y 22, y dialogo-cancelar.tsx línea 43, dicen «ver y exportar tus datos» sin pantalla que exporte.",
+      "sugerencia": "No cambiarlo en este PR. Sumar estos dos archivos a P2 en «Pendientes» del PR."
+    }
+  ]
+}

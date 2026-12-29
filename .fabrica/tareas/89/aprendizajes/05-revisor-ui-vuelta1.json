@@ -1,0 +1,33 @@
+{
+  "version": 3,
+  "issue": 89,
+  "agente": "revisor-ui",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-29T18:17:00Z",
+  "paso": "revision",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Carpeta de una tarea, §Escala de severidad", "util": "si" },
+      { "ruta": ".fabrica/tareas/89/01-spec.md", "seccion": "§3 a §5", "util": "si" },
+      { "ruta": "CLAUDE.md", "util": "parcial" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-ui-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Al sumar una línea a la tarjeta de plan, su esqueleto de carga quedó con una línea menos",
+      "firma": "ui/esqueleto-no-sigue-al-contenido",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "capa_estructura_sass/src/publico/tarjeta-plan.tsx", "linea": 110 }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "inferida"
+    }
+  ]
+}

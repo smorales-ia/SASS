@@ -51,7 +51,7 @@ export function Privacidad() {
               <h3 className="font-semibold">Privacidad en primer lugar</h3>
             </div>
             <ul className="space-y-2 text-sm leading-6 text-ink-foreground/80">
-              <li>Tus documentos y los datos de tus clientes son tuyos: solo los ve tu estudio.</li>
+              <li>Tus documentos y los datos de tus clientes son tuyos: ningún otro estudio los ve. Si nuestro soporte necesita entrar, lo hace en solo lectura y te avisamos.</li>
               <li>La escritura se genera con tu plantilla fija. El sistema solo lee datos; nunca redacta.</li>
               <li>Nada se genera ni se envía sin tu aprobación. Cada corrección queda registrada con quién y cuándo.</li>
               <li>{pack.ai.configured ? "La lectura asistida está activada: los documentos se envían al servicio configurado solo para leer los datos." : "La lectura asistida no está activada: los documentos se leen en el propio servidor, sin enviarse a terceros."}</li>
