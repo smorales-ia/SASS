@@ -1,0 +1,27 @@
+{
+  "revisor": "codigo",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/cobro/morosidad.ts",
+      "linea": 268,
+      "detalle": "entrarEnMora cambia el estado y después emite pago_fallido. Si esa emisión lanza (fallo del almacén), avisarCobroVencido (línea 271) no corre y la corrida siguiente no lo repite, porque la cuenta ya está en pago_pendiente: los operadores no se enteran. La corrida sí cuenta el error.",
+      "sugerencia": "Mejora opcional: en el paso 4, llamar a deps.suscripciones.entrarEnMora, luego avisarCobroVencido (que ya atrapa su error) y después avisarMora(deps, org, enMora, 0)."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/cobro/contratar.ts",
+      "linea": 106,
+      "detalle": "Fuera del alcance de la spec (§3 NO, P2): anularAnteriores sigue decidiendo por sus.proveedor. Tras un pago manual, una cuenta con suscripción viva que luego queda suspendida por impago puede contratar de nuevo sin que se anule la anterior, y quedan dos suscripciones vivas.",
+      "sugerencia": "No cambiar en esta tarea. Dejarlo en los pendientes del PR como issue aparte: usar suscripcionViva y pasarelaDeSuscripcion en anularAnteriores."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/cobro/baja.ts",
+      "linea": 12,
+      "detalle": "La línea del comentario de cabecera quedó sin cortar y mezcla dos numeraciones de supuestos (\"#92 · S2\" y, a continuación, \"(S1 · S2)\" de #90).",
+      "sugerencia": "Cortar la línea y escribir \"(#90 · S1 y S2)\" y \"(#90 · S3)\" para no confundirlos con los de #92."
+    }
+  ]
+}
