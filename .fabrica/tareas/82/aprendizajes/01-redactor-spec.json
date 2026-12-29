@@ -1,0 +1,100 @@
+{
+  "version": 3,
+  "issue": 82,
+  "agente": "redactor-spec",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-29T18:00:00Z",
+  "paso": "spec",
+  "lecturas": {
+    "archivos": [
+      { "ruta": "docs/brain/spec-mapa.md", "seccion": "§1.9 · §1.10 · RF-55 · RN-09", "util": "si" },
+      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "seccion": "§1.1–§1.15", "util": "si" },
+      { "ruta": "docs/brain/reglas/capa-servidor.md", "seccion": "RO-110 · RO-118", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/lib/legal.ts", "seccion": "privacidad", "util": "si" },
+      { "ruta": "capabase_core/docs/PRIVACIDAD.md", "seccion": "§1 Roles", "util": "si" },
+      { "ruta": "capabase_core/src/plataforma/suscripciones.ts", "util": "si" },
+      { "ruta": "capabase_core/src/cobro/aplicar.ts", "util": "si" },
+      { "ruta": "capa_estructura_sass/01-diseno-construccion.md", "seccion": "§15", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Dónde dice el brain que un envío de datos personales a un sistema externo nuevo exige revisar la política de privacidad del nicho?",
+        "donde_busco": ["docs/brain/INDICE.md", ".claude/skills/reglas-proyecto/SKILL.md", "docs/brain/reglas/capa-servidor.md"],
+        "respuesta_hallada_en": "Solo al revés en reglas-proyecto §Mensajes (el texto legal promete solo lo que el código hace); el choque se vio leyendo lib/legal.ts"
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "redactor-spec-01",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "El aviso al embudo manda el correo a HubSpot y Supabase, y la política de privacidad del nicho dice «No los usamos para otro fin» sin nombrar al embudo.",
+      "sintoma": "El issue pide avisar al embudo en toda alta, pago y cancelación con email; la política publicada y PRIVACIDAD.md lo niegan.",
+      "causa_raiz": "Requisito nuevo pedido sin revisar el texto legal que ya promete otra cosa.",
+      "solucion": "BLOQUEADO con P1: a quién se avisa y quién aprueba el cambio a la política de privacidad.",
+      "prevencion": "Toda spec que manda datos de personas a un tercero nuevo contrasta lib/legal.ts y PRIVACIDAD.md antes de escribir criterios.",
+      "firma": "spec/privacidad-envio-a-tercero",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-55"],
+      "evidencia": [
+        { "ruta": "capausuario_nicho_juridico/lib/legal.ts", "linea": 78, "extracto": "No los usamos para otro fin." },
+        { "ruta": "capabase_core/docs/PRIVACIDAD.md", "linea": 12, "extracto": "Trata los datos solo para leer los documentos y generar el documento que el cliente pide; no los usa para otro fin." },
+        { "ruta": ".fabrica/tareas/82/issue.md", "linea": 18, "extracto": "mueve la etapa del negocio en HubSpot y escribe en Supabase" }
+      ],
+      "destino_sugerido": "regla_nueva",
+      "destino_ruta": ".claude/skills/reglas-proyecto/SKILL.md",
+      "verificable_con_codigo": false,
+      "severidad": "alta",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-02",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "La Spec no tiene ninguna RF del aviso de conversión al embudo; el issue pide agregarla en §1.9 o §1.10 (§1.10 son proveedores de pago).",
+      "firma": "spec/requisito-sin-rf",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-36", "RN-09"],
+      "evidencia": [
+        { "comando": "Grep embudo|EMBUDO|conversion|conversión en docs/_md", "extracto": "0 coincidencias" },
+        { "ruta": ".fabrica/tareas/82/issue.md", "linea": 14, "extracto": "Requisito nuevo para la Spec del SaaS (capa estructural, §1.9 bienvenida o §1.10 pantallas)" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Grep 'embudo' en docs/_md/ tras aprobar la propuesta",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-03",
+      "tipo": "dato_brain_falso",
+      "resumen": "El issue cita RN-09 como «sin variables no se envía nada», pero RN-09 de la Spec trata del proveedor de correo y de pago.",
+      "firma": "spec/cita-rn-equivocada",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RN-09"],
+      "evidencia": [
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "linea": 34, "extracto": "RN-09 | Sin proveedor de correo configurado, los avisos quedan en la app y el sistema funciona igual; sin proveedor de pago configurado, el cobro es manual." }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-04",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "privacidadAceptadaEn existe solo con pack.legal (jurídico); el genérico no guarda fecha y el embudo respondería 422.",
+      "firma": "spec/privacidad-sin-fecha-generico",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-55"],
+      "evidencia": [
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 857, "extracto": "sin `pack.legal` o sin aceptar, `undefined`" },
+        { "ruta": "capausuario_nicho_juridico/lib/pack.ts", "linea": 556, "extracto": "legal: TEXTOS_LEGALES," }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Grep 'legal' en capausuario_nicho_generico/lib/pack.ts",
+      "severidad": "media",
+      "confianza": "medida"
+    }
+  ]
+}

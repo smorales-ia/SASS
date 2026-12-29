@@ -2,10 +2,14 @@
   "id": "82",
   "titulo": "Contrato de conversión con el embudo iapro: conservar origen y UTM en /crear-cuenta y avisar al embudo",
   "rama": "fabrica/82-contrato-conversion-embudo-iapro",
-  "etapa": "spec",
+  "etapa": "bloqueada",
   "vueltas": 0,
   "riesgo": null,
-  "bloqueo": null,
+  "bloqueo": {
+    "etapa": "spec",
+    "motivo": "spec: decisión de producto — a quién se manda el aviso de conversión con el correo (toda cuenta nueva o solo origen=embudo) y quién aprueba el cambio a la política de privacidad del nicho (lib/legal.ts:78, :82-84)",
+    "fecha": "2026-12-29T17:03:47.674Z"
+  },
   "espera": null,
   "historial": [
     {
@@ -18,6 +22,12 @@
       "etapa": "recepcion",
       "resultado": "ok",
       "fecha": "2026-12-29T16:59:19.659Z",
+      "sesion": "cse_012gisQLgXJP6bA3Pcg2yY8T"
+    },
+    {
+      "etapa": "spec",
+      "resultado": "BLOQUEADO: spec: decisión de producto — a quién se manda el aviso de conversión con el correo (toda cuenta nueva o solo origen=embudo) y quién aprueba el cambio a la política de privacidad del nicho (lib/legal.ts:78, :82-84)",
+      "fecha": "2026-12-29T17:03:47.674Z",
       "sesion": "cse_012gisQLgXJP6bA3Pcg2yY8T"
     }
   ]

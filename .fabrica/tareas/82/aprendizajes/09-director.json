@@ -1,0 +1,58 @@
+{
+  "version": 3,
+  "issue": 82,
+  "agente": "director",
+  "modelo": "claude-opus-5-5",
+  "sesion": "cse_012gisQLgXJP6bA3Pcg2yY8T",
+  "fecha": "2026-12-29T17:10:00Z",
+  "paso": "spec",
+  "operacion": {
+    "minutos": 12,
+    "relanzados": [],
+    "bloqueos_guardia": []
+  },
+  "lecturas": {
+    "archivos": [],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "director-01",
+      "tipo": "leccion",
+      "resumen": "Etiqueta de disparo quitada y repuesta en segundos: issue.mjs escribir dio NO CORRESPONDE y el reintento funcionó. Repetir revisar una vez antes de tratarlo como freno.",
+      "firma": "disparo/etiqueta-quitada-y-repuesta",
+      "alcance": "factory",
+      "reglas_relacionadas": [],
+      "fuga": false,
+      "evidencia": [
+        {
+          "comando": "node scripts/fabrica/issue.mjs escribir 82",
+          "extracto": "NO CORRESPONDE · no tiene la etiqueta «fabrica» (eventos unlabeled 16:57:50, labeled 16:57:53)"
+        }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "director-02",
+      "tipo": "leccion",
+      "resumen": "Un pedido que envía datos personales a un sistema externo choca con la política de privacidad publicada del nicho: la spec lo bloquea como decisión de producto.",
+      "firma": "spec/privacidad-envio-externo",
+      "alcance": "proyecto",
+      "reglas_relacionadas": [],
+      "fuga": false,
+      "evidencia": [
+        {
+          "comando": "head -1 .fabrica/tareas/82/01-spec.md",
+          "extracto": "BLOQUEADO: decisión de producto — ¿El aviso de conversión con el correo…"
+        }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    }
+  ]
+}
