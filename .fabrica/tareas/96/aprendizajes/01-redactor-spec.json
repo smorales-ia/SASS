@@ -1,0 +1,88 @@
+{
+  "version": 3,
+  "agente": "redactor-spec",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-29T19:00:00Z",
+  "paso": "spec",
+  "issue": 96,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".fabrica/tareas/96/issue.md", "seccion": "Cuerpo", "util": "si" },
+      { "ruta": ".fabrica/tareas/96/00-recepcion.md", "seccion": "todo", "util": "si" },
+      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "seccion": "§1.13 (178-197)", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/65/01-spec-RF-61.md", "seccion": "todo", "util": "si" },
+      { "ruta": ".fabrica/tareas/65/01-spec-RF-60.md", "seccion": "todo", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/lib/pack.ts", "seccion": "campos, derivadas, mantenedores, plantillas, validaciones", "util": "si" },
+      { "ruta": "capabase_core/src/engine/capabase.ts", "seccion": "extractFields 2817-2888, createJob 1686-1690", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/tests/mantenedores-completos.test.ts", "seccion": "C10, C22", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-111-interaccion-nula-del-responsable.md", "seccion": "Decisión", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "Dónde está el issue hermano «exigir solo lo que usa la matriz» (regla «Tu matriz no usa estos datos»)",
+        "donde_busco": [".fabrica/tareas/*", "Grep «Tu matriz no usa» en el repo"]
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "redactor-spec-01",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "RF-60 y RF-61 no enumeran los ~48 datos nuevos del pedido (mandatario, crédito, gracia, unidad, proyecto, banco y apoderado en la operación); entran por el issue.",
+      "firma": "spec/campos-fuera-de-rf",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-60", "RF-61"],
+      "evidencia": [
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "linea": 190 },
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "linea": 191 },
+        { "ruta": ".fabrica/tareas/96/issue.md", "linea": 22 }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-02",
+      "tipo": "decision_tomada",
+      "resumen": "Un campo opcional vacío de origen heurístico pide confirmación (dudoso por confianza 0); se agrega blankOk para que 48 campos nuevos no estorben.",
+      "firma": "spec/vacio-opcional-confirmacion",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 2882 }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-03",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "El issue depende de un issue hermano sin número ni spec («Tu matriz no usa estos datos»); queda fuera de la Spec y con P2.",
+      "firma": "spec/hermano-sin-numero",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/96/issue.md", "linea": 54 }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-04",
+      "tipo": "leccion",
+      "resumen": "El redactor no tiene Edit: un arreglo menor obliga a reescribir la spec entera con Write.",
+      "firma": "factory/redactor-sin-edit",
+      "alcance": "factory",
+      "evidencia": [
+        { "extracto": "Error: No such tool available: Edit" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}
