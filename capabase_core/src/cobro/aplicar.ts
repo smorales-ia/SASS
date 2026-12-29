@@ -14,7 +14,8 @@
  *   operador), período nuevo, proveedor, el plan que se pagó, estado y salida de la mora (`plataforma/suscripciones.ts`),
  *   aviso `pago_recibido` y, si la cuenta salió de una suspensión por impago o cancelación, `cuenta_reactivada`. Con
  *   `suscripcionExterna` (#63 RF-18), el plan sale de la suscripción pagada o de su intento; si no calza con ninguno, solo
- *   queda el cobro y se avisa a los operadores (`operador_pago_sin_plan`).
+ *   queda el cobro y se avisa a los operadores (`operador_pago_sin_plan`). El primero que calza de una empresa que llegó
+ *   desde el embudo de venta le avisa `plan_contratado` (issue #82, `embudo/conversion.ts`), sin esperarlo.
  * - `pago_rechazado`: desde `activa` o `prueba` la cuenta entra en mora (`cobro/morosidad.ts`: `pago_pendiente` con
  *   `morosaDesde` y `motivoMora`, y el `pago_fallido` del día 0); ya en mora o suspendida, no cambia ni avisa. Un rechazo
  *   con `fecha` anterior a un pago ya cobrado no cambia nada (#63 RF-23). Una devolución (`devuelto`) entra con el motivo
@@ -29,6 +30,7 @@
  * dólares (Lemon Squeezy, RF-44 · respuesta P0) queda en `USD` sin neto ni IVA y el aviso lo muestra «US$ 49.00».
  */
 import type { Avisos } from "../avisos/avisos";
+import { avisarConversion } from "../embudo/conversion";
 import { enlaceApp } from "../plataforma/acciones";
 import { planPorId, todosLosPlanes } from "../plataforma/planes";
 import type { Suscripciones } from "../plataforma/suscripciones";
@@ -142,6 +144,9 @@ export class AplicadorCobro {
       }
       return;
     }
+    // el primer pago que calza de una empresa que llegó desde el embudo (issue #82 · P4): sin esperarlo y nunca lanza; la
+    // marca de la empresa deja una sola vez el aviso
+    void avisarConversion(this.o.store, org.id, "plan_contratado", sus.planId);
     const plan = await planPorId(this.o.store, sus.planId);
     await this.o.avisos.emitir("pago_recibido", {
       orgId: org.id,

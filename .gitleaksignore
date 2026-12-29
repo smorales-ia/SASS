@@ -19,3 +19,6 @@ a23b793b31125770785c16f524ba9b6e35dc7746:.fabrica/tareas/82/01-spec.md:generic-a
 a23b793b31125770785c16f524ba9b6e35dc7746:.fabrica/tareas/82/01-spec.md:generic-api-key:160
 a23b793b31125770785c16f524ba9b6e35dc7746:.fabrica/tareas/82/01-spec.md:generic-api-key:170
 a23b793b31125770785c16f524ba9b6e35dc7746:.fabrica/tareas/82/01-spec.md:generic-api-key:177
+# Tarea 82: el mismo token inventado «tok.Prueba-123_abc» como constante de dos pruebas (generic-api-key); el valor sigue en los archivos.
+117eff84faf7d4e4d95bf84bad5536914b82136a:capa_estructura_sass/src/rutas/crear-cuenta.test.tsx:generic-api-key:27
+117eff84faf7d4e4d95bf84bad5536914b82136a:capabase_core/test/embudo-conversion.test.ts:generic-api-key:19

@@ -214,7 +214,8 @@ export const api = {
   /** 10 códigos de respaldo nuevos con un código vigente; los anteriores dejan de servir */
   totpBackupCodes: (code: string) => request<{ backupCodes: string[] }>("/auth/totp/backup-codes", { method: "POST", body: jsonBody({ code }) }),
   /** Crea la cuenta; `aceptaTerminos`: la casilla de los términos, si el producto los tiene (RF-55) */
-  register: (input: { orgName: string; name: string; email: string; password: string; aceptaTerminos?: boolean }) => request<Session>("/auth/register", { method: "POST", body: jsonBody(input) }),
+  /** `l`: el token del embudo de venta que trajo `/crear-cuenta?l=` (issue #82), tal cual */
+  register: (input: { orgName: string; name: string; email: string; password: string; aceptaTerminos?: boolean; l?: string }) => request<Session>("/auth/register", { method: "POST", body: jsonBody(input) }),
   logout: () => request<{ ok: true }>("/auth/logout", { method: "POST" }),
   me: () => request<Session>("/auth/me"),
   updateProfile: (input: { name?: string; password?: string; currentPassword?: string }) => request<PublicUser>("/auth/profile", { method: "PATCH", body: jsonBody(input) }),
