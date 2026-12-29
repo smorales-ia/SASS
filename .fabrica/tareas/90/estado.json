@@ -2,7 +2,7 @@
   "id": "90",
   "titulo": "Baja de la cuenta: cancelar el cobro en la pasarela y dar pantalla para exportar y dar de baja",
   "rama": "fabrica/90-baja-cuenta-cancelar-cobro",
-  "etapa": "construccion",
+  "etapa": "gate",
   "vueltas": 1,
   "riesgo": null,
   "bloqueo": null,
@@ -48,6 +48,12 @@
       "etapa": "pruebas",
       "resultado": "rojo",
       "fecha": "2026-12-29T19:35:28.587Z",
+      "sesion": "cse_012gisQNrFjdgkV9A2aJdrJa"
+    },
+    {
+      "etapa": "construccion",
+      "resultado": "ok",
+      "fecha": "2026-12-29T19:41:20.554Z",
       "sesion": "cse_012gisQNrFjdgkV9A2aJdrJa"
     }
   ],

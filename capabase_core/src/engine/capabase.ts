@@ -107,6 +107,7 @@ import { entrarComoSoporte, sesionDeSoporte } from "../plataforma/soporte";
 import { guardarPerfil, leerPerfil, sinPerfil } from "../cuentas/facturacion";
 import { type EventoCobro, type InicioCobro, type ProveedorCobro, cobroFromEnv, proveedorPara } from "../cobro/proveedor";
 import { cobroManual } from "../cobro/manual";
+import { cancelarCobroEnBaja } from "../cobro/baja";
 import { AplicadorCobro } from "../cobro/aplicar";
 import { avisarConversion, tokenEmbudo } from "../embudo/conversion";
 import { contratar } from "../cobro/contratar";
@@ -3970,7 +3971,7 @@ export class Capabase {
   /**
    * Baja completa de la organización: borra trabajos (y las marcas de operaciones borradas, RF-56), mantenedores, matrices (RF-58), bitácora, personas y sus sesiones, sus enlaces de un
    * solo uso e invitaciones, sus enlaces de seguimiento (#66 RF-73), su suscripción, la organización y todos sus archivos. Exige escribir el nombre exacto de la organización
-   * como confirmación.
+   * como confirmación. Antes de borrar, cancela el cobro en la pasarela (`cobro/baja.ts`, #90): si no puede, responde 409 o 502 sin borrar nada.
    */
   async deleteOrg(s: Session, confirmacion: string): Promise<{ ok: true }> {
     this.requireRole(s, "admin");
@@ -3979,6 +3980,8 @@ export class Capabase {
     if ((confirmacion ?? "").trim() !== org.name) {
       throw new HttpError(400, `Para dar de baja la organización escribe su nombre exacto: ${org.name}`, "confirmacion_incorrecta");
     }
+    // Antes de borrar nada se cancela el cobro en la pasarela; si no se puede (409 o 502), nada cambia (#90 RF-24)
+    await cancelarCobroEnBaja(this.cobro.proveedor, await this.suscripciones.deEmpresa(org.id));
     const jobs = await this.jobs(org.id).find();
     for (const j of jobs) this.cancelled.add(j.id);
     await this.cola.quitarDeEmpresa(org.id);
