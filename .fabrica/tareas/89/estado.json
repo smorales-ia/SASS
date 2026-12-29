@@ -6,11 +6,7 @@
   "vueltas": 1,
   "riesgo": "medio",
   "bloqueo": null,
-  "espera": {
-    "motivo": "archivos reservados por #82: capausuario_nicho_juridico/lib/legal.ts",
-    "desde": "2026-12-29T18:30:53.626Z",
-    "ultima": "2026-12-29T18:30:53.626Z"
-  },
+  "espera": null,
   "historial": [
     {
       "etapa": "recepcion",
@@ -77,6 +73,12 @@
       "resultado": "en espera: archivos reservados por #82: capausuario_nicho_juridico/lib/legal.ts",
       "fecha": "2026-12-29T18:30:53.626Z",
       "sesion": "cse_012gisQQWcbzM6kmSuNXjTX6"
+    },
+    {
+      "etapa": "pr",
+      "resultado": "reanudada",
+      "fecha": "2026-12-29T19:31:28.050Z",
+      "sesion": "cse_012gisQNscqiJmuJ1SKV8WhE"
     }
   ],
   "issue_huella": "077a1afebdf3e834"
