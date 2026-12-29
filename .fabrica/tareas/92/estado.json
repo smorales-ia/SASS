@@ -2,7 +2,7 @@
   "id": "92",
   "titulo": "Cobro: una sola suscripción viva por empresa y corte cierto al cancelar",
   "rama": "fabrica/92-cobro-suscripcion-viva-corte",
-  "etapa": "pr",
+  "etapa": "cerrada",
   "vueltas": 1,
   "riesgo": "alto",
   "bloqueo": null,
@@ -102,6 +102,12 @@
       "etapa": "auditoria",
       "resultado": "PASA",
       "fecha": "2026-12-29T21:40:00.565Z",
+      "sesion": "cse_019NUukBZnrBBGAjoArkfsgd"
+    },
+    {
+      "etapa": "pr",
+      "resultado": "https://github.com/smorales-ia/SASS/pull/122",
+      "fecha": "2026-12-29T21:42:25.862Z",
       "sesion": "cse_019NUukBZnrBBGAjoArkfsgd"
     }
   ],
