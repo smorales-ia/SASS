@@ -1,14 +1,14 @@
 {
   "ok": true,
-  "sha": "2c87ce4e977251b89f08cb8fdab5dca05f2ace8a",
+  "sha": "538bdcc0b4ca51414157dfd75048cdf55a898fa5",
   "pasos": [
-    { "nombre": "typecheck", "ok": true, "resumen": "pnpm run typecheck: 4 paquetes con tsc --noEmit sin errores" },
-    { "nombre": "lint", "ok": true, "resumen": "0 errores, 7 avisos (deuda conocida: variables _x sin usar en tests del jurídico)" },
-    { "nombre": "test", "ok": true, "resumen": "TZ=UTC · capabase_core 1556/1556 (131 archivos) · capa_estructura_sass 348/348 · generico 14/14 · juridico 186/186; 0 fallan" },
+    { "nombre": "typecheck", "ok": true, "resumen": "pnpm run typecheck: tsc --noEmit sin errores en capabase_core, capa_estructura_sass y los dos nichos" },
+    { "nombre": "lint", "ok": true, "resumen": "0 errores, 7 avisos (deuda conocida: variables _x sin usar en tests del juridico)" },
+    { "nombre": "test", "ok": true, "resumen": "TZ=UTC · capa_estructura_sass 348/348 · generico 14/14 · juridico 186/186; exit 0, 0 fallos" },
     { "nombre": "test:hooks", "ok": true, "resumen": "node --test: 1025 pasan, 0 fallan (1052 en total)" },
     { "nombre": "brain:check", "ok": true, "resumen": "0 errores, 196 avisos (solo avisos; no cuentan en el gate)" },
-    { "nombre": "spec:check", "ok": true, "resumen": "spec-mapa al día (sha d3491f382fae33e1), 126 archivos, 0 errores, 0 avisos" },
-    { "nombre": "build", "ok": true, "resumen": "pnpm -r build: los paquetes compilan (capausuario_nicho_juridico con todas sus rutas), exit 0" }
+    { "nombre": "spec:check", "ok": true, "resumen": "spec-mapa --check y --refs: 126 archivos revisados, 0 errores, 0 avisos" },
+    { "nombre": "build", "ok": true, "resumen": "pnpm -r build: exit 0; capausuario_nicho_juridico compila con todas sus rutas" }
   ],
-  "fecha": "2026-12-29T23:12:40Z"
+  "fecha": "2026-12-29T23:40:00Z"
 }
