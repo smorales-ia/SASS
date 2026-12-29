@@ -47,6 +47,23 @@ En `capa_estructura_sass/`: `pnpm exec vitest run src/plataforma/cobro-devuelto.
 `capausuario_nicho_juridico` falla con `TS2307: Cannot find module '@sentry/nextjs'` en 4 archivos de la app que esta
 etapa no toca (parece dependencia no instalada en este contenedor; no se comprobó contra `dev`).
 
+## Vuelta 2 (pendientes del aprobador)
+
+Ya con el código de la vuelta 1 (`99973a7`): los dos cambios corrigen las pruebas, no piden conducta nueva. La tabla de
+arriba sigue valiendo como registro del rojo de la vuelta 0.
+
+| Cn | Archivo | Cambio | Antes → ahora |
+|---|---|---|---|
+| C5 | `capabase_core/test/cobro-pagos-perdidos.test.ts` | libera los candados `cobros:2026-12-15` y `prueba:2026-12-15` antes de `correr` (el arranque los deja); aserciones sin cambio | rojo por la prueba (todo `saltada`) → pasa |
+| C4 · C21 | `capabase_core/test/tareas.test.ts` | `LISTA` con `cobros` antes que `prueba` (RO-99; fila agregada a §4) | 5 casos en rojo según `03-construccion.md` → pasa |
+
+Comandos:
+- En `capabase_core/`, `pnpm exec vitest run` con los 9 archivos de arriba más `cobro-mercadopago-cierre.test.ts` y
+  `tareas.test.ts` (11 en total): 11 pasados · 195 casos pasados, 0 fallidos.
+- En `capa_estructura_sass/`, `pnpm exec vitest run src/plataforma/cobro-devuelto.test.tsx`: 2 pasados.
+- `pnpm typecheck` (raíz): los 4 paquetes en verde.
+- `node scripts/fabrica/alcance.mjs verificar 91`: CUMPLE (CE1–CE3).
+
 ## Cn sin test
 
 - **C21**: es correr los cuatro comandos de la spec y mirar su código de salida (y los dos `git diff` para el auditor);
@@ -72,3 +89,4 @@ etapa no toca (parece dependencia no instalada en este contenedor; no se comprob
 - `capabase_core/test/respaldo.test.ts`
 - `capabase_core/test/cobro-mercadopago.test.ts`
 - `capabase_core/test/cobro-mercadopago-cierre.test.ts`
+- `capabase_core/test/tareas.test.ts` (vuelta 2)

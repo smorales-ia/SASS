@@ -235,6 +235,9 @@ describe("#91 · orden de las diarias", () => {
     vi.spyOn(console, "error").mockImplementation(() => undefined);
     vi.spyOn(console, "warn").mockImplementation(() => undefined);
 
+    // el arranque ya corrió las diarias de hoy y dejó sus candados: se liberan los dos que esta prueba mira
+    for (const id of ["cobros:2026-12-15", "prueba:2026-12-15"]) await w.store.collection<Ent>("tareas_corridas").remove(id);
+
     const { tareas } = await w.app.tareas.correr(new Date(AHORA), { solo: "diarias" });
 
     const nombres = tareas.map((t) => t.tarea);
