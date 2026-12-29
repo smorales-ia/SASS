@@ -1,48 +1,41 @@
 {
   "revisor": "codigo",
-  "veredicto": "cambios",
+  "veredicto": "aprobado",
   "hallazgos": [
     {
-      "severidad": "media",
+      "severidad": "baja",
       "archivo": "capabase_core/src/cobro/aplicar.ts",
-      "linea": 94,
-      "detalle": "Un evento que falla siempre bloquea a los que vienen después. El bucle de `aplicar` corta en el primer error y el registro queda con `terminado: false`, así que cada sincronización lo vuelve a aplicar, vuelve a lanzar y los eventos siguientes del lote (confirmados primero, luego rechazos, devoluciones y cancelaciones) no se aplican nunca. Antes de este cambio el evento fallido se saltaba en la corrida siguiente y el resto entraba.",
-      "sugerencia": "Envolver los efectos de cada evento en try/catch dentro del for: guardar el primer error, no marcar `terminado` en ese evento, seguir con los demás y, al salir del bucle, relanzar el error guardado. `aplicar` sigue rechazando (C7, C8 y la respuesta 500 de la notificación no cambian)."
-    },
-    {
-      "severidad": "media",
-      "archivo": "capabase_core/src/cobro/aplicar.ts",
-      "linea": 189,
-      "detalle": "Reaplicar un evento viejo puede retroceder la cuenta. `pagoConfirmado` recibe `ahora` = `recibido` del registro y escribe `periodoInicio` y `periodoFin` sin mirar lo que hay. Si entre el corte y el reintento entró otro pago (período más nuevo), el reintento del viejo devuelve el período al mes anterior y además deja `activa` y sin mora una cuenta que haya caído después en `pago_pendiente` o `suspendida (impago)`.",
-      "sugerencia": "Solo cuando el registro ya existía (reintento): leer la suscripción (sumar `deEmpresa` al Pick de `DepsAplicar.suscripciones`) y, si `periodoInicio > ahora.toISOString()`, no llamar a `pagoConfirmado`: dejar el cobro ya asegurado, emitir `pago_recibido` con la misma clave y el plan actual, y dar el evento por terminado. La comparación es estricta, así C7 y C8 (igual al instante recibido) no cambian. No toca `plataforma/suscripciones.ts`."
-    },
-    {
-      "severidad": "media",
-      "archivo": "capabase_core/src/cobro/aplicar.ts",
-      "linea": 213,
-      "detalle": "Si el corte ocurre después de cambiar el estado y antes de avisar, el reintento pierde el aviso y marca `terminado: true`. (a) Confirmado: en la segunda pasada la cuenta ya está `activa`, `salioDe` sale vacío y `cuenta_reactivada` no se emite. (b) Rechazo o devolución (línea 123): `entrarEnMora` devuelve null porque ya está `pago_pendiente`, así que no salen `pago_fallido` del día 0 ni `operador_pago_devuelto`. La spec §3 pide que el registro quede terminado cuando sus efectos terminaron, y C7/C8 solo prueban el corte antes de `pagoConfirmado`.",
-      "sugerencia": "(a) Antes de `pagoConfirmado`, anotar en el registro el motivo de suspensión vigente (`suspendidaPor`, si la cuenta está suspendida y no es `operador`) si aún no está anotado, y usar ese valor para decidir `cuenta_reactivada`. (b) En `moraPorRechazo` (cobro/morosidad.ts), si `entrarEnMora` devuelve null y la suscripción está `pago_pendiente` con `morosaDesde === ahora.toISOString()` y `motivoMora === motivo`, la mora la abrió este mismo evento: llamar a `avisarMora(deps, org, sus, 0)` y devolver la suscripción (las claves de los avisos impiden duplicar). Sumar un caso de cada uno en capabase_core/test/ (etapa 2)."
+      "linea": 164,
+      "detalle": "Un evento en vuelo tiene `terminado: false`, así que una segunda entrega que llegue mientras la primera aplica los efectos (notificación repetida o junto con la sincronización) también los aplica, sin que haya habido un corte; en origin/dev se descartaba. Si cae entre el registro y el `insert` del cobro de la primera (ventana de pocas consultas), quedan dos cobros `pagado` del mismo pago. La spec deja esto fuera (§3 NO), pero su §6 supone que hace falta un corte, y la cabecera del archivo (línea 8) dice que con dos llamadas a la vez no se vuelve a aplicar. El caso C5 de `cobro-proveedor.test.ts` no lo cubre: lanza las dos llamadas con el evento ya terminado.",
+      "sugerencia": "No exige otra vuelta. Si se toca el archivo: guardar en `AplicadorCobro` un `Set` de ids en vuelo (saltar el id que ya está; quitarlo en un `finally`), que basta con un solo proceso, y precisar el comentario de la cabecera. Si no, anotarlo como pendiente para el responsable."
     },
     {
       "severidad": "baja",
       "archivo": "capabase_core/src/cobro/aplicar.ts",
-      "linea": 167,
-      "detalle": "La búsqueda por `idExterno` (también la de `marcarDevuelto`, línea 141) no mira el proveedor. Los ids de cuota son de cada pasarela; tras cambiar de pasarela, un id repetido dejaría sin registrar un pago o marcaría devuelto el cobro de otra.",
-      "sugerencia": "Filtrar también por proveedor: `findOne({ idExterno, proveedor: proveedorId })` en las dos búsquedas, pasando `proveedorId` a `marcarDevuelto`."
+      "linea": 96,
+      "detalle": "Solo se relanza el primer error del lote; los errores de los eventos siguientes se pierden sin dejar línea en el log.",
+      "sugerencia": "En el `catch`, dejar un `console.error` con el id del registro y el mensaje del error (sin montos ni datos personales) y conservar el relanzamiento del primero."
     },
     {
       "severidad": "baja",
       "archivo": "capabase_core/src/cobro/aplicar.ts",
-      "linea": 107,
-      "detalle": "Los avisos de una empresa inexistente se guardan bajo su `orgId`, y `Avisos.reintentar` y la consola recorren solo las empresas que existen (avisos/avisos.ts). Si el primer envío del correo falla, queda `pendiente` para siempre y ningún operador se entera; el registro ya está `terminado` y no hay rastro en el log.",
-      "sugerencia": "En `pagoSinEmpresa`, dejar siempre una línea `console.error` con el id del registro (sin montos ni datos personales). El reintento del correo exige tocar `avisos/`, fuera del alcance de la spec: anotarlo como pendiente para el responsable."
+      "linea": 90,
+      "detalle": "Deuda descartada con razón por el aprobador en la vuelta 2, sigue en el código: (a) reaplicar un evento viejo después de un pago más nuevo devuelve el período al anterior; (b) un corte entre el cambio de estado y el aviso pierde `cuenta_reactivada`, el `pago_fallido` del día 0 u `operador_pago_devuelto` en el reintento.",
+      "sugerencia": "Sin cambio en esta tarea. Llevarlo a «Pendientes» del PR para el responsable."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/cobro/aplicar.ts",
+      "linea": 153,
+      "detalle": "La búsqueda por `idExterno` (también la de la línea 179) no filtra por proveedor. Si tras cambiar de pasarela se repite un id de cuota, un pago quedaría sin registrar o se marcaría devuelto el cobro de otra.",
+      "sugerencia": "Buscar con `findOne({ idExterno, proveedor: proveedorId })` en las dos, pasando `proveedorId` a `marcarDevuelto`."
     },
     {
       "severidad": "baja",
       "archivo": "capabase_core/src/cobro/proveedor.ts",
       "linea": 40,
-      "detalle": "La oración de `suscripcion_cancelada` quedó pegada al final de la línea nueva y rompe el ancho del comentario. En `morosidad.ts:120`, `deOtraSuscripcion` se exporta y solo se usa en ese archivo.",
-      "sugerencia": "Partir la línea del comentario y quitar el `export` de `deOtraSuscripcion`."
+      "detalle": "La oración de `suscripcion_cancelada` quedó pegada al final de la línea y rompe el ancho del comentario. `deOtraSuscripcion` (cobro/morosidad.ts:120) se exporta y solo se usa en ese archivo.",
+      "sugerencia": "Partir la línea y quitar el `export`."
     }
   ]
 }

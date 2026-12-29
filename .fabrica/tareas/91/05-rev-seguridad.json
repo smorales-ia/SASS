@@ -5,8 +5,8 @@
     {
       "severidad": "baja",
       "archivo": "capabase_core/src/cobro/aplicar.ts",
-      "linea": 109,
-      "detalle": "`pagoSinEmpresa` emite `operador_pago_sin_plan` con `orgId: ev.orgId` de una empresa que no existe. `Avisos.emitir` guarda el registro en la colección `avisos` con ese `orgId` (capabase_core/src/avisos/avisos.ts:162), así que queda un aviso huérfano bajo un id de empresa que ninguna purga por empresa alcanza. El `orgId` viene del `external_reference` que la propia app puso en la pasarela y `paraEmpresa` lo usa solo como filtro, nunca como ruta de archivo (capabase_core/src/datos/para-empresa.ts:17-20): no abre una ruta ni una consulta con texto externo. Es higiene de datos, no una fuga.",
+      "linea": 121,
+      "detalle": "`pagoSinEmpresa` emite `operador_pago_sin_plan` con `orgId: ev.orgId` de una empresa que no existe. `Avisos.emitir` guarda el registro en la colección `avisos` con ese `orgId` (capabase_core/src/avisos/avisos.ts:162), así que queda un aviso huérfano bajo un id de empresa que ninguna purga por empresa alcanza. El `orgId` viene del `external_reference` que la propia app puso en la pasarela (la notificación exige firma y consulta a la API antes de producir el evento) y `paraEmpresa` lo usa solo como filtro de colección, nunca como ruta ni como texto de una consulta (capabase_core/src/datos/para-empresa.ts:17-25): no abre una ruta ni una inyección. Es higiene de datos, no una fuga. Mismo hallazgo que en la vuelta 2 (entonces línea 109; la vuelta 3 movió los efectos a `efectos` y el bloque bajó de línea); la vuelta 3 no lo cambia.",
       "sugerencia": "Dejar anotado en el comentario de `pagoSinEmpresa` que el aviso queda bajo un `orgId` sin empresa, y que la tarea `limpieza` o una sesión aparte decida si los avisos de empresas inexistentes se purgan. No bloquea."
     }
   ]

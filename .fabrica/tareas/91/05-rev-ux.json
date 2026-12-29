@@ -5,7 +5,7 @@
     {
       "severidad": "baja",
       "archivo": "capabase_core/src/cobro/aplicar.ts",
-      "linea": 109,
+      "linea": 121,
       "detalle": "El aviso por un pago de una empresa que no existe reusa operador_pago_sin_plan («______ pagó $49.000 … Revísalo en la consola»). En la consola no hay empresa ni cobro que revisar, así que el operador no sabe qué pasó ni qué sigue. El texto es el que fija la spec (S6, pregunta P1 abierta): no pide cambio en esta tarea.",
       "sugerencia": "Si se resuelve P1, texto propio: asunto «Pago sin empresa asociada»; cuerpo «Llegó un pago de {monto} de una empresa que no existe en la consola. Revísalo en el panel de la pasarela de pago.»"
     }
