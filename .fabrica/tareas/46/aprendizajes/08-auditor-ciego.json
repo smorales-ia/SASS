@@ -1,0 +1,107 @@
+{
+  "version": 3,
+  "issue": 46,
+  "agente": "auditor-ciego",
+  "modelo": "claude-fable-5-1",
+  "fecha": "2026-12-29T17:28:00Z",
+  "paso": "auditoria",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Carril · §Candado · FA-137 · FA-138", "util": "si" },
+      { "ruta": ".fabrica/tareas/46/01-spec.md", "seccion": "§2 premisa medida · §3 alcance · §5 C1..C4 · §6 S1-S5", "util": "si" },
+      { "ruta": "docs/brain/reglas/capa-servidor.md", "seccion": "RO-110 · RO-118", "util": "si" },
+      { "ruta": ".claude/skills/reglas-proyecto/SKILL.md", "seccion": "§Reglas que todo agente cumple · §Qué mira cada agente", "util": "si" },
+      { "ruta": ".claude/skills/stack-app/SKILL.md", "seccion": "§Doppler · §Lo propio de este proyecto", "util": "parcial" },
+      { "ruta": ".claude/skills/plataforma-datos/SKILL.md", "seccion": "§Estados de la cuenta", "util": "no" },
+      { "ruta": "factory.config.json", "seccion": "gate · rutas · riesgo.reglas_proyecto", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Qué rutas del handler leen el cuerpo con tope antes de exigir el rol y cuáles después? RO-118 dice «rol antes del tope» pero no lista excepciones.",
+        "donde_busco": ["docs/brain/reglas/capa-servidor.md", "docs/brain/INDICE.md"],
+        "respuesta_hallada_en": "capabase_core/src/api/handler.ts:607,622,694 y capabase_core/src/engine/capabase.ts:3116-3118"
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "auditor-ciego-01",
+      "tipo": "regla_aplicada",
+      "resumen": "Medí C3 y C4 fuera del test con el mismo regex sobre handler.ts: 6+1 lectores de archivo, 2 de aviso, req.text( baja de 1 a 0 al quitar comentarios.",
+      "causa_raiz": "Un guardia que lee su propio código puede pasar en vacío si el regex no detecta nada; la auto-prueba del test cubre req.formData, yo cubrí req.text, req?.arrayBuffer y req . blob.",
+      "prevencion": "Cuando un criterio es «el buscador encuentra X», el auditor corre el buscador aparte con casos que el test no auto-prueba.",
+      "firma": "tests/guardia-estatico-medido-aparte",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "reglas_relacionadas": ["RO-110"],
+      "evidencia": [
+        { "ruta": "capabase_core/test/topes-cuerpo.test.ts", "linea": 256 },
+        { "comando": "node -e '<mismo regex de directas y sinComentarios sobre handler.ts>'", "extracto": "\"const t = await req.text();\" -> [ 'req.text(' ] · \"const b = await req?.arrayBuffer();\" -> [ 'req?.arrayBuffer(' ] · \"/* req.text() */ const y = 1;\" -> [] · req.text en orig: 1 en sin: 0 · formularioConTope(req, app.maxFileBytes) en sin: 6 · textoNotificacion(req en sin: 2" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "auditor-ciego-02",
+      "tipo": "leccion",
+      "resumen": "POST jobs/:id/closing/files lee el cuerpo (hasta 1 MB) antes de requireRole editor; RO-118 pide rol antes del tope como en matrices e intake.",
+      "sintoma": "handler.ts:694 llama formularioConTope de inmediato; el rol se exige en capabase.ts:3118 dentro de addClosingFiles. Un lector con sesión hace leer 1 MB antes del 403.",
+      "causa_raiz": "La ruta de #66 siguió el patrón de jobs/:id/files (rol dentro del motor) y no el de matrices/intake (rol en el handler antes del tope).",
+      "solucion": "Tarea aparte de riesgo alto (src/api/**): exigir cuenta activa y rol editor en el handler antes de formularioConTope, y un caso de tope con rol lector que espere 403 con bodyUsed false.",
+      "prevencion": "Una spec que agregue una ruta de archivo cita el orden sesión → rol → tope y su prueba manda el cuerpo grande con un rol sin permiso.",
+      "firma": "api/rol-despues-del-tope",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-110", "RO-118"],
+      "fuga": true,
+      "evidencia": [
+        { "ruta": "capabase_core/src/api/handler.ts", "linea": 694 },
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 3118 },
+        { "ruta": "capabase_core/src/api/handler.ts", "linea": 607, "extracto": "await app.exigirAdminDeMatrices(s); const form = await formularioConTope(req, app.maxFileBytes);" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Caso en topes-cuerpo.test.ts: cookie de un lector, POST jobs/:id/closing/files con content-length 1114113 → 403 y req.bodyUsed false.",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "auditor-ciego-03",
+      "tipo": "dato_brain_falso",
+      "resumen": "brain:check avisa [tamano] en .claude/agents/revisor-ux.md (61 líneas, máximo 60) ya en dev; CE3 lo reporta como OK con aviso.",
+      "sintoma": "Salida de alcance.mjs verificar 46: «CE3 OK · brain:check sin errores:   [tamano] .claude/agents/revisor-ux.md — 61 líneas (máximo 60)». El archivo no cambia en la rama.",
+      "prevencion": "Recortar una línea del agente en el carril de la fábrica; no es de esta tarea.",
+      "firma": "brain/agente-sobre-tamano",
+      "alcance": "factory",
+      "evidencia": [
+        { "comando": "node scripts/fabrica/alcance.mjs verificar 46", "extracto": "CE3 OK · brain:check sin errores:   [tamano] .claude/agents/revisor-ux.md — 61 líneas (máximo 60)" },
+        { "comando": "git diff origin/dev...HEAD -- .claude/agents/revisor-ux.md", "extracto": "(vacío)" }
+      ],
+      "destino_sugerido": "claude_carpeta",
+      "destino_ruta": ".claude/agents/revisor-ux.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "pnpm brain:check sin la línea [tamano]",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "auditor-ciego-04",
+      "tipo": "leccion",
+      "resumen": "El guardia de C4 cuenta la forma literal formularioConTope(req, app.maxFileBytes); una ruta con otro tope no movería el conteo aunque siga acotada.",
+      "causa_raiz": "La spec fijó el conteo por texto exacto para que una ruta nueva entre a la prueba de tope; un argumento distinto la deja fuera del conteo (C3 sí la cubre si lee directo).",
+      "prevencion": "Si se agrega un tope distinto por ruta, ampliar el patrón de C4 a formularioConTope(req, <cualquier tope>) y cuerpoDeArchivo(req, <cualquier tope>).",
+      "firma": "tests/conteo-literal-de-lectores",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-110"],
+      "evidencia": [
+        { "ruta": "capabase_core/test/topes-cuerpo.test.ts", "linea": 319 }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "inferida"
+    }
+  ]
+}

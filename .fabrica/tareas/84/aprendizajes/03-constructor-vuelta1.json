@@ -1,0 +1,57 @@
+{
+  "version": 3,
+  "issue": 84,
+  "agente": "constructor",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-29T17:00:00Z",
+  "paso": "construccion",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/84/01-spec.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/84/02-pruebas.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/84/contexto.md", "util": "si" },
+      { "ruta": "docs/brain/reglas/comandos.md", "util": "parcial" },
+      { "ruta": "docs/brain/reglas/tests.md", "seccion": "RO-99", "util": "si" },
+      { "ruta": "docs/brain/reglas/capa-servidor.md", "seccion": "RO-110", "util": "parcial" },
+      { "ruta": "capabase_core/src/entrada/brevo.ts", "util": "si" },
+      { "ruta": "capabase_core/test/correo-entrada.test.ts", "seccion": "C21 y #84", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "constructor-01",
+      "tipo": "regla_aplicada",
+      "resumen": "RO-99: antes de escribir el comentario de brevo.ts se leyó el test C21 que prohíbe términos del rubro en ese archivo; el comentario nuevo no los usa y C21 sigue verde",
+      "firma": "tests/terminos-rubro-en-lo-comun",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-99"],
+      "evidencia": [
+        { "ruta": "capabase_core/test/correo-entrada.test.ts", "linea": 746 },
+        { "comando": "pnpm --filter @capabase/core test", "extracto": "Test Files 123 passed (123) · Tests 1472 passed (1472) · exit 0" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "el propio test C21 de correo-entrada.test.ts",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-02",
+      "tipo": "regla_aplicada",
+      "resumen": "FA-125: la decodificación se hizo en leerAviso y se reutilizó safeFileName y joinRel sin cambios para sanear la ruta, en vez de duplicar el saneo",
+      "firma": "metodo/reutilizar-antes-de-crear",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": "capabase_core/src/entrada/brevo.ts", "linea": 58 },
+        { "comando": "pnpm exec vitest run test/correo-entrada.test.ts", "extracto": "Tests 33 passed (33)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

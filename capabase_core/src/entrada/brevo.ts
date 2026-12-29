@@ -50,6 +50,20 @@ function direccion(v: unknown): string {
 
 const lista = (v: unknown): unknown[] => (Array.isArray(v) ? v : v === undefined || v === null ? [] : [v]);
 
+/**
+ * El nombre de un adjunto, legible (#84): el proveedor lo manda codificado como formulario (espacio → `+`, el resto →
+ * `%XX` en UTF-8). Con algún espacio ya viene legible y queda igual; si no, `+` es espacio y se decodifica `%XX`; si
+ * la decodificación falla, queda como llegó. Después sigue pasando por `safeFileName` antes de guardarse.
+ */
+function nombreAdjunto(crudo: string): string {
+  if (/\s/.test(crudo)) return crudo;
+  try {
+    return decodeURIComponent(crudo.replace(/\+/g, " "));
+  } catch {
+    return crudo;
+  }
+}
+
 /** El valor de una cabecera, sin distinguir mayúsculas en su nombre: de `Headers` objeto o lista `{ Name, Value }` */
 function cabecera(headers: unknown, nombre: string): string | undefined {
   const buscado = nombre.toLowerCase();
@@ -82,7 +96,7 @@ export function leerAviso(cuerpo: unknown): CorreoAviso[] | null {
       texto: texto(it.RawTextBody),
       adjuntos: lista(it.Attachments)
         .filter(esRegistro)
-        .map((a) => ({ nombre: texto(a.Name), largo: Number(a.ContentLength) || 0, token: texto(a.DownloadToken) }))
+        .map((a) => ({ nombre: nombreAdjunto(texto(a.Name)), largo: Number(a.ContentLength) || 0, token: texto(a.DownloadToken) }))
         .filter((a) => a.nombre && a.token),
       ...(referencias?.length ? { referencias } : {}),
     };
