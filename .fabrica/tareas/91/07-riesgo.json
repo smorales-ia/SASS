@@ -1,0 +1,39 @@
+{
+  "nivel": "alto",
+  "motivos": [
+    "script: capabase_core/src/cobro/aplicar.ts — alto — cobro y notificaciones de pago de todos los SaaS (capabase_core/src/cobro/**)",
+    "script: capabase_core/src/cobro/flow.ts — alto — cobro y notificaciones de pago de todos los SaaS (capabase_core/src/cobro/**)",
+    "script: capabase_core/src/cobro/lemonsqueezy.ts — alto — cobro y notificaciones de pago de todos los SaaS (capabase_core/src/cobro/**)",
+    "script: capabase_core/src/cobro/mercadopago.ts — alto — cobro y notificaciones de pago de todos los SaaS (capabase_core/src/cobro/**)",
+    "script: capabase_core/src/cobro/morosidad.ts — alto — cobro y notificaciones de pago de todos los SaaS (capabase_core/src/cobro/**)",
+    "script: capabase_core/src/cobro/proveedor.ts — alto — cobro y notificaciones de pago de todos los SaaS (capabase_core/src/cobro/**)",
+    "script: capabase_core/src/tareas/tareas.ts — alto — tareas programadas: suspensiones, avisos y purga de todos los SaaS (capabase_core/src/tareas/**)",
+    "juicio: capabase_core/src/cobro/aplicar.ts — alto — confirma el nivel del script, sin subirlo (ya es el máximo): escribe en producción en `cobros` (nuevo estado `devuelto`), en `eventos_cobro` (`terminado`) y en `suscripciones` (activación y mora), y envía correos a admins y operadores, que no se pueden deshacer",
+    "juicio: capabase_core/src/cobro/aplicar.ts — alto — un registro en vuelo queda con `terminado: false`, así que una segunda entrega simultánea del mismo evento también aplica sus efectos. La búsqueda del cobro por `idExterno` no es atómica, así que puede quedar un cobro `pagado` duplicado (spec §6, riesgo conocido; rev-codigo, baja, :164). El gate no prueba la concurrencia",
+    "juicio: capabase_core/src/cobro/mercadopago.ts — alto — la paginación (`offset`, `paging.total`) está marcada «Por confirmar en el entorno de prueba (RF-21)». Las pruebas usan un `fetch` simulado, así que el gate no puede verificarla contra la API real de Mercado Pago",
+    "juicio: capabase_core/src/cobro/morosidad.ts — alto — cambia la máquina de estados de la suscripción. Una cuenta `suspendida (fin_prueba | cancelacion)` con un intento pendiente pasa a sincronizarse y un pago la reactiva, y un rechazo de otra suscripción ya no abre la mora (skill plataforma-datos §Estados)",
+    "juicio: capabase_core/src/tareas/tareas.ts — alto — cambia el orden de las tareas programadas en producción: `cobros` corre antes que `prueba` para todos los nichos",
+    "juicio: capabase_core/src/types.ts — bajo — el nuevo estado `devuelto` sale de los filtros `estado === \"pagado\"` (`plataforma/consola.ts:82`, `cobro/morosidad.ts:112`): un pago devuelto deja de sumar en los ingresos del mes de la consola y deja de contar como pago posterior. Es coherente, pero cambia una cifra que ve el operador. La comprobación de tipos pasó",
+    "juicio: 06-aprobacion.json — sin subida — no hay ningún hallazgo `alta` descartado. Los dos descartes son `media` de la vuelta 2 (ahora `baja`) y tienen razón escrita: fuera del alcance SÍ, y ya existía en origin/dev",
+    "juicio: pruebas — sin subida — la lógica nueva tiene pruebas (C1–C20 en capabase_core/test/ y capa_estructura_sass). Entre el sha del gate (d623bc6) y HEAD solo cambió .fabrica/"
+  ],
+  "auto_merge": false,
+  "script": {
+    "nivel": "alto",
+    "auto_merge": false,
+    "motivos": [
+      { "archivo": "capabase_core/src/cobro/aplicar.ts", "nivel": "alto", "regla": "cobro y notificaciones de pago de todos los SaaS (capabase_core/src/cobro/**)" },
+      { "archivo": "capabase_core/src/cobro/flow.ts", "nivel": "alto", "regla": "cobro y notificaciones de pago de todos los SaaS (capabase_core/src/cobro/**)" },
+      { "archivo": "capabase_core/src/cobro/lemonsqueezy.ts", "nivel": "alto", "regla": "cobro y notificaciones de pago de todos los SaaS (capabase_core/src/cobro/**)" },
+      { "archivo": "capabase_core/src/cobro/mercadopago.ts", "nivel": "alto", "regla": "cobro y notificaciones de pago de todos los SaaS (capabase_core/src/cobro/**)" },
+      { "archivo": "capabase_core/src/cobro/morosidad.ts", "nivel": "alto", "regla": "cobro y notificaciones de pago de todos los SaaS (capabase_core/src/cobro/**)" },
+      { "archivo": "capabase_core/src/cobro/proveedor.ts", "nivel": "alto", "regla": "cobro y notificaciones de pago de todos los SaaS (capabase_core/src/cobro/**)" },
+      { "archivo": "capabase_core/src/tareas/tareas.ts", "nivel": "alto", "regla": "tareas programadas: suspensiones, avisos y purga de todos los SaaS (capabase_core/src/tareas/**)" }
+    ],
+    "lineas": 243,
+    "lineas_fabrica": 2072,
+    "lineas_tests": 631,
+    "archivos": 57,
+    "confirmacion": null
+  }
+}
