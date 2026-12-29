@@ -22,6 +22,7 @@
  * del `update` (`plataforma/suscripciones.ts`).
  */
 import type { Avisos } from "../avisos/avisos";
+import { avisarConversion } from "../embudo/conversion";
 import { PANTALLA_PLAN, enlaceApp } from "../plataforma/acciones";
 import { exigirMiembrosParaPlan } from "../plataforma/limites";
 import { planPorId } from "../plataforma/planes";
@@ -56,6 +57,8 @@ export interface DepsCambios {
 }
 
 export interface DepsCierre {
+  /** Para el aviso `cuenta_cancelada` al embudo de venta (issue #82) */
+  store: Store;
   suscripciones: Pick<Suscripciones, "cerrarCancelacion">;
   avisos: Pick<Avisos, "emitir">;
   cobro: { readonly proveedor: ProveedorCobro };
@@ -135,6 +138,7 @@ export async function reanudarPlan(deps: DepsCambios, s: Session, ahora: Date = 
  * queda cancelada; su error sube y la cuenta queda igual, sin aviso), después `suspendida (cancelacion)` y el
  * `cuenta_suspendida` a los admins con período = el `periodoFin` cerrado. Si la pasarela ya informó cancelada la
  * suscripción pagada (`suscripcionExternaCancelada` igual a `suscripcionExterna`, #63 RF-23), no se le pide de nuevo.
+ * Una empresa que llegó desde el embudo de venta le avisa `cuenta_cancelada` (issue #82 · P2), sin esperarlo.
  * `false` si la cuenta ya no estaba para cerrar.
  */
 export async function cerrarCancelacionVencida(deps: DepsCierre, org: Org, sus: Suscripcion, ahora: Date): Promise<boolean> {
@@ -142,6 +146,7 @@ export async function cerrarCancelacionVencida(deps: DepsCierre, org: Org, sus: 
   if (proveedor?.cerrarCancelacion) await proveedor.cerrarCancelacion(sus);
   const cerrada = await deps.suscripciones.cerrarCancelacion(org.id, ahora);
   if (!cerrada) return false;
+  void avisarConversion(deps.store, org.id, "cuenta_cancelada");
   await deps.avisos.emitir("cuenta_suspendida", { orgId: org.id, periodo: cerrada.periodoFin, empresa: org.name, motivo: MOTIVO_CANCELACION, enlace: enlaceApp(PANTALLA_PLAN) });
   return true;
 }

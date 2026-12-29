@@ -14,6 +14,7 @@ import { fileURLToPath } from "node:url";
 import { PGlite } from "@electric-sql/pglite";
 import { Capabase, FileStore, LocalGateway, LocalStorage, MemoryStore, PostgresStore, createHandlers, type Store } from "../src/server";
 import { hashPassword } from "../src/auth/auth";
+import { leerAviso } from "../src/entrada/brevo";
 import type { Job, Pack, Session } from "../src/types";
 
 const DIA = 86_400_000;
@@ -751,4 +752,111 @@ describe("RF-69 · Por asociar", () => {
       expect(fuente, nombre).not.toMatch(/mutuari|comprador|escritura|notar[ií]a|visto bueno|abogad|\bode\b/i);
     }
   });
+});
+
+describe("#84 · nombre del adjunto", () => {
+  const CODIFICADO = "Borrador+versi%C3%B3n+-+Pe%C3%B1a+Prueba.txt";
+  const LEGIBLE = "Borrador versión - Peña Prueba.txt";
+
+  /** Los nombres que entrega `leerAviso` para un aviso con un adjunto por cada `Name` */
+  const nombres = (...names: string[]) =>
+    leerAviso({
+      items: [
+        {
+          MessageId: "<m1@emisor.prueba>",
+          From: { Address: "vb@emisor.prueba" },
+          Recipients: ["nadie@entrada.prueba"],
+          Attachments: names.map((Name, i) => ({ Name, ContentLength: 80, DownloadToken: `tok-${i}` })),
+        },
+      ],
+    })![0].adjuntos.map((a) => a.nombre);
+
+  const con = (Name: string, token = "tok-1") => ({ Attachments: [{ Name, ContentType: "text/plain", ContentLength: 80, DownloadToken: token }] });
+
+  it("C1 · leerAviso decodifica el nombre codificado", () => {
+    expect(nombres("Borrador+versi%C3%B3n+con+diferencia+-+Pe%C3%B1a+Prueba.pdf")).toEqual(["Borrador versión con diferencia - Peña Prueba.pdf"]);
+  });
+
+  it("C2 · Por asociar muestra el nombre decodificado", async () => {
+    const m = await armar();
+    await m.operacion();
+    adjuntos.set("tok-1", { texto: "RUT 99.999.999-9", estado: 200 });
+    const res = await m.enviar(m.aviso(await m.direccion(), con(CODIFICADO)));
+    expect(res.status).toBe(200);
+    expect((await m.bandeja()).items.map((i) => [i.reason, i.attachmentName])).toEqual([["sin_coincidencia", LEGIBLE]]);
+    const lista = await m.registros();
+    expect(lista).toHaveLength(1);
+    expect(lista[0].attachmentName).toBe(LEGIBLE);
+    expect(lista[0].attachmentPath).toBe(`orgs/${m.admin.oid}/correos/${lista[0].id}/${LEGIBLE}`);
+    expect(await m.storage.exists(lista[0].attachmentPath!)).toBe(true);
+  }, 30_000);
+
+  it("C3 · el cotejo usa el nombre decodificado", async () => {
+    const m = await armar();
+    const jobId = await m.operacion();
+    const res = await m.enviar(m.aviso(await m.direccion(), con(CODIFICADO)));
+    expect(res.status).toBe(200);
+    expect((await m.cotejos(jobId)).map((c) => c.fileName)).toEqual([LEGIBLE]);
+  }, 30_000);
+
+  it("C4 · un nombre legible queda igual", () => {
+    const legibles = ["Informe final Peña.pdf", "Acción ñandú.docx", "Plan A+B final.txt"];
+    expect(nombres(...legibles)).toEqual(legibles);
+  });
+
+  it("C5 · un + sin %XX es espacio y %2B es +", () => {
+    expect(nombres("Informe+final.txt", "C%2B%2B+notas.txt")).toEqual(["Informe final.txt", "C++ notas.txt"]);
+  });
+
+  it("C6 · un % que no se decodifica deja el nombre como llegó", () => {
+    const rotos = ["Informe%ZZ+final.txt", "Avance+100%.txt"];
+    expect(nombres(...rotos)).toEqual(rotos);
+  });
+
+  it("C7 · el correo con un % inválido se procesa", async () => {
+    const m = await armar();
+    const jobId = await m.operacion();
+    const res = await m.enviar(m.aviso(await m.direccion(), con("Informe%ZZ+final.txt")));
+    expect(res.status).toBe(200);
+    const lista = await m.registros();
+    expect(lista).toHaveLength(1);
+    expect(lista[0].jobId).toBe(jobId);
+    expect((await m.cotejos(jobId)).map((c) => [c.fileName, c.mailId])).toEqual([["Informe%ZZ+final.txt", lista[0].id]]);
+  }, 30_000);
+
+  it("C8 · %2F decodificado no saca el adjunto de su carpeta", async () => {
+    const m = await armar();
+    await m.operacion();
+    adjuntos.set("tok-1", { texto: "RUT 99.999.999-9", estado: 200 });
+    const res = await m.enviar(m.aviso(await m.direccion(), con("..%2F..%2Fotra%2Fborrador.txt")));
+    expect(res.status).toBe(200);
+    const seguro = ".._.._otra_borrador.txt";
+    expect((await m.bandeja()).items.map((i) => i.attachmentName)).toEqual([seguro]);
+    const lista = await m.registros();
+    expect(lista).toHaveLength(1);
+    expect(lista[0].attachmentPath).toBe(`orgs/${m.admin.oid}/correos/${lista[0].id}/${seguro}`);
+    expect((await m.storage.get(lista[0].attachmentPath as string)).toString()).toBe("RUT 99.999.999-9");
+  }, 30_000);
+
+  it("C9 · el tipo se detecta con el nombre decodificado", async () => {
+    const m = await armar();
+    const jobId = await m.operacion();
+    const res = await m.enviar(m.aviso(await m.direccion(), con("Borrador+versi%C3%B3n%2Etxt")));
+    expect(res.status).toBe(200);
+    expect(descargas.map((d) => d.url)).toEqual(["https://api.brevo.com/v3/inbound/attachments/tok-1"]);
+    expect((await m.cotejos(jobId)).map((c) => c.fileName)).toEqual(["Borrador versión.txt"]);
+  }, 30_000);
+
+  it("C10 · un tipo no admitido tras decodificar sigue sin adjunto", async () => {
+    const m = await armar();
+    await m.operacion();
+    adjuntos.set("tok-datos", { texto: TEXTO_ADJUNTO, estado: 200 });
+    const res = await m.enviar(m.aviso(await m.direccion(), con("datos%2Ezip", "tok-datos")));
+    expect(res.status).toBe(200);
+    expect(descargas).toEqual([]);
+    expect((await m.bandeja()).items.map((i) => [i.reason, i.attachmentName])).toEqual([["sin_adjunto", null]]);
+    // gemelo de presencia: un tipo admitido sí se baja
+    await m.correo();
+    expect(descargas.map((d) => d.url)).toEqual(["https://api.brevo.com/v3/inbound/attachments/tok-1"]);
+  }, 30_000);
 });

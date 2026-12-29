@@ -108,6 +108,7 @@ import { guardarPerfil, leerPerfil, sinPerfil } from "../cuentas/facturacion";
 import { type EventoCobro, type InicioCobro, type ProveedorCobro, cobroFromEnv, proveedorPara } from "../cobro/proveedor";
 import { cobroManual } from "../cobro/manual";
 import { AplicadorCobro } from "../cobro/aplicar";
+import { avisarConversion, tokenEmbudo } from "../embudo/conversion";
 import { contratar } from "../cobro/contratar";
 import { type DepsCambios, cambiarPlan, cancelarPlan, reanudarPlan } from "../cobro/cambios";
 import { cobros, morosidad, sincronizarEmpresa } from "../cobro/morosidad";
@@ -871,11 +872,11 @@ export class Capabase {
   /**
    * Crea la cuenta y su primera sesión, y envía el enlace para confirmar el correo (RF-06). `origen`: IP y `User-Agent`
    * de quien se registra (registro de sesión). Con `aceptaTerminos: true` y `pack.legal`, guarda la versión aceptada
-   * (RF-55); la exigencia la pone la ruta (`exigirTerminos`)
+   * (RF-55); la exigencia la pone la ruta (`exigirTerminos`). `l`: el token del embudo de venta (issue #82, `createAccount`)
    */
-  async register(input: { orgName: string; name: string; email: string; password: string; aceptaTerminos?: unknown }, origen: { ip?: string; agente?: string } = {}): Promise<{ token: string; session: Session }> {
+  async register(input: { orgName: string; name: string; email: string; password: string; aceptaTerminos?: unknown; l?: unknown }, origen: { ip?: string; agente?: string } = {}): Promise<{ token: string; session: Session }> {
     await this.ready;
-    const { user, org } = await this.createAccount(input, undefined, this.terminosAceptados(input.aceptaTerminos));
+    const { user, org } = await this.createAccount(input, undefined, this.terminosAceptados(input.aceptaTerminos), input.l);
     await this.verificacion.enviar(user);
     // el aviso `bienvenida` (RF-33), después del enlace de verificación; no lanza
     await avisarBienvenida({ avisos: this.avisos, suscripciones: this.suscripciones }, user, org);
@@ -884,16 +885,27 @@ export class Capabase {
 
   /**
    * Crea la empresa, su prueba y su persona admin. Con `googleSub` (RF-50) la persona queda sin contraseña (la huella
-   * vacía no coincide con ninguna, S4), con el correo ya confirmado y enlazada a su cuenta de Google
+   * vacía no coincide con ninguna, S4), con el correo ya confirmado y enlazada a su cuenta de Google. `l` (issue #82): el
+   * token del embudo de venta; con `pack.legal` y un token válido (`tokenEmbudo`) la empresa lo guarda tal cual y, ya
+   * creada, avisa `cuenta_creada` al embudo sin esperarlo (`embudo/conversion.ts`, nunca lanza)
    */
-  private async createAccount(input: { orgName: string; name: string; email: string; password: string }, google?: { sub: string }, terminos?: User["terminos"]): Promise<{ user: User; org: Org }> {
+  private async createAccount(input: { orgName: string; name: string; email: string; password: string }, google?: { sub: string }, terminos?: User["terminos"], l?: unknown): Promise<{ user: User; org: Org }> {
     const email = input.email.trim().toLowerCase();
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) throw new HttpError(400, "Revisa el correo: no parece válido");
     if (!google && (input.password ?? "").length < 8) throw new HttpError(400, "La contraseña debe tener al menos 8 caracteres");
     if (await this.users.findOne({ email })) throw new HttpError(409, "Ya existe una cuenta con ese correo");
     // el plazo de retención de una empresa nueva es el del pack (#66 RF-75); las existentes conservan el suyo
     const retentionDays = plazoRetencionValido(this.pack.defaultRetentionDays) ? this.pack.defaultRetentionDays : DEFAULT_SETTINGS.retentionDays;
-    const org: Org = { id: newId("org_"), name: input.orgName.trim() || NOMBRE_POR_OMISION, packId: this.pack.id, settings: { ...DEFAULT_SETTINGS, retentionDays }, createdAt: nowIso() };
+    // sin términos en el pack (nicho genérico) el token no se guarda: esa empresa nunca avisa al embudo (respuesta P3)
+    const token = this.pack.legal ? tokenEmbudo(l) : undefined;
+    const org: Org = {
+      id: newId("org_"),
+      name: input.orgName.trim() || NOMBRE_POR_OMISION,
+      packId: this.pack.id,
+      settings: { ...DEFAULT_SETTINGS, retentionDays },
+      createdAt: nowIso(),
+      ...(token ? { embudo: { token } } : {}),
+    };
     await this.orgs.insert(org);
     await this.suscripciones.crearPrueba(org.id);
     const user: User = {
@@ -911,6 +923,7 @@ export class Capabase {
     await this.users.insert(user);
     await this.seedCatalogs(org.id);
     await this.logOrg(org.id, email, "organización creada", org.name);
+    if (token) void avisarConversion(this.store, org.id, "cuenta_creada");
     return { user, org };
   }
 
@@ -1062,11 +1075,11 @@ export class Capabase {
   /**
    * `POST auth/google/cuenta`: crea la cuenta del alta pendiente (empresa, prueba y persona admin con el correo confirmado
    * y sin contraseña) y abre la sesión; no envía enlace de verificación. Con `aceptaTerminos: true`, guarda la versión
-   * aceptada (RF-55)
+   * aceptada (RF-55). `l`: el token del embudo que viajó en las cookies del inicio y del alta pendiente (issue #82)
    */
-  async crearCuentaConGoogle(g: DatosGoogle, orgName: string, origen: { ip?: string; agente?: string } = {}, aceptaTerminos?: unknown): Promise<{ token: string; session: Session }> {
+  async crearCuentaConGoogle(g: DatosGoogle, orgName: string, origen: { ip?: string; agente?: string } = {}, aceptaTerminos?: unknown, l?: unknown): Promise<{ token: string; session: Session }> {
     await this.ready;
-    const { user, org } = await this.createAccount({ orgName, name: g.nombre ?? "", email: g.email, password: "" }, { sub: g.sub }, this.terminosAceptados(aceptaTerminos));
+    const { user, org } = await this.createAccount({ orgName, name: g.nombre ?? "", email: g.email, password: "" }, { sub: g.sub }, this.terminosAceptados(aceptaTerminos), l);
     await avisarBienvenida({ avisos: this.avisos, suscripciones: this.suscripciones }, user, org);
     return { token: await this.sesiones.crear(user, origen), session: { user: this.publicUser(user), org: sinPerfil(org) } };
   }

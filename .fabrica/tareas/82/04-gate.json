@@ -1,0 +1,15 @@
+{
+  "ok": true,
+  "sha": "f9fe2e8d122e2b35ad8489ce115d045f961c4af4",
+  "pasos": [
+    { "nombre": "install", "ok": true, "resumen": "pnpm install --frozen-lockfile: node_modules faltaba; +43 paquetes, lockfile al día" },
+    { "nombre": "typecheck", "ok": true, "resumen": "4 de 5 proyectos del workspace con tsc --noEmit sin errores" },
+    { "nombre": "lint", "ok": true, "resumen": "0 errores; 7 avisos de deuda conocida (_p, _s, _d, _d2, _m sin usar en tests del jurídico)" },
+    { "nombre": "test", "ok": true, "resumen": "capabase_core 1489/1489 (124 archivos); capa_estructura_sass 337/337; generico 14/14; juridico 173/173; TZ=UTC" },
+    { "nombre": "test:hooks", "ok": true, "resumen": "node --test: 1025 pass, 0 fail, 27 skipped, 0 cancelled (1052 tests)" },
+    { "nombre": "brain:check", "ok": true, "resumen": "0 ERRORES; 196 avisos (rutas inexistentes en docs/aprendizajes.md y tamaño de agentes/hooks; no cuentan)" },
+    { "nombre": "spec:check", "ok": true, "resumen": "spec-mapa al día (sha d3491f382fae33e1); 126 archivos, 0 errores, 0 avisos" },
+    { "nombre": "build", "ok": true, "resumen": "pnpm -r build con TZ=UTC compiló las apps; rutas de crear-cuenta y legales generadas; sin errores" }
+  ],
+  "fecha": "2026-12-29T18:35:00Z"
+}
