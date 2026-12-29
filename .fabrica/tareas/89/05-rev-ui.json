@@ -1,0 +1,13 @@
+{
+  "revisor": "ui",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "capa_estructura_sass/src/publico/tarjeta-plan.tsx",
+      "linea": 110,
+      "detalle": "El bloque de precio de la tarjeta con precio en pesos ahora tiene tres líneas (precio, «Por mes», «Total con IVA»), pero TarjetaPlanSkeleton sigue dibujando dos: al terminar la carga la tarjeta crece una línea. No tapa acciones ni corta texto.",
+      "sugerencia": "Mejora opcional: agregar un tercer Skeleton (h-4 w-32) en el bloque de precio de TarjetaPlanSkeleton."
+    }
+  ]
+}

@@ -1,0 +1,34 @@
+{
+  "revisor": "ux",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "capausuario_nicho_juridico/components/app/privacidad.tsx",
+      "linea": 54,
+      "detalle": "«te avisamos» lo ve toda persona del estudio, pero el ingreso de soporte avisa solo a los administradores (capabase_core/src/plataforma/soporte.ts, `soporte_ingreso`). El texto es el literal de C12; lo decide el responsable.",
+      "sugerencia": "Tus documentos y los datos de tus clientes son tuyos: ningún otro estudio los ve. Si nuestro soporte necesita entrar, lo hace en solo lectura y avisamos a los administradores."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capa_estructura_sass/src/publico/preguntas-frecuentes.tsx",
+      "linea": 21,
+      "detalle": "La respuesta dice «escríbenos», pero /precios no muestra un enlace de contacto si todos los planes tienen precio (el pie solo trae términos y privacidad): la persona no ve cómo seguir. El texto es el literal de C8 y agregar el enlace queda fuera de la spec.",
+      "sugerencia": "En una tarea aparte, enlazar «escríbenos» a /contacto."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capa_estructura_sass/src/componentes/plan/plan-actual.tsx",
+      "linea": 18,
+      "detalle": "Ya existía y está fuera de §4: las líneas 18, 20 y 22, y dialogo-cancelar.tsx:43, prometen «ver y exportar tus datos», sin pantalla que lo haga. Contradicen los textos nuevos («ver y descargar»). La P2 de la spec nombra los avisos del núcleo, no estos dos componentes.",
+      "sugerencia": "Sumarlos a P2. Texto propuesto: «puedes ver y descargar tus documentos»."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capa_estructura_sass/src/publico/tarjeta-plan.tsx",
+      "linea": 110,
+      "detalle": "El esqueleto de carga no reserva la línea nueva «Total con IVA»: la tarjeta crece un poco al llegar los planes.",
+      "sugerencia": "Agregar <Skeleton className=\"h-4 w-32\" /> bajo el de «Por mes»."
+    }
+  ]
+}

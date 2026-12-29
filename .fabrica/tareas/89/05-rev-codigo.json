@@ -1,0 +1,20 @@
+{
+  "revisor": "codigo",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "capa_estructura_sass/src/publico/tarjeta-plan.tsx",
+      "linea": 19,
+      "detalle": "La frase agregada al comentario de cabecera dejó la línea en 174 columnas; el resto del bloque corta cerca de las 120.",
+      "sugerencia": "Volver a partir el comentario de las líneas 18 a 20 en líneas de hasta 120 columnas, sin cambiar su texto."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capa_estructura_sass/src/componentes/plan/plan-actual.tsx",
+      "linea": 18,
+      "detalle": "Fuera del alcance de esta tarea (archivo no tocado): las líneas 18, 20 y 22, y dialogo-cancelar.tsx línea 43, siguen diciendo «ver y exportar tus datos» sin que haya pantalla para exportar. La pregunta P2 de la spec nombra los avisos y RF-13, pero no estas pantallas.",
+      "sugerencia": "No cambiarlo en este PR. Sumar estos dos archivos a la pregunta P2 en «Pendientes» del PR, para que el responsable la decida con la lista completa."
+    }
+  ]
+}

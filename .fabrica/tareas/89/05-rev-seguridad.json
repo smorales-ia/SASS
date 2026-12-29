@@ -1,0 +1,23 @@
+{
+  "revisor": "seguridad",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "capausuario_nicho_juridico/lib/legal.ts",
+      "linea": 104,
+      "detalle": "Las secciones «Devoluciones» (líneas 104-106), «Planes, precios y pagos» (84), «Suspensión y término» (113), «Baja de la cuenta» (119), «Tus datos y tus documentos son tuyos» (128) y «Encargo de tratamiento» (139) fijan plazos que ningún código cumple ni mide (devolución en 10 y 45 días, aviso de precio con 30 días, cierre con 60 días, proveedor nuevo con 15 días, entrega de datos y baja en 10 días hábiles): los ejecuta una persona. La skill reglas-proyecto §Mensajes pide que un texto público prometa solo lo que el código hace hoy; la spec lo deja como S2 y P1 para el responsable y el texto sale como «Versión preliminar» (`preliminar: true`, línea 26) en dev, que es público. No es un riesgo de seguridad ni de datos: se anota para que el aprobador lo lleve a Pendientes del PR y el responsable decida antes de pasar `preliminar` a `false`.",
+      "sugerencia": "Mantener P1 en los Pendientes del PR; antes de `preliminar: false`, confirmar o quitar cada plazo comercial, o anotar en el repo quién lo ejecuta y cómo se mide (bitácora de plataforma)."
+    }
+  ],
+  "verificado": {
+    "secretos": "grep sobre las líneas agregadas del diff (claves, Bearer, x-api-key, JWT, webhooks, PEM, tokens de Doppler, Sentry, GitHub, DATABASE_URL): sin salida. Ningún `.env*`, `.data/`, `idea_base/` ni `process.env` nuevo en el diff (la única mención de idea_base es el puntero RO-86 de contexto.md).",
+    "datos_personales": "grep de correos, RUT y teléfonos chilenos sobre las líneas agregadas (código, tests, spec, issue.md e informes): sin salida. Sin adjuntos (`<T>/adjuntos/` no existe; 00-recepcion.md línea 6).",
+    "factory": "el diff no toca `.claude/`, `.github/`, hooks ni `*.check.mjs`; solo `.fabrica/tareas/89/`, 5 archivos de código y 5 tests.",
+    "candado": "el commit del constructor (54a4a19) no toca ninguno de los 5 tests de la lista Candado de 02-pruebas.md.",
+    "capa_servidor": "sin cambios en `capabase_core/src/api/**`, handler, sesión ni roles; `/terminos` y `/privacidad` siguen públicas (legal.test.ts C28, sin cambios).",
+    "inyeccion": "los párrafos legales se imprimen como nodos de texto en `capa_estructura_sass/src/publico/pagina-condiciones.tsx:54-55`; sin `dangerouslySetInnerHTML` en `capa_estructura_sass/src` fuera de aserciones de tests.",
+    "cliente": "`tarjeta-plan.tsx:25,57-58` muestra `plan.precioTotal`, que entrega el servidor en `GET plans` (`capabase_core/src/plataforma/planes.ts:86-92`, `precioConIva` en `cobro/iva.ts:65`); la pantalla no calcula ni consulta nada.",
+    "texto_legal_vs_codigo": "contrastadas las afirmaciones de seguridad del texto: huella scrypt (`auth/auth.ts`), secreto TOTP cifrado AES-256-GCM (`auth/segundo-factor.ts:6`), bloqueo de intentos (`auth/intentos.ts:15-21`), soporte 30 min solo lectura con motivo, bitácora y aviso (`plataforma/soporte.ts:2-4,21,41-45`), cerrar otras sesiones (`client.ts:228`), ingreso con Google (`auth/google.ts`), Sentry solo tipo, pila y etiquetas (`capausuario_nicho_juridico/lib/errores.ts:7,12`), respaldo diario (`tareas/respaldo.ts`), correo de entrada sin cuerpo (`entrada/correo-entrada.ts:14,39`), enlaces 90 días (`seguimiento/enlaces.ts:41`), US East (`docs/brain/despliegue.md:18`), IP y dispositivo en sesiones y datos de contacto (`capabase_core/docs/PRIVACIDAD.md:37,42`). Sin cookies de analítica en los nichos ni en capa_estructura_sass."
+  }
+}
