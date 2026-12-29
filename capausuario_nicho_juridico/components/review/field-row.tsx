@@ -13,7 +13,7 @@ import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { ToneBadge } from "@/components/app/status-badge";
 import { formatDateTime } from "@/lib/format";
-import { isDoubtful, rutProblem, shownValue, type PackField } from "@/lib/field-values";
+import { isDoubtful, rutProblem, shownValue, toEditable, type PackField } from "@/lib/field-values";
 import { TEXTOS_NIVEL, TONO_NIVEL, nivelDe } from "@/lib/nivel-lectura";
 import { cn } from "@/lib/utils";
 
@@ -297,7 +297,7 @@ export function FieldRow({ field, state, draft, issues, readOnly, active, onDraf
         </div>
         {needsConfirm ? (
           <div className={cn("flex items-center gap-2 rounded-md px-2 py-1", pending ? "bg-warning-soft" : "bg-success-soft")}>
-            <Checkbox id={`${id}-ok`} checked={confirmed} disabled={readOnly || !!saveError} onCheckedChange={(v) => onConfirm(v === true)} />
+            <Checkbox id={`${id}-ok`} checked={confirmed} disabled={readOnly || (!!saveError && draft !== toEditable(field, state?.value))} onCheckedChange={(v) => onConfirm(v === true)} />
             <Label htmlFor={`${id}-ok`} className={cn("text-xs font-medium", pending ? "text-warning" : "text-success")}>
               {confirmed ? "Confirmado" : field.humanReview ? "Confirmar (criterio profesional)" : "Confirmar"}
             </Label>

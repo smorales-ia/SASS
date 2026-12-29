@@ -210,7 +210,8 @@ function Review({ job, setJob }: { job: Job; setJob: (j: Job) => void }) {
     setEditing((e) => sinClaves(e, [key]));
     updateSaveErrors((e) => sinClaves(e, [key]));
   };
-  const sinGuardar = Object.keys(saveErrors).length;
+  // solo los campos activos: un dato que se apagó no tiene fila donde corregirlo; su error vuelve si se reactiva
+  const sinGuardar = activeFields.filter((f) => saveErrors[f.key]).length;
 
   function commit(f: PackField) {
     const draft = editing[f.key];
@@ -257,7 +258,7 @@ function Review({ job, setJob }: { job: Job; setJob: (j: Job) => void }) {
     try {
       await queue.current;
       // un guardado rechazado: el campo muestra el borrador y se generaría con el valor anterior (ADR-010)
-      if (Object.keys(saveErrorsRef.current).length) return setApproving(false);
+      if (activeFields.some((f) => saveErrorsRef.current[f.key])) return setApproving(false);
       await api.approve(job.id);
       toast.success(`Datos aprobados. Generando ${noun.article} ${noun.singular} con tu plantilla fija.`);
       router.push(`/operaciones/${job.id}`);

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useRef, useState, type Dispatch, type SetStateAction } from "react";
+import { useCallback, useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import Link from "next/link";
 import { DOCUMENTO_SIN_GENERAR, api, type Job } from "@capabase/core/client";
 import { AlertCircle, CheckCircle2, ExternalLink, FileCheck2, FileText, History, Loader2, XCircle } from "lucide-react";
@@ -328,6 +328,8 @@ function DatosDelInforme({
   const issues = job.closing?.issues ?? [];
   const errores = issues.filter((i) => i.level === "error");
   const readOnly = !canEdit || job.closing?.status === "generando";
+  // los borradores viven aquí y los errores en `Cierre`: al desmontar la tarjeta se van juntos
+  useEffect(() => () => setSaveErrors({}), [setSaveErrors]);
 
   const draftOf = (f: PackField) => editing[f.key] ?? toEditable(f, job.fields[f.key]?.value);
   const clearDraft = (key: string) => {
