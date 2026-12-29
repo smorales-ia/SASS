@@ -6,7 +6,11 @@
   "vueltas": 0,
   "riesgo": null,
   "bloqueo": null,
-  "espera": null,
+  "espera": {
+    "motivo": "archivos reservados por #82, #90, #93, #94, #95, #96: capabase_core/README.md, capabase_core/src/engine/capabase.ts, docs/brain/despliegue.md",
+    "desde": "2026-12-29T18:20:11.934Z",
+    "ultima": "2026-12-29T18:20:11.934Z"
+  },
   "historial": [
     {
       "etapa": "recepcion",
@@ -24,6 +28,12 @@
       "etapa": "spec",
       "resultado": "ok",
       "fecha": "2026-12-29T18:20:03.228Z",
+      "sesion": "cse_012gisQNDJjfcYNNxNtTvUyM"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "en espera: archivos reservados por #82, #90, #93, #94, #95, #96: capabase_core/README.md, capabase_core/src/engine/capabase.ts, docs/brain/despliegue.md",
+      "fecha": "2026-12-29T18:20:11.934Z",
       "sesion": "cse_012gisQNDJjfcYNNxNtTvUyM"
     }
   ],
