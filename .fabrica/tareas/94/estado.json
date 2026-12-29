@@ -2,7 +2,7 @@
   "id": "94",
   "titulo": "Lector local: no tomar signos ni rótulos como datos",
   "rama": "fabrica/94-lector-local-signos-rotulos",
-  "etapa": "spec",
+  "etapa": "pruebas",
   "vueltas": 0,
   "riesgo": null,
   "bloqueo": null,
@@ -19,6 +19,13 @@
       "resultado": "ok",
       "fecha": "2026-12-29T18:01:32.612Z",
       "sesion": "cse_012gisQPojDKLvfy2rtLD3qH"
+    },
+    {
+      "etapa": "spec",
+      "resultado": "ok",
+      "fecha": "2026-12-29T18:08:42.042Z",
+      "sesion": "cse_012gisQPojDKLvfy2rtLD3qH"
     }
-  ]
+  ],
+  "issue_huella": "990c9df9da6ec62d"
 }
