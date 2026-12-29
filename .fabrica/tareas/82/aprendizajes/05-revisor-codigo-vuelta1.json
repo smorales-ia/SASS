@@ -1,0 +1,51 @@
+{
+  "version": 3,
+  "issue": 82,
+  "agente": "revisor-codigo",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-29T18:40:00Z",
+  "paso": "revision",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/82/01-spec.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/82/03-construccion.md", "seccion": "Desvíos", "util": "si" },
+      { "ruta": ".fabrica/tareas/82/contexto.md", "util": "parcial" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Qué secretos del producto (no de una herramienta) se anotan en factory.config.json?",
+        "donde_busco": [".claude/skills/stack-app/SKILL.md §Doppler", "factory.config.json"]
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "revisor-codigo-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Un campo interno nuevo de Org sale en la sesión porque sinPerfil solo quita perfilFacturacion",
+      "firma": "api/campo-interno-en-sesion",
+      "alcance": "proyecto",
+      "evidencia": [{ "ruta": "capabase_core/src/cuentas/facturacion.ts", "linea": 84 }],
+      "destino_sugerido": "bitacora",
+      "destino_ruta": "docs/brain/reglas/capa-servidor.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Prueba de que la respuesta de GET auth/me no trae campos internos de la empresa",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-codigo-02",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Una marca de «ya avisado» se decide dentro del update, no leyéndola antes",
+      "firma": "api/marca-fuera-del-update",
+      "alcance": "proyecto",
+      "evidencia": [{ "ruta": "capabase_core/src/embudo/conversion.ts", "linea": 121 }],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "inferida"
+    }
+  ]
+}
