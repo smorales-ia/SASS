@@ -7,9 +7,9 @@
   "riesgo": null,
   "bloqueo": null,
   "espera": {
-    "motivo": "archivos reservados por #82: capabase_core/src/engine/capabase.ts",
+    "motivo": "archivos reservados por #82: capabase_core/docs/PRIVACIDAD.md, capabase_core/src/engine/capabase.ts",
     "desde": "2026-12-29T18:02:36.170Z",
-    "ultima": "2026-12-29T18:02:36.170Z"
+    "ultima": "2026-12-29T18:22:58.312Z"
   },
   "historial": [
     {
@@ -35,6 +35,12 @@
       "resultado": "en espera: archivos reservados por #82: capabase_core/src/engine/capabase.ts",
       "fecha": "2026-12-29T18:02:36.170Z",
       "sesion": "cse_012gisQMnwnaRtNzdKwnYhxa"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "en espera: archivos reservados por #82: capabase_core/docs/PRIVACIDAD.md, capabase_core/src/engine/capabase.ts",
+      "fecha": "2026-12-29T18:22:58.312Z",
+      "sesion": "cse_012gisQLuVAAiBBgUBxsJZ3v"
     }
   ],
   "issue_huella": "d8c76bb3cea46e78"
