@@ -1,0 +1,117 @@
+{
+  "version": 3,
+  "issue": 108,
+  "agente": "redactor-spec",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-29T19:00:00Z",
+  "paso": "spec",
+  "lecturas": {
+    "archivos": [
+      { "ruta": "docs/brain/spec-mapa.md", "seccion": "RF-45, RF-65, RF-68, RN-12", "util": "si" },
+      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "seccion": "§1.11, §1.13, §1.14", "util": "parcial" },
+      { "ruta": "docs/brain/decisiones/ADR-013-gateway-ia-y-lector-local.md", "util": "si" },
+      { "ruta": "docs/brain/reglas/tests.md", "seccion": "RO-99", "util": "si" },
+      { "ruta": "docs/brain/despliegue.md", "seccion": "tabla de variables", "util": "si" },
+      { "ruta": "capa_estructura_sass/01-diseno-construccion.md", "seccion": "§15", "util": "si" },
+      { "ruta": "capabase_core/README.md", "seccion": "Variables de entorno", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Qué dice la Spec sobre la privacidad del proveedor de IA (retención, entrenamiento) y los topes de lectura?",
+        "donde_busco": ["docs/brain/spec-mapa.md", "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md (grep entren|retenci|proveedor de IA)", "docs/brain/decisiones/ADR-013-gateway-ia-y-lector-local.md"],
+        "respuesta_hallada_en": "Solo en el issue #108 («Qué se pide»); la Spec y ADR-013 no lo tratan"
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "redactor-spec-01",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "La Spec no tiene requisito sobre la privacidad del proveedor de IA (cero retención, no entrenar); solo lo fija el issue #108.",
+      "sintoma": "El issue pide exigir proveedores sin retención con OpenRouter; ni la Spec ni ADR-013 lo mencionan.",
+      "causa_raiz": "El gateway de IA vive solo en ADR-013 (variables y lector local), sin regla de privacidad del envío.",
+      "solucion": "La spec lo toma del issue (pedido por el responsable) y lo anota en «Fuera de la Spec».",
+      "prevencion": "Agregar una línea en la Spec (o en ADR-013) sobre qué exige la app al proveedor de IA en cada solicitud.",
+      "firma": "spec/privacidad-proveedor-ia",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["ADR-013", "RF-48"],
+      "evidencia": [
+        { "ruta": "docs/brain/decisiones/ADR-013-gateway-ia-y-lector-local.md", "linea": 5 },
+        { "comando": "Grep 'entren|retenci|proveedor de IA|con IA|lector local' en la Spec", "extracto": "solo coincide RF-28 (purga de retención) y RF-75 (retención de operaciones)" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-02",
+      "tipo": "dato_brain_falso",
+      "resumen": "README.md y ARQUITECTURA.md mandan a copiar un .env.example y usar el .env de cada app; no existe ninguno y la skill stack-app prohíbe .env* en el repo.",
+      "sintoma": "El issue #108 pide que «los .env.example explican las variables»; Glob **/.env.example no encuentra nada.",
+      "causa_raiz": "Documentos anteriores a Doppler (ADR-048) que no se actualizaron.",
+      "solucion": "La spec documenta LLM_MAX_TOKENS en docs/brain/despliegue.md y capabase_core/README.md (diseño §15) y no crea .env*.",
+      "prevencion": "Corregir README.md:27 y ARQUITECTURA.md:83 para que apunten a Doppler y docs/brain/despliegue.md.",
+      "firma": "brain/env-example-inexistente",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "README.md", "linea": 27 },
+        { "ruta": "ARQUITECTURA.md", "linea": 83 },
+        { "comando": "Glob **/.env.example", "extracto": "sin resultados" }
+      ],
+      "destino_sugerido": "dato_brain",
+      "destino_ruta": "README.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -n '.env.example' README.md ARQUITECTURA.md sin salida",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-03",
+      "tipo": "leccion",
+      "resumen": "El issue #108 cita RF-45 (archivos servidos sin riesgo), que no trata de la lectura con IA; la spec usa RF-65, RF-68 y ADR-013.",
+      "firma": "spec/rf-citada-no-corresponde",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-45", "RF-65", "RF-68"],
+      "evidencia": [
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "linea": 159 }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-04",
+      "tipo": "regla_aplicada",
+      "resumen": "RO-99: se buscaron pruebas que fijen max_tokens, temperature, «texto truncado» o el mensaje de error del gateway; no hay ninguna.",
+      "firma": "tests/valor-por-omision-nuevo",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-99"],
+      "evidencia": [
+        { "comando": "Grep 'max_tokens|maxTokens|texto truncado|temperature|servicio de IA respondió|finish_reason|OpenAICompatibleGateway|gatewayFromEnv' en **/*.test.{ts,tsx}", "extracto": "sin coincidencias del gateway (solo 60_000 de tiempos)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-05",
+      "tipo": "decision_tomada",
+      "resumen": "Supuestos fijados en la spec: LLM_MAX_TOKENS 32000 por omisión, grupos de 20 datos, 2 intentos por grupo, partes de 60.000 caracteres.",
+      "sintoma": "El issue deja esos números a la spec («el supuesto más simple, escrito en la spec»).",
+      "firma": "spec/lectura-ia-por-grupos",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["ADR-013"],
+      "evidencia": [
+        { "ruta": "capabase_core/src/ai/gateway.ts", "linea": 83, "extracto": "max_tokens: opts.maxTokens ?? 8000" },
+        { "ruta": "capabase_core/src/ai/prompts.ts", "linea": 5, "extracto": "const MAX_CHARS_PER_DOC = 60_000;" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "inferida"
+    }
+  ]
+}
