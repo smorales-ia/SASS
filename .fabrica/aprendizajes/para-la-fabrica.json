@@ -2824,6 +2824,50 @@
       ],
       "tarea": 46,
       "version_fabrica": "1.1.18"
+    },
+    {
+      "firma": "brevo/nombre-adjunto-codificado",
+      "alcance": "plataforma:brevo",
+      "resumen": "El aviso de correo entrante de Brevo trae Attachments[].Name codificado como formulario (espacio como +, el resto como %XX); copiado tal cual, el nombre se ve mal y no sirve para elegir el tipo.",
+      "sintoma": "Un solo correo real en dev mostró el nombre con + y %C3%AD en «Por asociar» (issue #84).",
+      "causa_raiz": "El proveedor entrega el nombre codificado y el código lo copiaba tal cual; isSupported veía %2Etxt sin extensión.",
+      "prevencion": "En cualquier proyecto que reciba correo entrante de Brevo: decodificar Attachments[].Name como formulario, con try/catch y conservando el crudo si falla, antes del saneador de nombres; probar con un nombre que decodifique a ..%2F.",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/84/aprendizajes/05-revisor-seguridad-vuelta1.json",
+          "linea": 77
+        },
+        {
+          "ruta": "capabase_core/src/entrada/brevo.ts",
+          "linea": 99
+        }
+      ],
+      "tarea": 84,
+      "version_fabrica": "1.1.18"
+    },
+    {
+      "firma": "spec/nivel-riesgo-esperado",
+      "alcance": "factory",
+      "resumen": "La spec escribió «Nivel esperado: bajo» para una carpeta que riesgo.reglas_proyecto de la config marca alto; el redactor-spec lo infirió sin correr riesgo.mjs. Pasó en #65 y #84.",
+      "sintoma": "01-spec.md §6 «Nivel esperado: bajo … no está en el contrato de riesgo ni en riesgo.reglas_proyecto»; riesgo.mjs devolvió alto por esa regla.",
+      "causa_raiz": "El redactor-spec escribió el nivel esperado sin contrastarlo con riesgo.reglas_proyecto de factory.config.json.",
+      "prevencion": "Que el redactor-spec calcule el nivel esperado con riesgo.mjs sobre las rutas de §4 en vez de inferirlo.",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/84/aprendizajes/07-revisor-riesgo.json",
+          "linea": 24
+        },
+        {
+          "ruta": ".fabrica/tareas/84/aprendizajes/06-aprobador-vuelta1.json",
+          "linea": 25
+        },
+        {
+          "ruta": "factory.config.json",
+          "linea": 236
+        }
+      ],
+      "tarea": 84,
+      "version_fabrica": "1.1.18"
     }
   ]
 }
