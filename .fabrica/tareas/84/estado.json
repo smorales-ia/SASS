@@ -2,7 +2,7 @@
   "id": "84",
   "titulo": "Correo de entrada: mostrar legible el nombre del archivo adjunto",
   "rama": "fabrica/84-correo-entrada-nombre-adjunto",
-  "etapa": "pr",
+  "etapa": "cerrada",
   "vueltas": 1,
   "riesgo": "alto",
   "bloqueo": null,
@@ -66,6 +66,12 @@
       "etapa": "auditoria",
       "resultado": "PASA",
       "fecha": "2026-12-29T17:26:48.569Z",
+      "sesion": "cse_012gisQLacMRVMWGedZ4U1yP"
+    },
+    {
+      "etapa": "pr",
+      "resultado": "https://github.com/smorales-ia/SASS/pull/86",
+      "fecha": "2026-12-29T17:28:51.096Z",
       "sesion": "cse_012gisQLacMRVMWGedZ4U1yP"
     }
   ],
