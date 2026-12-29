@@ -2804,6 +2804,26 @@
       ],
       "tarea": 67,
       "version_fabrica": "1.1.15"
+    },
+    {
+      "firma": "factory/leccion-ya-construida",
+      "alcance": "factory",
+      "resumen": "Un pedido aprendizaje-a-codigo llegó a la factory cuando una tanda posterior ya lo había cerrado en el código; solo faltaban pruebas de rutas nuevas y un guardia. El pedido no se volvió a medir.",
+      "sintoma": "El issue pedía construir algo que el handler ya hace; solo 5 de 8 rutas de archivo tenían prueba de tope.",
+      "causa_raiz": "El bibliotecario pidió la lección el 2026-12-08; la tanda #63 (22-dic) la cerró en el código y #66 sumó rutas sin sumarlas a topes-cuerpo.test.ts.",
+      "prevencion": "Antes de abrir un pedido aprendizaje-a-codigo, el bibliotecario mide si una tanda posterior ya lo cerró (FA-48).",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/46/aprendizajes/01-redactor-spec.json",
+          "linea": 75
+        },
+        {
+          "ruta": "capabase_core/test/topes-cuerpo.test.ts",
+          "linea": 78
+        }
+      ],
+      "tarea": 46,
+      "version_fabrica": "1.1.18"
     }
   ]
 }

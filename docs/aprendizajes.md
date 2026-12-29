@@ -384,3 +384,32 @@ capturas 155 válidas, 5 inválidas (`00-recepcion`, `04-probador-gate-bloque7-v
   notarías, equivalencias) quedaron como supuestos o en las Respuestas del issue (`spec/casos-abiertos-tanda-67`).
 **Destino:** 15 lecciones al buzón (165 en total); issue pedido para la guardia de aislamiento y para los casos abiertos
 de la tanda; riesgo alto para `carpeta/`, `cola/` y `noche/` y filas del índice, al PR de reglas.
+
+### 2026-12-29 — Tarea #46 · Lección a código: tope de tamaño en toda ruta que recibe archivos o avisos
+**Contexto:** issue pedido por el bibliotecario (`api/cuerpo-sin-tope`), riesgo bajo, auditoría PASA. El código ya lo hacía
+desde la tanda #63: la tarea quedó de tipo test, con la prueba de tope de matrices, propuesta desde un documento y cierre, y
+un guardia que cuenta los lectores de archivo en `capabase_core/test/topes-cuerpo.test.ts`.
+**Números:** 34,5 min (auditoría 9,7, gate 8,1) · gate 1 verde / 0 rojos · revisión 2 aprobado, 0 cambios · otra vuelta del
+aprobador 0 · retomas 0 · esperas 0 · 0 relanzados · capturas 11 válidas, 0 inválidas · 24 ítems · 4 «no encontrado» ·
+1 fuga.
+**Inconvenientes:**
+- `factory/leccion-ya-construida`: el pedido llegó cuando una tanda posterior ya lo había cerrado; faltaban solo pruebas
+  de rutas que #66 sumó sin probar (`01-redactor-spec:redactor-spec-03`, `00-recepcion:recepcion-02`). Ligada: las
+  pruebas nacen en verde y nadie puede comprobar que se pongan rojas sin tocar el código (`factory/bloque-integracion-sin-rojo`,
+  `02-probador-rojo:probador-rojo-02`, `06-aprobador-vuelta1:aprobador-02`, `09-director:director-01`).
+- `api/cuerpo-sin-tope`: RO-110 apuntaba a una línea vieja de `bytesConTope` y su «resto conocido» decía que el JSON
+  público no tiene tope, cuando entrar, registro y contacto ya lo tienen (`00-recepcion:recepcion-01`,
+  `01-redactor-spec:redactor-spec-01`, `redactor-spec-02`).
+- `tests/guardia-conteo-atado`: el guardia cuenta sitios y filas con dos números sueltos y la forma literal de la llamada;
+  se pone verde subiendo un número, no ve una ruta con otro tope ni un parámetro con otro nombre, y debe saltar
+  comentarios (`req.text()` aparece en uno) (`03-constructor-vuelta1:constructor-03`, `05-revisor-codigo-vuelta1:revisor-codigo-01`,
+  `05-revisor-seguridad-vuelta1:revisor-seguridad-02`, `06-aprobador-vuelta1:aprobador-01`, `08-auditor-ciego:auditor-ciego-04`,
+  `01-redactor-spec:redactor-spec-04`). Lo de los comentarios ya pasó en #18 (`grep-de-coleccion/comentarios-cuentan`).
+- `api/rol-despues-del-tope` (1 fuga): `POST jobs/:id/closing/files`, `jobs/:id/files` y `compare` leen el archivo antes
+  de exigir el rol; la spec afirmó lo contrario (`05-revisor-seguridad-vuelta1:revisor-seguridad-01`,
+  `08-auditor-ciego:auditor-ciego-02`).
+- `tests/typescript-sin-api-js`: TypeScript 7 no expone `createSourceFile`; una prueba que lee código fuente no puede
+  apoyarse en su árbol (`02-probador-rojo:probador-rojo-03`). `entorno/node-modules-desfasado`: otra vez node_modules
+  atrasado frente al lockfile (`02-probador-rojo:probador-rojo-01`, `03-constructor-vuelta1:constructor-01`).
+**Destino:** `factory/leccion-ya-construida` al buzón; issue pedido para exigir el rol antes del tope; RO-110 al día y
+RO-119 (guardias que leen código) al PR de reglas.
