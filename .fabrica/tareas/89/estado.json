@@ -2,8 +2,8 @@
   "id": "89",
   "titulo": "Términos y privacidad: propuesta completa de los textos y correcciones de la portada",
   "rama": "fabrica/89-terminos-privacidad-textos-portada",
-  "etapa": "aprobacion",
-  "vueltas": 2,
+  "etapa": "construccion",
+  "vueltas": 3,
   "riesgo": "medio",
   "bloqueo": null,
   "espera": null,
@@ -102,6 +102,12 @@
       "etapa": "revision",
       "resultado": "aprobado 3 · cambios 1 · bloqueante 0",
       "fecha": "2026-12-29T19:45:31.579Z",
+      "sesion": "cse_012gisQNscqiJmuJ1SKV8WhE"
+    },
+    {
+      "etapa": "aprobacion",
+      "resultado": "otra_vuelta 3",
+      "fecha": "2026-12-29T19:46:44.810Z",
       "sesion": "cse_012gisQNscqiJmuJ1SKV8WhE"
     }
   ],

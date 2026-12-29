@@ -1,6 +1,14 @@
 {
-  "decision": "listo",
-  "vuelta": 1,
-  "pendientes": [],
-  "descartes": []
+  "decision": "otra_vuelta",
+  "vuelta": 2,
+  "pendientes": [
+    "[rev-codigo] capausuario_nicho_juridico/lib/legal.ts:204 — quitar «Si llegaste desde nuestro sitio de ventas, también los procesan ese sitio y su sistema de gestión de contactos.» del final del primer párrafo de «Quién más los procesa» (el que dice «solo para prestar el servicio») y dejarla literal, sin otro cambio, como párrafo propio justo después del que empieza con «También intervienen los servicios que tú eliges»; el primer párrafo vuelve a ser idéntico al Anexo A y la versión sigue en 0.2 — verifica: el comando de C11 (`diff <(awk '/^```ts$/{f=1;next} /^```$/{f=0} f' .fabrica/tareas/89/01-spec.md) capausuario_nicho_juridico/lib/legal.ts`) solo muestra líneas agregadas (`>`), exactamente 2 y ninguna `<`; `cd capausuario_nicho_juridico && pnpm exec vitest run legal.test.ts lib/legal.test.ts lib/retencion.test.ts venta.test.ts` en verde (incluye «tarea 82 · C15»)"
+  ],
+  "descartes": [
+    {
+      "origen": "C11",
+      "hallazgo": "capausuario_nicho_juridico/lib/legal.ts:197 y :204 — el archivo ya no es idéntico al Anexo A: trae el aviso al sitio de ventas de #82",
+      "razon": "La skill reglas-proyecto §Mensajes (gana sobre la spec) exige que el texto legal diga lo que el código hace: capabase_core/src/embudo/conversion.ts envía esos datos al sitio de ventas, y el test vigente de dev capausuario_nicho_juridico/lib/legal.test.ts («tarea 82 · C15») exige el párrafo y la frase. La spec §8 ya dejaba ese texto a #82 si entraba a dev, y entró. C11 se acepta como «idéntico al Anexo A más las dos líneas de #82, solo agregadas»; con el pendiente de esta vuelta el diff queda en eso. El redactor puede sumar esas dos líneas al Anexo A para que el comando vuelva a salir sin salida."
+    }
+  ]
 }
