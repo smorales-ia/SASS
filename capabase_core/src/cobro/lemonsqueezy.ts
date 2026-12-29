@@ -172,7 +172,8 @@ function cobroLemonSqueezy(c: ConfigLs): ProveedorCobro {
   /**
    * Lo que confirma una factura: pagada → `pago_confirmado` en USD con la variante de su suscripción; fallida →
    * `pago_rechazado` `<id>:rechazado`; devuelta → `pago_rechazado` con `devuelto` y `<id>:devuelto`; pendiente u otra,
-   * nada. `variante` se pide solo si hace falta (una vez por llamada)
+   * nada. El rechazo y la devolución llevan la suscripción de la factura si la trae (#91). `variante` se pide solo si
+   * hace falta (una vez por llamada)
    */
   const eventosDeFactura = async (id: string, f: Registro, ctx: { orgId: string; intento?: string; variante: () => Promise<string> }): Promise<EventoCobro[]> => {
     const campo = POR_CONFIRMAR_LS.campoFactura;
@@ -180,10 +181,12 @@ function cobroLemonSqueezy(c: ConfigLs): ProveedorCobro {
     const estado = texto(f[campo.estado]);
     const suscripcionExterna = texto(f[campo.suscripcion]);
     const fecha = santiagoDay(texto(f[campo.fecha])) ?? undefined;
-    if (estado === estados.fallida) return [{ tipo: "pago_rechazado", orgId: ctx.orgId, idExterno: `${id}:rechazado`, motivo: MOTIVO_RECHAZO, ...(fecha ? { fecha } : {}) }];
+    // el rechazo y la devolución dicen de qué suscripción son si la factura la trae, como el pago (#91)
+    const deLaSuscripcion = suscripcionExterna ? { suscripcionExterna } : {};
+    if (estado === estados.fallida) return [{ tipo: "pago_rechazado", orgId: ctx.orgId, idExterno: `${id}:rechazado`, motivo: MOTIVO_RECHAZO, ...(fecha ? { fecha } : {}), ...deLaSuscripcion }];
     if (estado === estados.devuelta) {
       const monto = centavosAUsd(f[campo.total]);
-      return [{ tipo: "pago_rechazado", orgId: ctx.orgId, idExterno: `${id}:devuelto`, motivo: MOTIVO_DEVUELTO, ...(fecha ? { fecha } : {}), devuelto: true, ...(monto ? { monto } : {}) }];
+      return [{ tipo: "pago_rechazado", orgId: ctx.orgId, idExterno: `${id}:devuelto`, motivo: MOTIVO_DEVUELTO, ...(fecha ? { fecha } : {}), devuelto: true, ...(monto ? { monto } : {}), ...deLaSuscripcion }];
     }
     if (estado !== estados.pagada) return [];
     if (texto(f[campo.moneda]).toUpperCase() !== "USD") throw new Error("Lemon Squeezy informó un cobro en otra moneda");

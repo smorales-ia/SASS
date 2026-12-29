@@ -6,9 +6,9 @@
  *
  * Cada evento se registra primero en `eventos_cobro` con id `<proveedor>:<id externo>`: si ese id ya existe (también con
  * dos llamadas a la vez: en los stores de archivo y Postgres el segundo `insert` choca con «Duplicado»), el evento no se
- * vuelve a aplicar. Como el registro va
- * antes de los efectos, si un efecto falla después el evento queda marcado y no se reaplica solo: lo recupera el operador
- * o la sincronización con el proveedor.
+ * vuelve a aplicar. El registro va antes de los efectos con `terminado: false` y pasa a `terminado: true` cuando terminan
+ * (#91): si un efecto falla después, el evento se vuelve a aplicar cuando llega otra vez (notificación o sincronización),
+ * sin duplicar el cobro, el período ni los avisos. Un registro guardado antes, sin el campo, cuenta como terminado.
  *
  * - `pago_confirmado`: un cobro `pagado` en la empresa (salvo que ya exista el cobro con ese id, el que registró el
  *   operador), período nuevo, proveedor, el plan que se pagó, estado y salida de la mora (`plataforma/suscripciones.ts`),
@@ -18,8 +18,11 @@
  *   desde el embudo de venta le avisa `plan_contratado` (issue #82, `embudo/conversion.ts`), sin esperarlo.
  * - `pago_rechazado`: desde `activa` o `prueba` la cuenta entra en mora (`cobro/morosidad.ts`: `pago_pendiente` con
  *   `morosaDesde` y `motivoMora`, y el `pago_fallido` del día 0); ya en mora o suspendida, no cambia ni avisa. Un rechazo
- *   con `fecha` anterior a un pago ya cobrado no cambia nada (#63 RF-23). Una devolución (`devuelto`) entra con el motivo
- *   fijo de la devolución y, si dejó la cuenta en mora, avisa a los operadores (`operador_pago_devuelto`).
+ *   con `fecha` anterior a un pago ya cobrado no cambia nada (#63 RF-23), ni uno de otra suscripción que la pagada (#91).
+ *   Una devolución (`devuelto`) deja el cobro devuelto en `devuelto` (#91), entra con el motivo fijo de la devolución y,
+ *   si dejó la cuenta en mora, avisa a los operadores (`operador_pago_devuelto`).
+ * - Un `pago_confirmado` de una empresa que no existe queda registrado y avisa a los operadores
+ *   (`operador_pago_sin_plan`, #91); los demás eventos de una empresa que no existe solo quedan registrados.
  * - `suscripcion_cancelada`: no cambia el estado ni corta una mora (respuesta RF-23 · P5). Si es la suscripción pagada
  *   (`suscripcionExterna`), queda anotada y una cuenta `activa` pasa a cancelarse al fin del período (#63 RF-23,
  *   `plataforma/suscripciones.ts`); la de un intento abandonado u otra suscripción solo queda registrada.
@@ -43,13 +46,17 @@ import { cobraEnUsd } from "./lemonsqueezy";
 import { MOTIVO_DEVUELTO, moraPorRechazo } from "./morosidad";
 import { idEnProveedor, type EventoCobro } from "./proveedor";
 
-/** Un registro de `eventos_cobro`: qué evento llegó, de qué proveedor y de qué empresa (sin montos ni datos de personas) */
+/**
+ * Un registro de `eventos_cobro`: qué evento llegó, de qué proveedor y de qué empresa (sin montos ni datos de personas).
+ * `terminado` (#91): `false` mientras sus efectos no terminan; un registro guardado sin el campo cuenta como terminado
+ */
 interface RegistroEventoCobro {
   id: string;
   proveedor: string;
   tipo: EventoCobro["tipo"];
   orgId: string;
   recibido: string;
+  terminado?: boolean;
 }
 
 export interface DepsAplicar {
@@ -61,29 +68,59 @@ export interface DepsAplicar {
 export class AplicadorCobro {
   constructor(private o: DepsAplicar) {}
 
-  /** Aplica cada evento una sola vez, en orden; devuelve cuántos eran nuevos */
+  /** La colección de plataforma `eventos_cobro`: solo se abre aquí */
+  private get eventos() {
+    return this.o.store.collection<RegistroEventoCobro>("eventos_cobro");
+  }
+
+  /**
+   * Aplica cada evento una sola vez, en orden; devuelve cuántos eran nuevos. Un evento registrado cuyos efectos no
+   * terminaron (`terminado: false`, #91) se vuelve a aplicar al llegar otra vez y cuenta como nuevo: el cobro se busca por
+   * su `idExterno`, el período sale del instante `recibido` del registro y los avisos tienen las mismas claves, así nada se
+   * duplica. Si un efecto falla, el registro queda sin terminar y `aplicar` rechaza
+   */
   async aplicar(proveedorId: string, eventos: EventoCobro[]): Promise<number> {
     let nuevos = 0;
     for (const ev of eventos) {
       const id = `${proveedorId}:${ev.idExterno ?? newId("cancelada_")}`;
-      if (!(await this.registrar({ id, proveedor: proveedorId, tipo: ev.tipo, orgId: ev.orgId, recibido: nowIso() }))) continue;
+      const reg = await this.registrar({ id, proveedor: proveedorId, tipo: ev.tipo, orgId: ev.orgId, recibido: nowIso(), terminado: false });
+      if (!reg) continue;
       nuevos += 1;
+      const ahora = new Date(reg.recibido);
       const org = await this.o.store.collection<Org>("orgs").get(ev.orgId);
-      if (!org) continue; // una empresa que ya no existe: el evento queda registrado y nada más
-      if (ev.tipo === "pago_confirmado") await this.confirmado(proveedorId, id, org, ev);
-      else if (ev.tipo === "pago_rechazado") await this.rechazado(proveedorId, id, org, ev);
+      if (!org) {
+        // una empresa que no existe: el evento queda registrado y, si era un pago, se avisa a los operadores (#91)
+        if (ev.tipo === "pago_confirmado") await this.pagoSinEmpresa(id, ev);
+      } else if (ev.tipo === "pago_confirmado") await this.confirmado(proveedorId, id, org, ev, ahora);
+      else if (ev.tipo === "pago_rechazado") await this.rechazado(proveedorId, id, org, ev, ahora);
       else if (ev.tipo === "suscripcion_cancelada" && ev.suscripcionExterna) await this.o.suscripciones.canceladaEnProveedor(org.id, ev.suscripcionExterna);
+      await this.eventos.update(id, (r) => void (r.terminado = true));
     }
     return nuevos;
   }
 
   /**
-   * Un rechazo o una devolución (#63 RF-23): entra en mora salvo que sea anterior a un pago ya cobrado. La devolución entra
-   * con su motivo fijo y, solo si dejó la cuenta en mora, avisa a los operadores (`operador_pago_devuelto`, un aviso por
-   * evento); un correo caído no hace fallar la aplicación
+   * Un pago de una empresa que no existe (#91 · S6): `operador_pago_sin_plan` a los operadores, con la empresa vacía
+   * (`______`, ADR-010), el monto y la consola; la clave es el registro del evento. Un correo caído no hace fallar la
+   * aplicación
    */
-  private async rechazado(proveedorId: string, registro: string, org: Org, ev: Extract<EventoCobro, { tipo: "pago_rechazado" }>): Promise<void> {
-    const enMora = await moraPorRechazo(this.o, org, ev.devuelto ? MOTIVO_DEVUELTO : ev.motivo, new Date(), ev.fecha);
+  private async pagoSinEmpresa(registro: string, ev: Extract<EventoCobro, { tipo: "pago_confirmado" }>): Promise<void> {
+    try {
+      await this.o.avisos.emitir("operador_pago_sin_plan", { orgId: ev.orgId, periodo: registro, monto: montoAviso(ev.monto, ev.moneda), enlace: enlaceApp("/plataforma") });
+    } catch (e) {
+      console.error(`[capabase] no se pudo avisar a los operadores el pago de una empresa que no existe: ${(e as Error)?.message ?? e}`);
+    }
+  }
+
+  /**
+   * Un rechazo o una devolución (#63 RF-23): entra en mora salvo que sea anterior a un pago ya cobrado o de otra
+   * suscripción que la pagada (#91). La devolución deja primero en `devuelto` el cobro devuelto (sea o no de la pagada:
+   * el dinero volvió igual), entra con su motivo fijo y, solo si dejó la cuenta en mora, avisa a los operadores
+   * (`operador_pago_devuelto`, un aviso por evento); un correo caído no hace fallar la aplicación
+   */
+  private async rechazado(proveedorId: string, registro: string, org: Org, ev: Extract<EventoCobro, { tipo: "pago_rechazado" }>, ahora: Date): Promise<void> {
+    if (ev.devuelto) await this.marcarDevuelto(org, ev.idExterno);
+    const enMora = await moraPorRechazo(this.o, org, ev.devuelto ? MOTIVO_DEVUELTO : ev.motivo, ahora, ev.fecha, ev.suscripcionExterna);
     if (!enMora || !ev.devuelto) return;
     // texto canónico en la moneda de la pasarela (CLP con miles; USD «US$ 49.00», RF-44); sin importe, `______` (ADR-010)
     const importe = ev.monto;
@@ -95,23 +132,39 @@ export class AplicadorCobro {
     }
   }
 
-  /** `false` si el evento ya estaba registrado (también si otra llamada igual lo registró al mismo tiempo) */
-  private async registrar(reg: RegistroEventoCobro): Promise<boolean> {
-    const col = this.o.store.collection<RegistroEventoCobro>("eventos_cobro");
-    if (await col.get(reg.id)) return false;
+  /**
+   * La devolución de un pago (#91 · S4): el cobro de la empresa cuyo `idExterno` es el del evento sin `:devuelto` queda
+   * `devuelto`; sin ese cobro, nada
+   */
+  private async marcarDevuelto(org: Org, idExterno: string): Promise<void> {
+    const cobros = this.o.store.paraEmpresa(org.id).collection<Cobro>("cobros");
+    const cobro = await cobros.findOne({ idExterno: idExterno.replace(/:devuelto$/, "") });
+    if (cobro && cobro.estado !== "devuelto") await cobros.update(cobro.id, (c) => void (c.estado = "devuelto"));
+  }
+
+  /**
+   * El registro que hay que aplicar: el nuevo o uno guardado con `terminado: false` (#91). `null` si el evento ya estaba
+   * registrado y terminado (o guardado antes, sin el campo), también si otra llamada igual lo registró al mismo tiempo
+   */
+  private async registrar(reg: RegistroEventoCobro): Promise<RegistroEventoCobro | null> {
+    const col = this.eventos;
+    const ya = await col.get(reg.id);
+    if (ya) return ya.terminado === false ? ya : null;
     try {
       await col.insert(reg);
-      return true;
+      return reg;
     } catch (e) {
-      if (/Duplicado/.test(String((e as Error)?.message))) return false;
+      if (/Duplicado/.test(String((e as Error)?.message))) return null;
       throw e;
     }
   }
 
-  private async confirmado(proveedorId: string, registro: string, org: Org, ev: Extract<EventoCobro, { tipo: "pago_confirmado" }>): Promise<void> {
+  private async confirmado(proveedorId: string, registro: string, org: Org, ev: Extract<EventoCobro, { tipo: "pago_confirmado" }>, ahora: Date): Promise<void> {
     const cobros = this.o.store.paraEmpresa(org.id).collection<Cobro>("cobros");
     const enUsd = ev.moneda === "USD";
-    if (!(await cobros.get(ev.idExterno))) {
+    // el cobro ya existe si lo registró el operador (su id es el `idExterno` del pago manual) o si un intento anterior de
+    // este evento lo creó antes de cortarse (#91: se busca por su `idExterno`)
+    if (!(await cobros.get(ev.idExterno)) && !(await cobros.findOne({ idExterno: ev.idExterno }))) {
       // CLP: neto e IVA desglosados del total pagado con la tasa vigente (RF-57 · respuesta P1); USD (Lemon Squeezy): el
       // monto que informa la pasarela, sin desglose de IVA chileno (RF-44 · respuesta P0)
       const moneda = enUsd ? { moneda: "USD" as const } : { ...netoEIva(ev.monto), moneda: "CLP" as const };
@@ -133,7 +186,7 @@ export class AplicadorCobro {
         ...(ev.variante ? { variante: ev.variante, varianteDe: (id: string) => variantes.get(id) || undefined } : {}),
       };
     }
-    const { sus, salioDe, calzo } = await this.o.suscripciones.pagoConfirmado(org.id, proveedorId, new Date(), pagado);
+    const { sus, salioDe, calzo } = await this.o.suscripciones.pagoConfirmado(org.id, proveedorId, ahora, pagado);
     if (!calzo) {
       // ni renovación ni intento (#63 RF-18 · P1–P2): el cobro queda registrado, la cuenta no cambia y se avisa a los
       // operadores, un aviso por pago; un correo caído no hace fallar la aplicación

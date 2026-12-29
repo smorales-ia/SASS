@@ -12,8 +12,9 @@
  * - Tarea `cobros`, empresa por empresa (un error en una no detiene a las demás y queda en `console.error`): primero
  *   cierra la cancelación vencida (`cobro/cambios.ts`, RF-24); después, con cobro manual (el `proveedor` de la
  *   suscripción es `manual` o falta), abre la mora de una cuenta `activa` cuyo `periodoFin` ya pasó; y, si el proveedor
- *   elegido no es `manual`, sincroniza las cuentas `activa`, `pago_pendiente`, en `prueba` con plan próximo o
- *   `suspendida (impago)` (#63).
+ *   elegido no es `manual`, sincroniza las cuentas `activa`, `pago_pendiente`, en `prueba` con plan próximo,
+ *   `suspendida (impago)` (#63) o `suspendida (fin_prueba | cancelacion)` con un intento sin pagar ni anular (#91). Corre
+ *   antes que la tarea `prueba`: un pago del último día de prueba deja la cuenta activa sin pasar por suspendida.
  * - Sincronizar una empresa es una sola función, la de la tarea y la de `POST plataforma/orgs/:id/sync`: lo que devuelve
  *   el `sincronizar` del proveedor elegido se aplica en el punto único (`app.cobro.aplicar`); si el proveedor falla, 502.
  *
@@ -113,25 +114,42 @@ async function pagoPosterior(store: Store, orgId: string, fecha: string): Promis
 }
 
 /**
+ * Si un rechazo es de otra suscripción (#91): el evento informa la suya, la cuenta tiene una pagada y no son la misma.
+ * Sin suscripción en el evento o en la cuenta no hay con qué comparar y rige la regla de siempre
+ */
+export const deOtraSuscripcion = (x: Pick<Suscripcion, "suscripcionExterna">, suscripcionExterna?: string): boolean =>
+  !!suscripcionExterna && !!x.suscripcionExterna && x.suscripcionExterna !== suscripcionExterna;
+
+/**
  * Un `pago_rechazado` (lo llama solo `cobro/aplicar.ts`): desde `activa` o `prueba` entra en mora con el motivo del
  * rechazo; ya en mora o `suspendida` (cualquier motivo), nada cambia ni se avisa (respuesta RF-18 · P3). Un rechazo con
  * `fecha` (día `AAAA-MM-DD`) anterior a un pago ya cobrado tampoco cambia nada (mora falsa, #63 RF-23): el mismo día o
- * después, sin `fecha` o sin pagos, se aplica. `null` si no cambió
+ * después, sin `fecha` o sin pagos, se aplica. El rechazo de otra suscripción que la pagada (`suscripcionExterna`, #91)
+ * tampoco cambia nada. `null` si no cambió
  */
-export async function moraPorRechazo(deps: DepsMora, org: Org, motivo: string, ahora: Date, fecha?: string): Promise<Suscripcion | null> {
+export async function moraPorRechazo(deps: DepsMora, org: Org, motivo: string, ahora: Date, fecha?: string, suscripcionExterna?: string): Promise<Suscripcion | null> {
   if (fecha && DIA.test(fecha) && (await pagoPosterior(deps.store, org.id, fecha))) return null;
-  return entrarEnMora(deps, org, motivo, ahora, (x) => x.estado === "activa" || x.estado === "prueba");
+  return entrarEnMora(deps, org, motivo, ahora, (x) => (x.estado === "activa" || x.estado === "prueba") && !deOtraSuscripcion(x, suscripcionExterna));
 }
 
 /** Cobro manual con el período vencido: cuenta `activa`, `proveedor` `manual` o sin valor (RN-09) y `periodoFin` ≤ `ahora` */
 const manualVencido = (x: Suscripcion, ahora: Date) => x.estado === "activa" && (x.proveedor ?? "manual") === "manual" && Date.parse(x.periodoFin) <= ahora.getTime();
 
+/** Un intento de cobro que no se pagó ni se anuló (#91 · S1), sin mirar su proveedor */
+const intentoPendiente = (x: Suscripcion) => (x.intentos ?? []).some((i) => !i.pagado && !i.anulado);
+
 /**
  * Lo que la tarea `cobros` sincroniza: `activa`, `pago_pendiente`, `prueba` con plan próximo y `suspendida (impago)`, que
- * así recupera un pago que el proveedor cobró (#63 RF-23); nunca otra `suspendida` ni una `prueba` sin plan próximo
+ * así recupera un pago que el proveedor cobró (#63 RF-23), y `suspendida (fin_prueba | cancelacion)` con un intento sin
+ * pagar ni anular, que así recupera el pago que llegó tras el fin de la prueba o de la cancelación (#91); nunca la
+ * `suspendida (operador)`, otra suspendida sin intento pendiente ni una `prueba` sin plan próximo
  */
 const seSincroniza = (x: Suscripcion) =>
-  x.estado === "activa" || x.estado === "pago_pendiente" || (x.estado === "prueba" && !!x.planProximo) || (x.estado === "suspendida" && x.suspendidaPor === "impago");
+  x.estado === "activa" ||
+  x.estado === "pago_pendiente" ||
+  (x.estado === "prueba" && !!x.planProximo) ||
+  (x.estado === "suspendida" && x.suspendidaPor === "impago") ||
+  (x.estado === "suspendida" && (x.suspendidaPor === "fin_prueba" || x.suspendidaPor === "cancelacion") && intentoPendiente(x));
 
 /**
  * Sincroniza una empresa con el proveedor elegido (tarea `cobros` y `POST plataforma/orgs/:id/sync`): aplica lo que
