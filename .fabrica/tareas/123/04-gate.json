@@ -1,0 +1,14 @@
+{
+  "ok": false,
+  "sha": "757e1204f285ef4f112c15063a2fccf76dee1b85",
+  "pasos": [
+    { "nombre": "typecheck", "ok": false, "resumen": "tsc --noEmit en capausuario_nicho_juridico: error TS2307: Cannot find module '@sentry/nextjs' (instrumentation-client.ts:1; lib/errores.ts:1 y otros 2). El paquete está en package.json y pnpm-lock.yaml; node_modules local no lo trae (no se corrió install: package.json no cambió)." },
+    { "nombre": "lint", "ok": true, "resumen": "0 errores; 7 avisos en capausuario_nicho_juridico (deuda conocida, no cuentan)." },
+    { "nombre": "test", "ok": true, "resumen": "2085/2085 pasan: capabase_core 1543/1543 (130 archivos); capa_estructura_sass 348/348; capausuario_nicho_generico 14/14; capausuario_nicho_juridico 180/180." },
+    { "nombre": "test:hooks", "ok": true, "resumen": "node --test: 1025 pass, 0 fail, 27 skipped de 1052." },
+    { "nombre": "brain:check", "ok": true, "resumen": "0 errores; 196 avisos (no cuentan para el gate)." },
+    { "nombre": "spec:check", "ok": true, "resumen": "126 archivos revisados · 0 errores · 0 avisos." },
+    { "nombre": "build", "ok": false, "resumen": "next build (TZ=UTC) falla en capausuario_nicho_juridico: Module not found: Can't resolve '@sentry/nextjs' (lib/errores-cliente.ts; lib/errores.ts; instrumentation.ts). Misma causa que typecheck." }
+  ],
+  "fecha": "2026-12-30T00:00:27Z"
+}
