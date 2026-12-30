@@ -619,3 +619,48 @@ válidas, 0 inválidas · 26 ítems · 4 «no encontrado» · 0 fugas en las cap
 reglas de cobro que no están en la Spec, e issue pedido a código para que las pruebas manden `Origin`; al PR de reglas, la
 línea de RO-118 para quien escribe pruebas, la marca `proveedorSuscripcion` en plataforma-datos y la fila de la suscripción
 viva y de las rutas de cobro en el índice con su pregunta de batería.
+
+### 2026-12-30 — Tarea #93 · Escritura: no cortar textos largos ni generar sin una persona de la operación
+**Contexto:** el núcleo deja de cortar en silencio los textos largos (máximos de 30.000 y 300 caracteres con un 400 al
+pasarlos y un aviso al leerlos) y no deja aprobar ni generar si una persona de la operación no tiene su etiqueta en la
+matriz (`requiredPeople` en `lib/pack.ts` del jurídico); la revisión conserva lo escrito tras un guardado rechazado.
+Riesgo alto (motor, plantillas y el pack del jurídico), auditoría PASA, PR #124. Esperó casi cuatro horas por archivos
+reservados de #82 y #89 a #92.
+**Números:** 371,1 min (pruebas 237,1, casi todo en espera; construcción 57,1; gate 24,6) · gate 3 verdes / 0 rojos ·
+revisión 5 aprobado, 7 cambios, 0 omitidas · otra vuelta del aprobador 2 · retomas 0 · esperas 5 · 0 relanzados ·
+capturas 27 válidas, 0 inválidas · 62 ítems · 7 «no encontrado» · 0 fugas en las capturas (1 contada en el barrido).
+**Inconvenientes:**
+- `ui/borrador-sin-guardar-no-bloquea` (severidad alta, vuelta 1 del aprobador): la spec pidió conservar el borrador tras
+  un 400 y nadie dijo qué pasa con «Aprobar y generar», que quedó habilitado con un valor en pantalla que no se guardó y
+  con el pie diciendo «Cambios guardados» (`06-aprobador-vuelta1:aprobador-01`, `05-revisor-ui-vuelta1:revisor-ui-01`,
+  `05-revisor-ux-vuelta1:revisor-ux-01`, `05-revisor-codigo-vuelta1:revisor-codigo-01`, `08-auditor-ciego:auditor-02`).
+- `ui/error-deshabilita-reintento` (1 fuga de la Regla D, vuelta 2 del aprobador): el pendiente de la vuelta 1
+  deshabilitó la casilla «Confirmar» por cualquier error de guardado; cuando falló la propia confirmación no quedó cómo
+  reintentar hasta recargar. Se ató el bloqueo a «hay un valor sin guardar» (`06-aprobador-vuelta2:aprobador-01`,
+  `05-revisor-ux-vuelta2:revisor-ux-01`, `05-revisor-ui-vuelta2:revisor-ui-01`, `09-director:director-01`).
+- `ui/error-huerfano-bloquea`: el error de un campo apagado (fiador) o de una tarjeta desmontada seguía bloqueando aprobar
+  y generar sin fila donde corregirlo (`06-aprobador-vuelta2:aprobador-02`, `05-revisor-codigo-vuelta2:revisor-codigo-02`,
+  `05-revisor-codigo-vuelta3:revisor-codigo-01`). `ui/aviso-persistente-sin-limpieza` (2.ª tarea tras #67): la nota de
+  lectura larga no se quitaba al acortar el valor (`05-revisor-codigo-vuelta1:revisor-codigo-02`).
+- `api/lectura-de-archivo-en-ruta-caliente`: leer la matriz Word en cada guardado de la revisión sumó un error sin manejar
+  a rutas que antes no dependían del archivo; se le puso un `try/catch`, pero su log no distingue archivo ausente de Word
+  ilegible (`api/log-sin-causa`) (`05-revisor-seguridad-vuelta1:revisor-seguridad-01`, `06-aprobador-vuelta1:aprobador-02`,
+  `05-revisor-seguridad-vuelta2:revisor-seguridad-02`).
+- `factory/pendiente-seguridad-sin-test`: la lógica del núcleo de las vueltas 2 y 3 quedó sin prueba en el repo porque un
+  archivo de prueba fuera de §4 rompe CE1 (`06-aprobador-vuelta2:aprobador-03`, `07-revisor-riesgo:revisor-riesgo-03`,
+  `09-director:director-02`).
+- `spec/maximos-y-personas-fuera-de-spec`: los máximos, el 400, el aviso de lectura larga y el bloqueo por persona sin
+  etiqueta vienen del issue y no están en la Spec; tampoco hay texto para «cambios sin guardar» y el aviso de persona no se
+  recalcula al abrir la revisión (`08-auditor-ciego:auditor-04`, `01-redactor-spec:redactor-spec-01`, `-02`,
+  `06-aprobador-vuelta1:aprobador-03`, `06-aprobador-vuelta3:aprobador-02`).
+- Una vez cada una: las pantallas de revisión borraban el borrador en un `finally` (`ui/borrador-perdido-en-error`,
+  `01-redactor-spec:redactor-spec-03`); al quitar el corte hubo que no volver a medir lo ya guardado
+  (`api/validar-solo-lo-nuevo`, `03-constructor-vuelta1:constructor-03`); `riesgo.mjs` deja bajo un cambio de `lib/pack.ts`
+  que bloquea la generación (`factory/riesgo-pack-bloquea-generacion`, `07-revisor-riesgo:revisor-riesgo-02`); la suite
+  completa de vitest no nombra los archivos de prueba (`tests/vitest-resumen-no-lista-archivos`,
+  `08-auditor-ciego:auditor-01`); el revisor de seguridad leyó por obligación una decisión de un orquestador que este
+  proyecto no tiene (`factory/lectura-obligatoria-sin-plataforma`, `05-revisor-seguridad-vuelta1:revisor-seguridad-03`).
+**Destino:** al PR de reglas, la propuesta RO-121 (un borrador que sobrevive a un error bloquea lo que lee el valor
+guardado, sin quitar el reintento ni sobrevivir a su fila) y la fila de la revisión y los máximos de texto en el índice
+con su pregunta de batería; issue pedido con las preguntas de la Spec; `factory/lectura-obligatoria-sin-plataforma` y
+`tests/vitest-resumen-no-lista-archivos` al buzón.

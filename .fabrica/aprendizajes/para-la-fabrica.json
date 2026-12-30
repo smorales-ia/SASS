@@ -3104,6 +3104,38 @@
       ],
       "tarea": 92,
       "version_fabrica": "1.1.18"
+    },
+    {
+      "firma": "factory/lectura-obligatoria-sin-plataforma",
+      "alcance": "factory",
+      "resumen": "La lista fija de lecturas del revisor de seguridad incluye DF-001 (base como cerebro, orquestador como transporte), que no aplica a un proyecto con motor propio y sin orquestador",
+      "sintoma": "Se leyó DF-001 por obligación del prompt del agente; el proyecto no tiene Airtable ni Make ni orquestador (skill `plataforma-automatizacion` vacía), así que la lectura no aportó nada a la revisión.",
+      "causa_raiz": "El prompt del agente lista decisiones del proyecto de origen como lectura obligatoria sin condicionarlas a que la skill de plataforma tenga contenido.",
+      "prevencion": "Cada lectura obligatoria de un agente dice en qué caso aplica.",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/93/aprendizajes/05-revisor-seguridad-vuelta1.json",
+          "linea": 77
+        }
+      ],
+      "tarea": 93,
+      "version_fabrica": "1.1.18"
+    },
+    {
+      "firma": "tests/vitest-resumen-no-lista-archivos",
+      "alcance": "plataforma:vitest",
+      "resumen": "La salida de `pnpm -r test` no nombra los archivos de prueba: la evidencia literal de que un test nuevo corrió exige una segunda corrida por archivo con `--reporter=verbose`.",
+      "sintoma": "El log de la suite completa trae solo «Test Files 131 passed · Tests 1556 passed»; grep por `texto-largo|personas-en-matriz` en ese log devuelve 0 líneas aunque los tests corrieron.",
+      "causa_raiz": "El reporter por defecto de vitest fuera de una TTY imprime solo el resumen por paquete.",
+      "prevencion": "Anotar en la skill del auditor que la suite completa prueba el verde global y la corrida verbose por archivo prueba cada Cn (FA-02).",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/93/aprendizajes/08-auditor-ciego.json",
+          "linea": 28
+        }
+      ],
+      "tarea": 93,
+      "version_fabrica": "1.1.18"
     }
   ]
 }
