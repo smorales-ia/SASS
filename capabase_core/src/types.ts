@@ -202,6 +202,12 @@ export interface OutputTemplate {
    */
   derivedTags?: Record<string, string[]>;
   /**
+   * Personas que no pueden faltar en la matriz (#93): `field` es la clave del campo con el nombre de la persona y
+   * `message`, el aviso literal que fija el pack. Una persona presente (su campo activo según `showIf` y con valor) cuya
+   * etiqueta no está en la matriz vigente elegida deja un error en la revisión, impide aprobar y no genera
+   */
+  requiredPeople?: Array<{ field: string; message: string }>;
+  /**
    * Crear el trabajo desde un documento (RF-66): `titleField` es la clave del campo que da el nombre del trabajo y
    * `groupField`, la del campo de tipo `rut` que agrupa varios documentos en un mismo trabajo. Sin esto,
    * `POST templates/:id/intake` responde 400

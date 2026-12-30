@@ -13,7 +13,7 @@ import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { ToneBadge } from "@/components/app/status-badge";
 import { formatDateTime } from "@/lib/format";
-import { isDoubtful, rutProblem, shownValue, type PackField } from "@/lib/field-values";
+import { isDoubtful, rutProblem, shownValue, toEditable, type PackField } from "@/lib/field-values";
 import { TEXTOS_NIVEL, TONO_NIVEL, nivelDe } from "@/lib/nivel-lectura";
 import { cn } from "@/lib/utils";
 
@@ -32,6 +32,15 @@ export interface FieldRowProps {
   onConfirm: (confirmed: boolean) => void;
   onFocus: () => void;
   onShowSource: () => void;
+  /** El error del último guardado de este dato (#93): se ve en la fila y el borrador queda en el campo */
+  saveError?: string;
+}
+
+/** Una copia del registro sin esas claves (borradores y errores de guardado de las filas, #93) */
+export function sinClaves<T>(registro: Record<string, T>, claves: string[]): Record<string, T> {
+  const n = { ...registro };
+  for (const k of claves) delete n[k];
+  return n;
 }
 
 /**
@@ -98,7 +107,7 @@ function OriginBadge({ state, onShowSource }: { state: FieldState | undefined; o
   }
 }
 
-export function FieldRow({ field, state, draft, issues, readOnly, active, onDraft, onCommit, onPick, onConfirm, onFocus, onShowSource }: FieldRowProps) {
+export function FieldRow({ field, state, draft, issues, readOnly, active, onDraft, onCommit, onPick, onConfirm, onFocus, onShowSource, saveError }: FieldRowProps) {
   const id = `field-${field.key}`;
   const descId = `${id}-desc`;
   const needsConfirm = !!state?.requiresConfirmation;
@@ -111,7 +120,7 @@ export function FieldRow({ field, state, draft, issues, readOnly, active, onDraf
   const doubtful = isDoubtful(leido);
   const history = state?.history ?? [];
   const level = nivelDe(leido);
-  const invalid = errors.length > 0 || !!rutError || (field.required && !draft.trim() && !!state);
+  const invalid = errors.length > 0 || !!rutError || !!saveError || (field.required && !draft.trim() && !!state);
 
   const control = (() => {
     const common = { id, onFocus, disabled: readOnly, "aria-describedby": descId, "aria-invalid": invalid || undefined } as const;
@@ -214,6 +223,11 @@ export function FieldRow({ field, state, draft, issues, readOnly, active, onDraf
       <div className="mt-2">{control}</div>
 
       <div id={descId} className="mt-1.5 space-y-1 text-xs">
+        {saveError ? (
+          <p role="alert" className="flex items-start gap-1 text-danger">
+            <AlertCircle className="mt-px size-3.5 shrink-0" aria-hidden /> {saveError}
+          </p>
+        ) : null}
         {rutError ? (
           <p className="flex items-center gap-1 text-danger">
             <AlertCircle className="size-3.5" aria-hidden /> {rutError}
@@ -283,7 +297,7 @@ export function FieldRow({ field, state, draft, issues, readOnly, active, onDraf
         </div>
         {needsConfirm ? (
           <div className={cn("flex items-center gap-2 rounded-md px-2 py-1", pending ? "bg-warning-soft" : "bg-success-soft")}>
-            <Checkbox id={`${id}-ok`} checked={confirmed} disabled={readOnly} onCheckedChange={(v) => onConfirm(v === true)} />
+            <Checkbox id={`${id}-ok`} checked={confirmed} disabled={readOnly || (!!saveError && draft !== toEditable(field, state?.value))} onCheckedChange={(v) => onConfirm(v === true)} />
             <Label htmlFor={`${id}-ok`} className={cn("text-xs font-medium", pending ? "text-warning" : "text-success")}>
               {confirmed ? "Confirmado" : field.humanReview ? "Confirmar (criterio profesional)" : "Confirmar"}
             </Label>

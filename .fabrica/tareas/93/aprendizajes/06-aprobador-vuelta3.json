@@ -1,0 +1,58 @@
+{
+  "version": 3,
+  "issue": 93,
+  "agente": "aprobador",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-29T23:58:00Z",
+  "paso": "aprobacion-vuelta-3",
+  "vuelta": 3,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Escala de severidad · Carril · Riesgo", "util": "si" },
+      { "ruta": ".fabrica/tareas/93/01-spec.md", "seccion": "§5 Criterios · §7 Preguntas abiertas", "util": "si" },
+      { "ruta": ".fabrica/tareas/93/02-pruebas.md", "seccion": "Cn → test · Candado", "util": "si" },
+      { "ruta": ".fabrica/tareas/93/03-construccion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/93/04-gate.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/93/05-rev-codigo.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/93/05-rev-seguridad.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/93/05-rev-ux.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/93/05-rev-ui.json", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/components/review/field-row.tsx", "seccion": "Checkbox de confirmar (línea 300)", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/app/(app)/operaciones/[id]/revision/page.tsx", "seccion": "sinGuardar y approve (214, 261)", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/app/(app)/operaciones/[id]/informe-final/page.tsx", "seccion": "cleanup de DatosDelInforme (332)", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "aprobador-01",
+      "tipo": "regla_aplicada",
+      "resumen": "Pendientes escritos con la línea exacta y el reemplazo literal cerraron la vuelta 3 en un solo intento: 3 cambios, 8 líneas, los 4 revisores en aprobado",
+      "firma": "factory/pendiente-con-reemplazo-literal",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/93/03-construccion.md", "extracto": "Pendientes del aprobador (vuelta 2): 1, 2 y 3 atendidos con el código propuesto" },
+        { "ruta": "capausuario_nicho_juridico/components/review/field-row.tsx", "linea": 300, "extracto": "disabled={readOnly || (!!saveError && draft !== toEditable(field, state?.value))}" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "git diff caa5028 HEAD --stat sin .fabrica: 3 archivos, 8 inserciones",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "aprobador-02",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "P2 de la spec sigue abierta: el aviso de persona solo se recalcula al guardar o aprobar, no al abrir la revisión",
+      "firma": "producto/aviso-persona-al-abrir-revision",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/93/01-spec.md", "linea": 356, "extracto": "P2 · ¿El aviso de persona debe recalcularse también al abrir la revisión" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

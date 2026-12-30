@@ -1,0 +1,112 @@
+{
+  "version": 3,
+  "issue": 93,
+  "agente": "revisor-seguridad",
+  "modelo": "claude-fable-5-1",
+  "fecha": "2026-12-30T00:20:00Z",
+  "paso": "revision",
+  "vuelta": 3,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Escala de severidad · Vueltas · Contrato de riesgo (#409)", "util": "si" },
+      { "ruta": "CLAUDE.md", "seccion": "Reglas de oro", "util": "si" },
+      { "ruta": ".fabrica/tareas/93/01-spec.md", "seccion": "§3 Alcance · §6 Riesgo de seguridad · S1–S6", "util": "si" },
+      { "ruta": ".fabrica/tareas/93/03-construccion.md", "seccion": "Archivos (vuelta 3) · Pendientes del aprobador (vuelta 2)", "util": "si" },
+      { "ruta": ".fabrica/tareas/93/04-gate.json", "seccion": "sha", "util": "si" },
+      { "ruta": ".fabrica/tareas/93/06-aprobacion.json", "seccion": "pendientes (vuelta 2)", "util": "si" },
+      { "ruta": ".fabrica/tareas/93/05-rev-seguridad.json", "seccion": "vuelta 2", "util": "si" },
+      { "ruta": "docs/brain/reglas/capa-servidor.md", "seccion": "RO-110 · RO-118", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-005-doppler-secretos.md", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-004-ambientes-dev-qa-prd.md", "util": "parcial" },
+      { "ruta": ".fabrica/brain/decisiones/DF-001-airtable-cerebro-make-transporte.md", "util": "no" },
+      { "ruta": "factory.config.json", "seccion": "riesgo.reglas_proyecto · herramientas", "util": "si" },
+      { "ruta": "capabase_core/src/client.ts", "seccion": "send · ApiError · SIN_CONEXION", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-seguridad-01",
+      "tipo": "regla_aplicada",
+      "resumen": "Antes de leer el diff se comprobó que el sha del gate (c2009ac) y HEAD no difieren en código: solo .fabrica/ (#409)",
+      "sintoma": "04-gate.json trae sha c2009ac y HEAD es a5edb54; sin la comprobación el veredicto podría apoyarse en un gate que probó otro código.",
+      "solucion": "`git diff c2009ac..HEAD --stat -- . ':(exclude).fabrica'` vacío; la vuelta 3 frente a la 2 (`538bdcc..HEAD`) son 3 archivos de pantalla, 8 líneas agregadas y 5 borradas.",
+      "prevencion": "Cada revisor compara el sha del gate con HEAD excluyendo .fabrica/ antes de leer el diff; una diferencia es hallazgo medio.",
+      "firma": "factory/gate-sha-vs-head",
+      "alcance": "factory",
+      "fuga": false,
+      "evidencia": [
+        { "comando": "git diff c2009ac4e79111e515343c9a06c7194552cde584..HEAD --stat -- . ':(exclude).fabrica'", "extracto": "(vacío)" },
+        { "ruta": ".fabrica/tareas/93/04-gate.json", "linea": 3 }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "El comando anterior en el agente revisor antes del diff.",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-02",
+      "tipo": "regla_aplicada",
+      "resumen": "Un nombre de persona en un test nuevo se contrastó con muestras/ y con los tests de origin/dev antes de darlo por dato real (FA-147, RO-86)",
+      "sintoma": "El test del jurídico crea la operación con un nombre completo de persona y valores de resolución e inmueble que parecen de un caso real.",
+      "solucion": "`git grep` en origin/dev: el mismo nombre y los mismos valores de `REVISION` ya están en `tests/flujo-escritura.test.ts:64-68`, `tests/cierre4-integracion.test.ts:188` y `lib/segundo-comprador.test.ts:66` (la operación ficticia de `muestras/Operación de ejemplo`). Los demás nombres llevan el apellido «Ejemplo», el RUT es 11.111.111-1 y el domicilio dice «Inventada». Sin hallazgo.",
+      "prevencion": "Un dato de un test que parece real se busca primero en `muestras/` y en los tests ya mezclados (`git grep <dato> origin/<integración>`): si ya vive ahí es la muestra sancionada; si no aparece, es hallazgo alta aunque el archivo diga «inventado».",
+      "firma": "tests/dato-de-muestra-vs-real",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-86"],
+      "fuga": false,
+      "evidencia": [
+        { "comando": "git grep -n 'Camila Rojas' origin/dev -- 'capausuario_nicho_juridico/tests/*.ts' 'capausuario_nicho_juridico/lib/*.ts'", "extracto": "lib/segundo-comprador.test.ts:66 · tests/cierre4-integracion.test.ts:188, 322, 426, 452" },
+        { "ruta": "capausuario_nicho_juridico/tests/personas-en-matriz.test.ts", "linea": 86 }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Para cada literal con forma de nombre completo en un test nuevo: `git grep -c '<literal>' origin/dev -- '*.test.ts'` mayor que 0 o apellido «Ejemplo».",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-03",
+      "tipo": "regla_aplicada",
+      "resumen": "El barrido de secretos dio coincidencias solo con credenciales de prueba de la convención del núcleo (secreta123, admin@ejemplo.cl, secret: \"s\")",
+      "sintoma": "El grep de `password|secret|token` sobre las líneas agregadas marcó 7 líneas en los tests nuevos.",
+      "solucion": "`git grep -c secreta123 origin/dev -- 'capabase_core/test/*.ts'` da 90 archivos y `admin@ejemplo.cl` 4: son los valores fijos de los tests del núcleo, con `MemoryStore` y carpeta temporal (`os.tmpdir()`), sin red ni base de producción.",
+      "prevencion": "Una coincidencia del barrido en un test se contrasta con la convención ya mezclada antes de anotarla; un valor que no se repite en ningún test de origin/<integración> es el que se mira de cerca.",
+      "firma": "secretos/barrido-vs-convencion-tests",
+      "alcance": "factory",
+      "fuga": false,
+      "evidencia": [
+        { "comando": "git grep -c 'secreta123' origin/dev -- 'capabase_core/test/*.ts' | wc -l", "extracto": "90" },
+        { "ruta": "capabase_core/test/texto-largo.test.ts", "linea": 15 }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "El comando anterior; cero coincidencias en origin/<integración> para un valor nuevo obliga a leerlo.",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-04",
+      "tipo": "leccion",
+      "resumen": "Un error que la pantalla pasa a pintar en la fila (antes era un toast) se revisa por su origen: el SDK ya convierte red y respuestas en texto canónico o del núcleo",
+      "sintoma": "`saveError` pinta `errorMessage(e, …)` dentro de la fila del dato; `errorMessage` (lib/format.ts:4-8) devuelve `e.message` de cualquier `Error`, y podría llegar texto técnico a la pantalla.",
+      "causa_raiz": "La duda era si el cambio de toast a fila abría una vía nueva para texto técnico. No: `send` del SDK (client.ts:130-154) convierte un fallo de `fetch` en `ApiError(0, SIN_CONEXION)` y una respuesta no OK en el `error` del núcleo o en «Algo no salió bien…». Solo un `res.json()` roto en una respuesta 200 dejaría pasar un `SyntaxError`, caso que ya existía con el toast.",
+      "solucion": "Sin hallazgo en esta tarea; el ayudante y su uso son anteriores a #93 y el texto que llega a la fila sale del servidor (S1, saneado: rótulo, largo y máximo).",
+      "prevencion": "Cuando una tarea cambia dónde se muestra un error (toast → fila, aviso → formulario), el revisor sigue la cadena hasta el SDK: quién fabrica el mensaje y si puede llevar un mensaje crudo de un proveedor o del navegador.",
+      "firma": "ui/origen-del-mensaje-de-error",
+      "alcance": "proyecto",
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capabase_core/src/client.ts", "linea": 135, "extracto": "throw new ApiError(0, SIN_CONEXION);" },
+        { "ruta": "capausuario_nicho_juridico/lib/format.ts", "linea": 6, "extracto": "if (e instanceof Error && e.message) return e.message;" },
+        { "ruta": "capausuario_nicho_juridico/components/review/field-row.tsx", "linea": 228 }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -n 'instanceof Error && e.message' capausuario_nicho_juridico/lib/format.ts y lectura de `send` en client.ts.",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

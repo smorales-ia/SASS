@@ -1,0 +1,39 @@
+{
+  "version": 3,
+  "agente": "recepcion",
+  "modelo": "claude-haiku-5-5",
+  "fecha": "2026-12-29T22:10:00Z",
+  "paso": "recepcion",
+  "issue": 123,
+  "lecturas": {
+    "archivos": [
+      { "ruta": "CLAUDE.md", "seccion": "Cómo trabajar aquí", "util": "si" },
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Carpeta de una tarea", "util": "si" },
+      { "ruta": "docs/brain/INDICE.md", "seccion": "Núcleo por carpeta", "util": "si" },
+      { "ruta": "docs/brain/spec-mapa.md", "seccion": "RF-21", "util": "si" },
+      { "ruta": "docs/brain/reglas/tests.md", "seccion": "RO-99", "util": "parcial" },
+      { "ruta": "docs/brain/decisiones/README.md", "seccion": "cobro", "util": "no" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Hay un ADR que fije la regla de anular la suscripción anterior al contratar?",
+        "donde_busco": ["docs/brain/decisiones/ (grep cobro|contrat|suscrip)", "docs/brain/INDICE.md"],
+        "respuesta_hallada_en": "capabase_core/src/cobro/contratar.ts (comentarios #63, #65, #92)"
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "recepcion-01",
+      "tipo": "decision_tomada",
+      "resumen": "El INDICE no tiene fila de cobro con ADR: la regla vive en comentarios del código.",
+      "firma": "brain/cobro-sin-adr",
+      "evidencia": [{ "ruta": "capabase_core/src/cobro/contratar.ts", "linea": 102, "extracto": "anularAnteriores: comentario sin ADR" }],
+      "destino_sugerido": "indice",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida",
+      "alcance": "proyecto"
+    }
+  ]
+}

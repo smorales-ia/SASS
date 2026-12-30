@@ -1,0 +1,98 @@
+{
+  "version": 3,
+  "issue": 93,
+  "agente": "revisor-seguridad",
+  "modelo": "claude-fable-5-1",
+  "fecha": "2026-12-29T23:40:00Z",
+  "paso": "revision",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Escala de severidad · Carpeta de una tarea", "util": "si" },
+      { "ruta": "CLAUDE.md", "seccion": "Reglas de oro", "util": "si" },
+      { "ruta": ".fabrica/tareas/93/01-spec.md", "seccion": "§3 Alcance · §6 Riesgo de seguridad · S1–S6", "util": "si" },
+      { "ruta": ".fabrica/tareas/93/03-construccion.md", "seccion": "Desvíos", "util": "si" },
+      { "ruta": "docs/brain/reglas/capa-servidor.md", "seccion": "RO-110 · RO-118", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-005-doppler-secretos.md", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-004-ambientes-dev-qa-prd.md", "util": "parcial" },
+      { "ruta": ".fabrica/brain/decisiones/DF-001-airtable-cerebro-make-transporte.md", "util": "no" },
+      { "ruta": "factory.config.json", "seccion": "riesgo.reglas_proyecto", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Qué tope de tamaño tiene una matriz Word subida por `POST templates/:id/matrices` (para dimensionar el costo de parsearla en cada guardado)?",
+        "donde_busco": ["docs/brain/reglas/capa-servidor.md", "capabase_core/docs/CONTRATO-UI.md"],
+        "respuesta_hallada_en": "capabase_core/src/api/handler.ts (multipart con `exigirLargo` + `bytesConTope`; el valor exacto no está documentado en el brain)"
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "revisor-seguridad-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Una validación nueva que lee un archivo del almacenamiento en cada guardado crea un camino de error sin manejar que la spec no previó",
+      "sintoma": "`personIssues` lee y parsea el Word de la matriz en `reviewFields`, `revalidate`, la lectura y `approve`; si el archivo falta o no se parsea, guardar un dato responde un 400 de plantilla o un 500 y la lectura termina en `error_extraccion`. Antes solo se leía al generar.",
+      "causa_raiz": "La spec (S5) definió «trae su etiqueta» como lectura de los bytes de la matriz y los criterios cubren solo matrices legibles; nadie midió qué pasa cuando la lectura falla fuera de la generación.",
+      "solucion": "Capturar el fallo en `personIssues` (log + sin avisos de persona) o persistir las etiquetas en el registro de la matriz al subir y leerlas de la colección.",
+      "prevencion": "Cuando un criterio hace que una ruta de escritura dependa de un artefacto guardado (archivo, Word, PDF) que antes no tocaba, la spec agrega un criterio de camino de error «el artefacto no se puede leer» y el revisor de seguridad lo busca como error sin manejar.",
+      "firma": "api/dependencia-nueva-en-guardado",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-110"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 2619 },
+        { "ruta": "capabase_core/src/plantillas/matrices.ts", "linea": 268 },
+        { "ruta": "capabase_core/src/plantillas/matrices.ts", "linea": 75, "extracto": "throw new HttpError(400, `La plantilla tiene etiquetas mal escritas${detail ? \": \" + detail : \"\"}`);" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": "docs/brain/reglas/capa-servidor.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Test en capabase_core/test/personas-en-matriz.test.ts: matriz vigente cuyo archivo se borra del storage; `PATCH jobs/:id/fields` responde 200 y `job.issues` no trae avisos de persona.",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-02",
+      "tipo": "regla_aplicada",
+      "resumen": "Los datos de persona de los tests nuevos se contrastaron con la convención del repo antes de darlos por reales: todos son ficticios y ya usados",
+      "sintoma": "El diff trae «Camila Rojas Muñoz», un RUT, un correo y una clave en tests; podían leerse como datos de un cliente.",
+      "solucion": "Grep en el repo: el nombre es el de la operación ficticia de `muestras/Operación de ejemplo` (7 tests más lo usan), el RUT 11.111.111-1 aparece en 37 tests y en `valorDeEjemplo` del núcleo, y las credenciales de prueba en 106 archivos de test; nada viene de `idea_base/`.",
+      "prevencion": "Antes de marcar un dato personal en un test, buscarlo en los demás tests y en `muestras/`: si ya es la convención del repo y la carpeta es la ficticia declarada en CLAUDE.md, no es hallazgo.",
+      "firma": "tests/datos-ficticios-convencion",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-86"],
+      "fuga": false,
+      "evidencia": [
+        { "comando": "grep -rln \"11.111.111-1\" capabase_core/test capausuario_nicho_juridico/tests | wc -l", "extracto": "37" },
+        { "comando": "grep -rn \"Camila Rojas\" --include=*.ts . | grep -v node_modules | grep -v tareas/93 | wc -l", "extracto": "9 (7 tests del jurídico)" },
+        { "ruta": "CLAUDE.md", "linea": 28 }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep del dato en `**/tests/**` y `muestras/` antes de abrir el hallazgo.",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-03",
+      "tipo": "leccion",
+      "resumen": "La lista fija de lecturas del revisor de seguridad incluye DF-001 (base como cerebro, orquestador como transporte), que no aplica a un proyecto con motor propio y sin orquestador",
+      "sintoma": "Se leyó DF-001 por obligación del prompt del agente; el proyecto no tiene Airtable ni Make ni orquestador (skill `plataforma-automatizacion` vacía), así que la lectura no aportó nada a la revisión.",
+      "causa_raiz": "El prompt del agente lista decisiones del proyecto de origen como lectura obligatoria sin condicionarlas a que la skill de plataforma tenga contenido.",
+      "solucion": "Condicionar la lectura de DF-001 a que `plataforma-datos` o `plataforma-automatizacion` declaren una plataforma, o moverla a «si el diff toca la base o el orquestador».",
+      "prevencion": "Cada lectura obligatoria de un agente dice en qué caso aplica.",
+      "firma": "factory/lectura-obligatoria-sin-plataforma",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "fuga": false,
+      "evidencia": [
+        { "ruta": ".fabrica/brain/decisiones/DF-001-airtable-cerebro-make-transporte.md", "linea": 5 },
+        { "ruta": ".claude/skills/plataforma-automatizacion/SKILL.md", "extracto": "Aún no tiene plataforma: ninguna ficha elegida corresponde a esta skill." }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "inferida"
+    }
+  ]
+}
