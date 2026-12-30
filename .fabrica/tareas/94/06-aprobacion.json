@@ -1,0 +1,19 @@
+{
+  "decision": "otra_vuelta",
+  "vuelta": 1,
+  "pendientes": [
+    "[rev-codigo] capabase_core/src/ai/heuristic.ts:108 — armar la cita de planilla con el tramo completo de la fila, incluidas las celdas de signos que R1 saltó: `quote: row.slice(c, k + 1).join(\" | \")` en vez de `${row[c]} | ${row[k]}` (el texto de xlsx y csv es `cells.join(\" | \")`, readers/index.ts:148 y :160; con la cita actual quoteInText, engine/provenance.ts:16, da false y el dato baja de «alto» a «medio», RF-65). Sin celdas saltadas (k = c + 1) la cita queda idéntica a la de hoy — verifica: `grep -n 'row.slice(c, k + 1).join(\" | \")' capabase_core/src/ai/heuristic.ts` da una línea; `pnpm --filter @capabase/core test` (incluido C7 de lector-local.test.ts) y `pnpm --filter capausuario_nicho_juridico test` con 0 fallidas; y, si se agrega una prueba fuera del archivo del candado, una planilla `[[\"Estado civil\", \":\", \"Soltero\"]]` con texto `Estado civil | : | Soltero` da `quoteInText(texto, found.quote) === true`"
+  ],
+  "descartes": [
+    {
+      "origen": "rev-codigo",
+      "hallazgo": "capabase_core/src/engine/capabase.ts:3230 — la lectura del cierre pasa a extractFields solo los campos propios del cierre (own), así R2 y R3 no ven los rótulos del documento principal",
+      "razon": "baja: fuera del alcance SÍ (que nombra la extracción principal :2863, el acuerdo de RF-65 y los cruces de RF-64); queda como deuda en «Pendientes» del PR para el responsable"
+    },
+    {
+      "origen": "rev-codigo",
+      "hallazgo": "capabase_core/src/ai/heuristic.ts:138 — R3 deja vacío un valor que empieza con un alias corto de otro campo («Lote», «Sitio», «Unidad» en el pack jurídico)",
+      "razon": "baja: conforme a la spec (§3 R3 y S3, «ante la duda, vacío») y C12 verde con las muestras del jurídico; queda como deuda en «Pendientes» del PR para el responsable"
+    }
+  ]
+}
