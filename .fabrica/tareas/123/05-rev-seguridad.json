@@ -1,0 +1,21 @@
+{
+  "revisor": "seguridad",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/cobro/contratar.ts",
+      "linea": 82,
+      "detalle": "El 409 nuevo solo salta cuando la pasarela de la suscripción viva es distinta de la elegida. Si la viva y la elegida son Lemon Squeezy, la comprobación pasa, `elegido.anular` es undefined (lemonsqueezy.ts solo trae `cancelar`, línea 255; `anular?` es opcional en proveedor.ts:94), la línea 84 no anula nada y la línea 85 crea otra suscripción: quedan dos cobrando, que es lo que el issue quiere evitar. La spec lo excluye expresamente (Alcance NO y P1), así que no es un incumplimiento de la tarea; se deja escrito para que el aprobador lo lleve a Pendientes y no se pierda.",
+      "sugerencia": "Mantener P1 como pregunta al responsable en el PR; cuando se resuelva, un issue aparte puede hacer que `vivaPorAnular` trate la elegida sin `anular` como pasarela no anulable (409) o use `cancelar`, como la baja."
+    }
+  ],
+  "revisado": {
+    "secretos": "Sin claves, tokens, URLs de webhook ni `Bearer`/`x-api-key` con valor en las líneas agregadas; los valores de entorno del test son dobles nombrados como falsos (`MP_ACCESS_TOKEN`, `MP_WEBHOOK_SECRET`) con precedente en 85–91 tests del paquete. Ningún `.env*`, `.data/`, `idea_base/`, `.claude/`, `.github/` ni hook agregado en ningún commit de la rama (`git log origin/dev..HEAD --diff-filter=A`).",
+    "sesion_y_rol": "Ruta sin cambios: `POST account/subscribe` exige sesión de empresa (`capabase_core/src/api/rutas.ts:55`) y `requireRole(s, \"admin\")` (`capabase_core/src/engine/capabase.ts:1160`) antes de `contratar`; `planId` se valida por tipo (`contratar.ts:60-63`). El 409 nuevo va antes de toda llamada a la pasarela y de toda escritura (`contratar.ts:81-85`).",
+    "mensajes": "El 409 es literal del issue y el 502 es `PROVEEDOR_CAIDO`; el detalle de la pasarela queda solo en `console.error` del servidor (`contratar.ts:135-136`), nunca en la respuesta (C2 lo mide).",
+    "datos": "El test usa `MemoryStore`, carpeta de `mkdtemp` borrada en `afterEach`, `fetch` sustituido y `MP_API_URL` a un dominio `.test`: sin red ni base de producción. Datos inventados y obvios (razón social, RUT 11.111.111-1, dirección «Calle Prueba 123», correos `.test`, IP de TEST-NET-3). La suscripción se escribe solo por `marcarAnulado`, `anotarIntento` y `fijarPlanProximo` de `plataforma/suscripciones.ts`, como manda la skill `plataforma-datos`.",
+    "adjuntos": "El pedido no trae adjuntos (`<T>/adjuntos/` no existe); sin datos con forma de RUT, teléfono ni correo real en `<T>/`.",
+    "fabrica": "Ningún cambio en `.claude/`, `.github/`, hooks ni guardia. Los commits posteriores al `sha` del gate solo tocan `.fabrica/tareas/123/`."
+  }
+}
