@@ -2,7 +2,7 @@
   "id": "123",
   "titulo": "Cobro: volver a contratar tras un pago manual no deja dos suscripciones",
   "rama": "fabrica/123-cobro-volver-contratar-pago-manual",
-  "etapa": "pr",
+  "etapa": "cerrada",
   "vueltas": 1,
   "riesgo": "alto",
   "bloqueo": null,
@@ -78,6 +78,12 @@
       "etapa": "auditoria",
       "resultado": "PASA",
       "fecha": "2026-12-30T00:22:53.892Z",
+      "sesion": "cse_019NUukBFBA6FB5ZTKEZ4Xsm"
+    },
+    {
+      "etapa": "pr",
+      "resultado": "https://github.com/smorales-ia/SASS/pull/125",
+      "fecha": "2026-12-30T00:24:42.817Z",
       "sesion": "cse_019NUukBFBA6FB5ZTKEZ4Xsm"
     }
   ],
