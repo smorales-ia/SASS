@@ -1,0 +1,91 @@
+{
+  "version": 3,
+  "issue": 91,
+  "agente": "revisor-seguridad",
+  "modelo": "claude-fable-5-1",
+  "fecha": "2026-12-29T20:40:00Z",
+  "paso": "revision",
+  "vuelta": 3,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Escala de severidad · §Carpeta de una tarea · §Vueltas", "util": "si" },
+      { "ruta": "CLAUDE.md", "seccion": "Reglas de oro", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/91/01-spec.md", "seccion": "§3 Alcance · §4 Archivos · §6 Riesgo de seguridad", "util": "si" },
+      { "ruta": ".fabrica/tareas/91/03-construccion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/91/04-gate.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/91/06-aprobacion.json", "seccion": "pendientes de la vuelta 2", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-005-doppler-secretos.md", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-004-ambientes-dev-qa-prd.md", "util": "parcial" },
+      { "ruta": ".fabrica/brain/decisiones/DF-001-airtable-cerebro-make-transporte.md", "util": "no" },
+      { "ruta": "docs/brain/reglas/capa-servidor.md", "seccion": "RO-110 · RO-118", "util": "parcial" },
+      { "ruta": "capabase_core/src/datos/para-empresa.ts", "util": "si" },
+      { "ruta": "capabase_core/src/avisos/avisos.ts", "seccion": "emitir · crear · destinatarios", "util": "si" },
+      { "ruta": "capabase_core/src/plataforma/cobros.ts", "seccion": "listar", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-seguridad-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Sigue de la vuelta 2: el aviso a operadores por un pago de una empresa inexistente queda bajo un orgId sin empresa (huérfano, no fuga); la vuelta 3 solo lo movió de línea.",
+      "sintoma": "`pagoSinEmpresa` llama `avisos.emitir` con `orgId: ev.orgId` cuando `orgs.get(ev.orgId)` devolvió `undefined`; el registro de `avisos` lleva ese `orgId`. En la vuelta 2 estaba en la línea 109; la refactorización a `efectos` lo bajó a la 121.",
+      "causa_raiz": "`Avisos.emitir` exige un `orgId` y lo usa como clave de la colección por empresa; para un aviso sin empresa no hay un valor neutro.",
+      "solucion": "Anotarlo en el comentario y decidir en una sesión aparte si `limpieza` purga avisos de empresas inexistentes.",
+      "prevencion": "Al repetir un hallazgo de una vuelta anterior, releer el archivo y actualizar la línea: una refactorización lo mueve y el aprobador lo busca donde dice el informe (FA-111).",
+      "firma": "api/aviso-sin-empresa-huerfano",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["ADR-010"],
+      "evidencia": [
+        { "ruta": "capabase_core/src/cobro/aplicar.ts", "linea": 121 },
+        { "ruta": "capabase_core/src/avisos/avisos.ts", "linea": 162 },
+        { "ruta": "capabase_core/src/datos/para-empresa.ts", "linea": 17, "extracto": "paraEmpresa(store, orgId): if (!orgId) throw …; coleccionDeEmpresa(store.collection(name), orgId) — el orgId es un filtro, nunca una ruta" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Test: aplicar un pago_confirmado de un orgId inexistente y comprobar que `avisos` no queda con registros de ese orgId, o que `limpieza` los borra.",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-02",
+      "tipo": "regla_aplicada",
+      "resumen": "El cambio de la vuelta 3 (try/catch por evento en `aplicar`) no abre nada: el error relanzado llega al handler como 500 genérico y la notificación sigue exigiendo firma antes de consultar.",
+      "sintoma": "El pendiente del aprobador pedía seguir con el lote y relanzar el primer error; había que comprobar que el mensaje del error no saliera al proveedor ni que un evento a medias se pudiera reaplicar sin firma.",
+      "causa_raiz": "`aplicar` relanza `fallo.error` tal cual; lo traduce el handler (`POST cobro/:proveedor/notificacion`: «un error que no es HttpError sale 500 sin efectos») y `exigirFirma` corre dentro de `procesarNotificacion`, antes de cualquier `aplicar`.",
+      "firma": "api/reaplicar-evento-con-firma",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-110", "RO-118"],
+      "evidencia": [
+        { "ruta": "capabase_core/src/cobro/aplicar.ts", "linea": 99, "extracto": "if (fallo) throw fallo.error;" },
+        { "ruta": "capabase_core/src/api/handler.ts", "linea": 476, "extracto": "\"POST cobro/:proveedor/notificacion\" … // Un error que no es `HttpError` sale 500 sin efectos, para que el proveedor reintente" },
+        { "ruta": "capabase_core/src/cobro/mercadopago.ts", "linea": 303, "extracto": "const dataId = exigirFirma(n);" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "C18 de `cobro-pagos-perdidos.test.ts` (200 con correo caído) y `cobro-mercadopago.test.ts` (401 sin firma) siguen en verde.",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-03",
+      "tipo": "leccion",
+      "resumen": "Un patrón de grep que contiene el nombre de la CLI del asistente dispara el guardia de comandos (ADR-060) aunque solo busque rutas en `git diff --name-only`.",
+      "sintoma": "El primer comando de la revisión (fetch + diff --stat + un grep de archivos de `.github`, hooks y la carpeta de configuración del asistente) salió «Bloqueado por el guardia de comandos: una sesión no lanza otra sesión».",
+      "causa_raiz": "El guardia mira el texto completo del comando; el nombre de esa carpeta coincide con el nombre de la CLI y no distingue un patrón de grep de una invocación.",
+      "solucion": "Separar el comando en dos y listar los archivos con `git diff --name-status` sin patrón; filtrar después con la vista.",
+      "prevencion": "En un comando de solo lectura no escribir el nombre de la CLI ni dentro de un patrón de grep: listar todo y leer la salida.",
+      "firma": "comandos/guardia-patron-grep-nombre-cli",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "evidencia": [
+        { "comando": "git fetch origin dev; git diff origin/dev...HEAD --name-only | grep -E '^\\.(<cli>|github|env)|hooks|railway\\.json|candado|guardia'", "extracto": "PreToolUse:Bash hook error: Bloqueado por el guardia de comandos (.claude/hooks/guardia-comandos.mjs): una sesión no lanza otra sesión … (ADR-060)" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Un `*.check.mjs` del guardia con un comando `git diff … | grep -E '^\\.<cli>/'` que espere «permitido» (o que la regla documente que se bloquea a propósito).",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

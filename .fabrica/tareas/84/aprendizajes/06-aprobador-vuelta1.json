@@ -1,0 +1,45 @@
+{
+  "version": 3,
+  "issue": 84,
+  "agente": "aprobador",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-29T17:25:00Z",
+  "paso": "aprobacion-vuelta-1",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Escala de severidad", "util": "si" },
+      { "ruta": "CLAUDE.md", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/84/01-spec.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/84/02-pruebas.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/84/03-construccion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/84/04-gate.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/84/05-rev-codigo.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/84/05-rev-seguridad.json", "util": "si" },
+      { "ruta": "factory.config.json", "seccion": "riesgo.reglas_proyecto", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "aprobador-01",
+      "tipo": "dato_brain_falso",
+      "resumen": "La spec dio riesgo esperado bajo para capabase_core/src/entrada/**, pero riesgo.reglas_proyecto lo marca alto; el redactor no contrastó la config.",
+      "sintoma": "01-spec.md §6 «Nivel esperado: bajo»; el revisor-seguridad lo detectó como baja.",
+      "causa_raiz": "El redactor-spec miró solo el contrato de riesgo común de la referencia y no riesgo.reglas_proyecto de factory.config.json.",
+      "prevencion": "Antes de escribir «Nivel esperado», el redactor-spec corre scripts/fabrica/riesgo.mjs o busca cada ruta de §4 en riesgo.reglas_proyecto.",
+      "firma": "spec/nivel-riesgo-reglas-proyecto",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": "factory.config.json", "linea": 236, "extracto": "\"patron\": \"capabase_core/src/entrada/**\"" },
+        { "ruta": ".fabrica/tareas/84/01-spec.md", "extracto": "Nivel esperado: bajo. capabase_core/src/entrada/** no está en el contrato de riesgo ni en riesgo.reglas_proyecto." }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/agents/redactor-spec.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "riesgo.mjs sobre los archivos de §4 y comparar con el «Nivel esperado» de la spec",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

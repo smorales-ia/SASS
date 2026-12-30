@@ -52,6 +52,7 @@ export const etiquetaEstadoCobro: Record<Cobro["estado"], string> = {
   pagado: "Pagado",
   rechazado: "Rechazado",
   anulado: "Anulado",
+  devuelto: "Devuelto",
 };
 
 const tonoEstadoCobro: Record<Cobro["estado"], Tono> = {
@@ -59,6 +60,8 @@ const tonoEstadoCobro: Record<Cobro["estado"], Tono> = {
   pagado: "exito",
   rechazado: "peligro",
   anulado: "neutro",
+  // el mismo tono que «Rechazado» (#91 · S8)
+  devuelto: "peligro",
 };
 
 export function InsigniaEstadoCobro({ estado }: { estado: Cobro["estado"] }) {

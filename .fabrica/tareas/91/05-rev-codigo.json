@@ -1,0 +1,41 @@
+{
+  "revisor": "codigo",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/cobro/aplicar.ts",
+      "linea": 164,
+      "detalle": "Un evento en vuelo tiene `terminado: false`, así que una segunda entrega que llegue mientras la primera aplica los efectos (notificación repetida o junto con la sincronización) también los aplica, sin que haya habido un corte; en origin/dev se descartaba. Si cae entre el registro y el `insert` del cobro de la primera (ventana de pocas consultas), quedan dos cobros `pagado` del mismo pago. La spec deja esto fuera (§3 NO), pero su §6 supone que hace falta un corte, y la cabecera del archivo (línea 8) dice que con dos llamadas a la vez no se vuelve a aplicar. El caso C5 de `cobro-proveedor.test.ts` no lo cubre: lanza las dos llamadas con el evento ya terminado.",
+      "sugerencia": "No exige otra vuelta. Si se toca el archivo: guardar en `AplicadorCobro` un `Set` de ids en vuelo (saltar el id que ya está; quitarlo en un `finally`), que basta con un solo proceso, y precisar el comentario de la cabecera. Si no, anotarlo como pendiente para el responsable."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/cobro/aplicar.ts",
+      "linea": 96,
+      "detalle": "Solo se relanza el primer error del lote; los errores de los eventos siguientes se pierden sin dejar línea en el log.",
+      "sugerencia": "En el `catch`, dejar un `console.error` con el id del registro y el mensaje del error (sin montos ni datos personales) y conservar el relanzamiento del primero."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/cobro/aplicar.ts",
+      "linea": 90,
+      "detalle": "Deuda descartada con razón por el aprobador en la vuelta 2, sigue en el código: (a) reaplicar un evento viejo después de un pago más nuevo devuelve el período al anterior; (b) un corte entre el cambio de estado y el aviso pierde `cuenta_reactivada`, el `pago_fallido` del día 0 u `operador_pago_devuelto` en el reintento.",
+      "sugerencia": "Sin cambio en esta tarea. Llevarlo a «Pendientes» del PR para el responsable."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/cobro/aplicar.ts",
+      "linea": 153,
+      "detalle": "La búsqueda por `idExterno` (también la de la línea 179) no filtra por proveedor. Si tras cambiar de pasarela se repite un id de cuota, un pago quedaría sin registrar o se marcaría devuelto el cobro de otra.",
+      "sugerencia": "Buscar con `findOne({ idExterno, proveedor: proveedorId })` en las dos, pasando `proveedorId` a `marcarDevuelto`."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/cobro/proveedor.ts",
+      "linea": 40,
+      "detalle": "La oración de `suscripcion_cancelada` quedó pegada al final de la línea y rompe el ancho del comentario. `deOtraSuscripcion` (cobro/morosidad.ts:120) se exporta y solo se usa en ese archivo.",
+      "sugerencia": "Partir la línea y quitar el `export`."
+    }
+  ]
+}

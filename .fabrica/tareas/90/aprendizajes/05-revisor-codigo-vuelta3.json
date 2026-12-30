@@ -1,0 +1,34 @@
+{
+  "version": 3,
+  "issue": 90,
+  "agente": "revisor-codigo",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-29T20:19:00Z",
+  "paso": "revision",
+  "vuelta": 3,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Escala de severidad", "util": "si" },
+      { "ruta": "docs/brain/reglas/capa-servidor.md", "seccion": "RO-118", "util": "si" },
+      { "ruta": "docs/brain/reglas/tests.md", "seccion": "RO-99", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-codigo-01",
+      "tipo": "leccion",
+      "resumen": "grid-cols-1 en la grilla del texto corta un nombre largo sin espacios; se confirmó con una réplica en Chrome.",
+      "firma": "ui/break-words-en-grilla-desborda",
+      "alcance": "plataforma:tailwind",
+      "evidencia": [
+        { "ruta": "capa_estructura_sass/src/componentes/configuracion/seccion-tus-datos.tsx", "linea": 97 },
+        { "comando": "google-chrome --headless --dump-dom (réplica en CSS plano, URL data:)", "extracto": "sin grid-template-columns: scrollWidth 499 de 320; con repeat(1,minmax(0,1fr)): 320 de 320 y el nombre en dos líneas" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

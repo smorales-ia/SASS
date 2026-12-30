@@ -1,0 +1,31 @@
+{
+  "version": 3,
+  "issue": 93,
+  "agente": "revisor-ui",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-29T23:53:00Z",
+  "paso": "revision",
+  "vuelta": 3,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Escala de severidad", "util": "si" },
+      { "ruta": "CLAUDE.md", "util": "parcial" },
+      { "ruta": ".claude/skills/reglas-proyecto/SKILL.md", "seccion": "Regla D", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-ui-01",
+      "tipo": "regla_aplicada",
+      "resumen": "La Regla D quedó cumplida: la casilla se deshabilita solo con un valor sin guardar y un fallo al confirmar permite reintentar.",
+      "firma": "ui/control-bloqueado-por-su-propio-error",
+      "alcance": "proyecto",
+      "evidencia": [{ "ruta": "capausuario_nicho_juridico/components/review/field-row.tsx" }],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "inferida"
+    }
+  ]
+}

@@ -1,0 +1,66 @@
+{
+  "version": 3,
+  "issue": 84,
+  "agente": "auditor-ciego",
+  "modelo": "claude-fable-5-1",
+  "fecha": "2026-12-29T17:30:00Z",
+  "paso": "auditoria",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Carril · Candado · Dónde se compila", "util": "si" },
+      { "ruta": ".claude/skills/reglas-proyecto/SKILL.md", "seccion": "Estructura · Qué mira cada agente", "util": "si" },
+      { "ruta": ".claude/skills/stack-app/SKILL.md", "seccion": "Innegociables", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/84/01-spec.md", "seccion": "§3 Alcance · §5 Criterios", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "auditor-ciego-01",
+      "tipo": "regla_aplicada",
+      "resumen": "Las reglas R1-R3 de la spec se reprodujeron con node -e sobre 10 entradas (incluidos ../ y %00) antes de fiarse de los tests: coinciden con el código",
+      "firma": "tests/reproducir-regla-fuera-del-test",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": "capabase_core/src/entrada/brevo.ts", "linea": 58 },
+        { "comando": "node -e 'function n(c){...}' sobre 10 nombres", "extracto": "\"..%2F..%2Fotra%2Fborrador.txt\" -> \"../../otra/borrador.txt\" · \"Avance+100%.txt\" -> \"Avance+100%.txt\" · \"%00x.txt\" -> \"\\u0000x.txt\"" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "El test C8 ya cubre ../ vía safeFileName; un caso con %00 (control) quedaría cubierto por la misma clase de misc.ts:39",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "auditor-ciego-02",
+      "tipo": "leccion",
+      "resumen": "Una spec que prohíbe cambiar los tests previos se comprueba con el conteo de líneas borradas del diff del archivo de test (0 aquí), no leyendo el describe nuevo",
+      "firma": "tests/diff-sin-lineas-borradas",
+      "alcance": "factory",
+      "evidencia": [
+        { "comando": "git diff origin/dev...HEAD -- capabase_core/test/correo-entrada.test.ts | grep -c '^-[^-]'", "extracto": "0" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -c '^-[^-]' sobre el diff del archivo de test que la spec declara intocable",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "auditor-ciego-03",
+      "tipo": "leccion",
+      "resumen": "brevo.ts usa identificadores en español (leerAviso, bajarAdjunto); la regla «código en inglés» de reglas-proyecto no se cumple en ese módulo y no es de esta tarea",
+      "firma": "spec/convencion-idioma-modulo-existente",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "capabase_core/src/entrada/brevo.ts", "linea": 81 },
+        { "ruta": "capabase_core/src/entrada/brevo.ts", "linea": 110 }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

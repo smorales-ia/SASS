@@ -1,0 +1,35 @@
+{
+  "version": 3,
+  "issue": 90,
+  "agente": "revisor-ui",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-29T19:52:00Z",
+  "paso": "revision",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Escala de severidad", "util": "si" },
+      { "ruta": "capa_estructura_sass/04-prompts-v0.md", "seccion": "CALIDAD OBLIGATORIA", "util": "parcial" }
+    ],
+    "no_encontrado": [
+      { "pregunta": "¿Qué alto máximo y desplazamiento debe llevar un diálogo largo en el teléfono?", "donde_busco": ["capa_estructura_sass/04-prompts-v0.md", "skill stack-app §Móvil"], "respuesta_hallada_en": "capa_estructura_sass/src/componentes/configuracion/dialogo-invitar.tsx" }
+    ]
+  },
+  "items": [
+    {
+      "id": "revisor-ui-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "AlertDialogContent no trae alto máximo ni desplazamiento; un diálogo largo deja los botones fuera de pantalla a 375 px",
+      "firma": "ui/dialogo-sin-scroll",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "capa_estructura_sass/src/componentes/configuracion/seccion-tus-datos.tsx", "linea": 96 },
+        { "ruta": "capa_estructura_sass/src/componentes/configuracion/dialogo-invitar.tsx", "linea": 87, "extracto": "max-h-[calc(100dvh-2rem)] overflow-y-auto" }
+      ],
+      "destino_sugerido": "claude_carpeta",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "inferida"
+    }
+  ]
+}

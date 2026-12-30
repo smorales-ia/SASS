@@ -1,0 +1,103 @@
+{
+  "version": 3,
+  "issue": 91,
+  "agente": "constructor",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-29T19:45:00.000Z",
+  "paso": "construccion",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/91/01-spec.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/91/02-pruebas.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/91/contexto.md", "util": "parcial" },
+      { "ruta": "docs/brain/reglas/comandos.md", "util": "parcial" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "constructor-01",
+      "tipo": "leccion",
+      "resumen": "Un test que crea el motor con el reloj fijo y luego corre las diarias del mismo día las ve todas saltadas: el arranque ya tomó sus candados.",
+      "sintoma": "C5 falla con detalle undefined aunque el orden de TAREAS ya es el nuevo.",
+      "causa_raiz": "Capabase.whenReady() espera runDailyOnStart, que corre las diarias con new Date() y deja los candados <tarea>:<día de Santiago>.",
+      "solucion": "No se tocó el test (candado): se midió con una prueba temporal y se propuso vaciar tareas_corridas antes de correr.",
+      "prevencion": "Un test que llama tareas.correr tras whenReady usa otro día de Santiago o vacía tareas_corridas.",
+      "firma": "tests/candado-diarias-arranque",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-28"],
+      "evidencia": [
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 749 },
+        { "comando": "pnpm exec vitest run test/zz-depuracion-91.test.ts (temporal, borrado)", "extracto": "RESUMEN [[\"purga\",\"saltada\"],[\"cobros\",\"saltada\"],[\"prueba\",\"saltada\"],...]" }
+      ],
+      "destino_sugerido": "dato_brain",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Grep de tareas.correr en capabase_core/test/ cerca de whenReady sin limpiar tareas_corridas.",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-02",
+      "tipo": "leccion",
+      "resumen": "La lista RO-99 de la spec omitió test/tareas.test.ts, que también fija el orden de TAREAS: la suite del núcleo queda en rojo sin tocar un archivo fuera de §4.",
+      "sintoma": "5 casos de tareas.test.ts fallan con ['purga','cobros','prueba',…] vs ['purga','prueba','cobros',…].",
+      "solucion": "Se dejó como desvío en 03-construccion.md con la fila de §4 propuesta, sin editarlo (CE1, FA-128).",
+      "prevencion": "Al invertir una constante, el redactor busca con Grep todas las pruebas que la fijan (p. ej. '\"prueba\", \"cobros\"') antes de cerrar §4.",
+      "firma": "spec/ro99-lista-incompleta",
+      "alcance": "factory",
+      "reglas_relacionadas": ["RO-99"],
+      "evidencia": [
+        { "comando": "pnpm --filter @capabase/core test", "extracto": "FAIL test/tareas.test.ts > RF-28 · lista y candado > C1 · las 8 tareas de RF-28 en orden (y C3, C7, C11, C27)" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Grep del valor viejo en capabase_core/test/ contra la tabla §4 de la spec.",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-03",
+      "tipo": "regla_aplicada",
+      "resumen": "FA-138: el typecheck del jurídico fallaba por @sentry/nextjs sin instalar; pnpm install --frozen-lockfile lo dejó en verde sin cambiar el lockfile.",
+      "firma": "entorno/sentry-sin-instalar",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "comando": "pnpm install --frozen-lockfile && pnpm --filter capausuario_nicho_juridico typecheck", "extracto": "Packages: +43 … tsc --noEmit (sin errores)" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-04",
+      "tipo": "regla_aplicada",
+      "resumen": "FA-125: la prueba de un solo lugar (integracion-cobro C10) obligó a abrir eventos_cobro en un getter único en vez de repetir el literal.",
+      "firma": "metodo/un-solo-lugar",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "capabase_core/test/integracion-cobro.test.ts", "linea": 732, "extracto": "expected { 'cobro/aplicar.ts': 2 } to deeply equal { 'cobro/aplicar.ts': 1 }" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-05",
+      "tipo": "regla_aplicada",
+      "resumen": "FA-04: antes de culpar al código en C5, una prueba temporal separó las dos causas (orden de TAREAS o candados del arranque).",
+      "firma": "metodo/senal-antes-que-inferencia",
+      "alcance": "factory",
+      "evidencia": [
+        { "comando": "prueba temporal con tareas_corridas vaciada", "extracto": "Tests  1 passed (1)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

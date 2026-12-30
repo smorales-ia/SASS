@@ -30,6 +30,7 @@ import type {
   GeneratedOutput,
   IntakeProposal,
   Invitacion,
+  Issue,
   ItemNoche,
   Job,
   JobParams,
@@ -107,7 +108,9 @@ import { entrarComoSoporte, sesionDeSoporte } from "../plataforma/soporte";
 import { guardarPerfil, leerPerfil, sinPerfil } from "../cuentas/facturacion";
 import { type EventoCobro, type InicioCobro, type ProveedorCobro, cobroFromEnv, proveedorPara } from "../cobro/proveedor";
 import { cobroManual } from "../cobro/manual";
+import { cancelarCobroEnBaja } from "../cobro/baja";
 import { AplicadorCobro } from "../cobro/aplicar";
+import { avisarConversion, tokenEmbudo } from "../embudo/conversion";
 import { contratar } from "../cobro/contratar";
 import { type DepsCambios, cambiarPlan, cancelarPlan, reanudarPlan } from "../cobro/cambios";
 import { cobros, morosidad, sincronizarEmpresa } from "../cobro/morosidad";
@@ -132,7 +135,7 @@ import { STAGE_BY_SYSTEM, applyStageFacts, currentStage, jobStageFacts, responsi
 import { CONFIANZA_MINIMA_DE_LECTURA, crossCheck, sameReadings } from "./cross-check";
 import { compareFieldList, compareFieldsFor, compareItem } from "./cotejo";
 import { pageOf, quoteInText, readingLevel, sameValue as sameReadValue, validFormat } from "./provenance";
-import { displayValue, isFieldActive, isImageName, listFrom, normalizeValue, refsFrom, rowsFrom } from "./values";
+import { displayValue, isFieldActive, isImageName, listFrom, normalizeValue, overLength, refsFrom, rowsFrom, tooLongMessage, tooLongReadNote } from "./values";
 import { etiquetasDeWord, Matrices, sinMatriz } from "../plantillas/matrices";
 import { buildIntakeProposal } from "../ingreso/propuesta";
 import { CorreoEntrada } from "../entrada/correo-entrada";
@@ -871,11 +874,11 @@ export class Capabase {
   /**
    * Crea la cuenta y su primera sesión, y envía el enlace para confirmar el correo (RF-06). `origen`: IP y `User-Agent`
    * de quien se registra (registro de sesión). Con `aceptaTerminos: true` y `pack.legal`, guarda la versión aceptada
-   * (RF-55); la exigencia la pone la ruta (`exigirTerminos`)
+   * (RF-55); la exigencia la pone la ruta (`exigirTerminos`). `l`: el token del embudo de venta (issue #82, `createAccount`)
    */
-  async register(input: { orgName: string; name: string; email: string; password: string; aceptaTerminos?: unknown }, origen: { ip?: string; agente?: string } = {}): Promise<{ token: string; session: Session }> {
+  async register(input: { orgName: string; name: string; email: string; password: string; aceptaTerminos?: unknown; l?: unknown }, origen: { ip?: string; agente?: string } = {}): Promise<{ token: string; session: Session }> {
     await this.ready;
-    const { user, org } = await this.createAccount(input, undefined, this.terminosAceptados(input.aceptaTerminos));
+    const { user, org } = await this.createAccount(input, undefined, this.terminosAceptados(input.aceptaTerminos), input.l);
     await this.verificacion.enviar(user);
     // el aviso `bienvenida` (RF-33), después del enlace de verificación; no lanza
     await avisarBienvenida({ avisos: this.avisos, suscripciones: this.suscripciones }, user, org);
@@ -884,16 +887,27 @@ export class Capabase {
 
   /**
    * Crea la empresa, su prueba y su persona admin. Con `googleSub` (RF-50) la persona queda sin contraseña (la huella
-   * vacía no coincide con ninguna, S4), con el correo ya confirmado y enlazada a su cuenta de Google
+   * vacía no coincide con ninguna, S4), con el correo ya confirmado y enlazada a su cuenta de Google. `l` (issue #82): el
+   * token del embudo de venta; con `pack.legal` y un token válido (`tokenEmbudo`) la empresa lo guarda tal cual y, ya
+   * creada, avisa `cuenta_creada` al embudo sin esperarlo (`embudo/conversion.ts`, nunca lanza)
    */
-  private async createAccount(input: { orgName: string; name: string; email: string; password: string }, google?: { sub: string }, terminos?: User["terminos"]): Promise<{ user: User; org: Org }> {
+  private async createAccount(input: { orgName: string; name: string; email: string; password: string }, google?: { sub: string }, terminos?: User["terminos"], l?: unknown): Promise<{ user: User; org: Org }> {
     const email = input.email.trim().toLowerCase();
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) throw new HttpError(400, "Revisa el correo: no parece válido");
     if (!google && (input.password ?? "").length < 8) throw new HttpError(400, "La contraseña debe tener al menos 8 caracteres");
     if (await this.users.findOne({ email })) throw new HttpError(409, "Ya existe una cuenta con ese correo");
     // el plazo de retención de una empresa nueva es el del pack (#66 RF-75); las existentes conservan el suyo
     const retentionDays = plazoRetencionValido(this.pack.defaultRetentionDays) ? this.pack.defaultRetentionDays : DEFAULT_SETTINGS.retentionDays;
-    const org: Org = { id: newId("org_"), name: input.orgName.trim() || NOMBRE_POR_OMISION, packId: this.pack.id, settings: { ...DEFAULT_SETTINGS, retentionDays }, createdAt: nowIso() };
+    // sin términos en el pack (nicho genérico) el token no se guarda: esa empresa nunca avisa al embudo (respuesta P3)
+    const token = this.pack.legal ? tokenEmbudo(l) : undefined;
+    const org: Org = {
+      id: newId("org_"),
+      name: input.orgName.trim() || NOMBRE_POR_OMISION,
+      packId: this.pack.id,
+      settings: { ...DEFAULT_SETTINGS, retentionDays },
+      createdAt: nowIso(),
+      ...(token ? { embudo: { token } } : {}),
+    };
     await this.orgs.insert(org);
     await this.suscripciones.crearPrueba(org.id);
     const user: User = {
@@ -911,6 +925,7 @@ export class Capabase {
     await this.users.insert(user);
     await this.seedCatalogs(org.id);
     await this.logOrg(org.id, email, "organización creada", org.name);
+    if (token) void avisarConversion(this.store, org.id, "cuenta_creada");
     return { user, org };
   }
 
@@ -1062,11 +1077,11 @@ export class Capabase {
   /**
    * `POST auth/google/cuenta`: crea la cuenta del alta pendiente (empresa, prueba y persona admin con el correo confirmado
    * y sin contraseña) y abre la sesión; no envía enlace de verificación. Con `aceptaTerminos: true`, guarda la versión
-   * aceptada (RF-55)
+   * aceptada (RF-55). `l`: el token del embudo que viajó en las cookies del inicio y del alta pendiente (issue #82)
    */
-  async crearCuentaConGoogle(g: DatosGoogle, orgName: string, origen: { ip?: string; agente?: string } = {}, aceptaTerminos?: unknown): Promise<{ token: string; session: Session }> {
+  async crearCuentaConGoogle(g: DatosGoogle, orgName: string, origen: { ip?: string; agente?: string } = {}, aceptaTerminos?: unknown, l?: unknown): Promise<{ token: string; session: Session }> {
     await this.ready;
-    const { user, org } = await this.createAccount({ orgName, name: g.nombre ?? "", email: g.email, password: "" }, { sub: g.sub }, this.terminosAceptados(aceptaTerminos));
+    const { user, org } = await this.createAccount({ orgName, name: g.nombre ?? "", email: g.email, password: "" }, { sub: g.sub }, this.terminosAceptados(aceptaTerminos), l);
     await avisarBienvenida({ avisos: this.avisos, suscripciones: this.suscripciones }, user, org);
     return { token: await this.sesiones.crear(user, origen), session: { user: this.publicUser(user), org: sinPerfil(org) } };
   }
@@ -1365,8 +1380,11 @@ export class Capabase {
         if (ids.length) out[f.key] = JSON.stringify(ids);
         continue;
       }
+      // #93: lo que el ítem ya tenía guardado en ese campo no se vuelve a medir (abre sin migración); lo nuevo, sí
+      const nuevo = stored[f.key] !== v;
       if (f.type === "rows") {
-        const { rows, missing } = rowsFrom(f.columns ?? [], v);
+        const { rows, missing, tooLong } = rowsFrom(f.columns ?? [], v);
+        if (tooLong && nuevo) throw new HttpError(400, tooLongMessage(tooLong.column.label, tooLong));
         if (missing) throw new HttpError(400, `Falta completar: ${missing.label}`);
         if (rows.length) out[f.key] = JSON.stringify(rows);
         continue;
@@ -1380,7 +1398,10 @@ export class Capabase {
         continue;
       }
       const campo = f as FieldDef;
-      out[f.key] = String(normalizeValue(campo, v) ?? String(v));
+      const limpio = normalizeValue(campo, v);
+      const largo = nuevo ? overLength(campo, limpio) : null;
+      if (largo) throw new HttpError(400, tooLongMessage(f.label, largo));
+      out[f.key] = String(limpio ?? String(v));
     }
     const missing = def.fields.filter((f) => f.required && !out[f.key]);
     if (missing.length) throw new HttpError(400, `Falta completar: ${missing.map((m) => m.label).join(", ")}`);
@@ -2583,8 +2604,35 @@ export class Capabase {
   /** Vuelve a calcular los avisos con los valores y cruces actuales */
   private async revalidate(job: Job): Promise<Job> {
     const ctx = await this.renderContext(job);
-    const issues = validate(job, ctx.fields, this.pack.validations ?? [], ctx);
+    const issues = [...validate(job, ctx.fields, this.pack.validations ?? [], ctx), ...(await this.personIssues(job, this.template(job.templateId)))];
     return this.jobs(job.orgId).update(job.id, (x) => void (x.issues = issues));
+  }
+
+  /**
+   * #93 · S4–S6: un error por cada persona de `requiredPeople` presente en el trabajo (su campo activo según `showIf` y
+   * con valor) cuya etiqueta no trae la matriz vigente elegida. Sin personas declaradas o sin matriz elegida, ninguno
+   * (sin matriz manda RF-58 al generar; el modelo de ejemplo de la muestra no se compara). `tags`: las de una matriz ya leída
+   */
+  private async personIssues(job: Job, t: OutputTemplate, tags?: string[]): Promise<Issue[]> {
+    const personas = t.requiredPeople ?? [];
+    if (!personas.length || !t.matrixBy) return [];
+    let etiquetas = tags ?? null;
+    if (!tags) {
+      // Una matriz que falta o no se lee no frena la revisión: la generación falla por su camino (`matrixDocx`)
+      try {
+        etiquetas = await this.matrices.etiquetasDeLaElegida(job, t);
+      } catch {
+        console.error(`[capabase] no se pudieron leer las etiquetas de la matriz del trabajo ${job.id}`);
+        return [];
+      }
+    }
+    if (!etiquetas) return [];
+    const values = currentValues(job);
+    const presente = (key: string) => {
+      const def = this.pack.fields.find((f) => f.key === key);
+      return !!values[key] && (!def || isFieldActive(def, values));
+    };
+    return personas.filter((p) => presente(p.field) && !etiquetas.includes(p.field)).map((p) => ({ level: "error" as const, field: p.field, message: p.message }));
   }
 
   // ───────────────────────── proceso ─────────────────────────
@@ -2798,7 +2846,7 @@ export class Capabase {
     const tipos = new Map(job.files.map((f) => [f.id, f.documentType]));
     job = await this.jobs(ref.orgId).update(ref.id, (x) => this.applyCrossCheck(x, fields, docs.map((d) => ({ ...d, documentType: tipos.get(d.fileId) }))));
     const ctx = await this.renderContext(job);
-    const issues = validate(job, fields, this.pack.validations ?? [], ctx);
+    const issues = [...validate(job, fields, this.pack.validations ?? [], ctx), ...(await this.personIssues(job, t))];
     job = await this.jobs(ref.orgId).update(ref.id, (x) => void (x.issues = issues));
     await this.step(ref, "analizar", "hecho", 50);
 
@@ -2880,7 +2928,10 @@ export class Capabase {
       const active = isFieldActive(f, values);
       // Un dato leído de nivel bajo pide confirmación aunque su confianza sea 0,7 o más (RF-65 · P2)
       const dudoso = st.origin !== "user" && st.origin !== "catalog" && (st.confidence < 0.7 || st.level === "bajo");
-      st.requiresConfirmation = active && (!!f.humanReview || dudoso || (!!f.required && !st.value));
+      // #93 · S2: un texto leído o del mantenedor que se pasa de su máximo queda entero, con su aviso y por confirmar
+      const largo = st.origin !== "user" ? overLength(f, st.value) : null;
+      if (largo) st.note = st.note ? `${tooLongReadNote(largo)} ${st.note}` : tooLongReadNote(largo);
+      st.requiresConfirmation = active && (!!f.humanReview || dudoso || !!largo || (!!f.required && !st.value));
       const p = prev[f.key];
       st.confirmed = st.origin === "user" ? !!p?.confirmed : !!(p?.confirmed && p.value === st.value);
     }
@@ -2919,6 +2970,14 @@ export class Capabase {
     const keys = Object.keys(changes);
     const toClosing = keys.some((k) => closingDefs.has(k));
     const onlyClosing = toClosing && !keys.some((k) => defs.has(k));
+    // #93 · S1: un texto escrito que se pasa de su máximo no guarda nada de la petición (nombra el primero, en su orden)
+    for (const [key, ch] of Object.entries(changes)) {
+      const def = defs.get(key) ?? closingDefs.get(key);
+      if (!def || ch.value === undefined || ch.value === null || ch.value === "") continue;
+      const nv = normalizeValue(def, ch.value) ?? ch.value;
+      const largo = nv !== j.fields[key]?.value ? overLength(def, nv) : null;
+      if (largo) throw new HttpError(400, tooLongMessage(def.label, largo));
+    }
     // #67 RF-82: los cambios de un valor leído que cuentan para una equivalencia (S2)
     let contados: Array<{ field: string; from: string; to: string }> = [];
     let job = await this.patchJob(j, (x) => {
@@ -2933,6 +2992,9 @@ export class Capabase {
           if (cuenta) contados.push({ field: key, ...cuenta });
           if (nv !== cur.value) {
             cur.history.push({ at: nowIso(), by: s.user.email, from: cur.value, to: nv });
+            // #93 · S2: el aviso de texto largo era del valor leído; el resto de la nota se conserva
+            const largoPrevio = cur.note ? overLength(def, cur.value) : null;
+            if (largoPrevio && cur.note) cur.note = cur.note.replace(tooLongReadNote(largoPrevio), "").trim() || undefined;
             cur.value = nv;
             cur.origin = "user";
             cur.confidence = 1;
@@ -2960,7 +3022,7 @@ export class Capabase {
     const values = currentValues(job);
     const ctx = await this.renderContext(job);
     const fields = templateFields(this.pack, t);
-    const issues = validate(job, fields, this.pack.validations ?? [], ctx);
+    const issues = [...validate(job, fields, this.pack.validations ?? [], ctx), ...(await this.personIssues(job, t))];
     const closingIssues = job.closing ? await this.closingIssues(job, job.closing.status !== "borrador" && job.closing.status !== "documentos_cargados") : undefined;
     job = await this.jobs(j.orgId).update(j.id, (x) => {
       x.issues = issues;
@@ -3315,14 +3377,21 @@ export class Capabase {
     if (j.status === "generando" || j.status === "extrayendo") return j;
     const t = this.template(j.templateId);
     if (t.review === "required" && !["pendiente_revision", "error_generacion", "generada", "aprobada"].includes(j.status)) throw new HttpError(409, "Primero hay que leer y revisar los datos");
-    const pend = this.pendingApproval(j);
+    // #93: las personas se comparan con la matriz vigente de este momento; el aviso guardado antes no cuenta
+    const declaradas = t.requiredPeople ?? [];
+    const issues = declaradas.length
+      ? [...j.issues.filter((i) => !declaradas.some((p) => p.field === i.field && p.message === i.message)), ...(await this.personIssues(j, t))]
+      : j.issues;
+    const pend = this.pendingApproval({ ...j, issues });
     if (pend.unconfirmed.length || pend.errors.length) {
+      if (declaradas.length) await this.jobs(j.orgId).update(j.id, (x) => void (x.issues = issues));
       throw revisionIncompleta(pend);
     }
     this.cancelled.delete(j.id);
     // #67 RF-80: la generación sale de los datos aprobados; la vista previa de la noche se borra con su archivo
     const previa = j.vistaPrevia;
     const job = await this.patchJob(j, (x) => {
+      if (declaradas.length) x.issues = issues;
       x.status = "generando";
       x.error = undefined;
       x.progress = Math.max(x.progress, 55);
@@ -3534,7 +3603,12 @@ export class Capabase {
    */
   private async matrixDocx(job: Job, t: OutputTemplate, ctx: RenderContext): Promise<{ tpl: Buffer; matrix: NonNullable<GeneratedOutput["matrix"]> }> {
     const elegida = await this.matrices.elegir(job, t);
-    if (elegida) return { tpl: elegida.data, matrix: elegida.ref };
+    if (elegida) {
+      // #93: una persona presente sin su etiqueta en la matriz no genera ningún documento
+      const faltan = t.requiredPeople?.length ? await this.personIssues(job, t, await etiquetasDeWord(elegida.data)) : [];
+      if (faltan.length) throw new UserFacingError(faltan.map((i) => i.message).join(" "));
+      return { tpl: elegida.data, matrix: elegida.ref };
+    }
     if (job.sample && t.docxPath) {
       const tpl = await fs.readFile(t.docxPath);
       return { tpl, matrix: { id: "ejemplo", version: 0, hash: sha256(tpl) } };
@@ -3957,7 +4031,7 @@ export class Capabase {
   /**
    * Baja completa de la organización: borra trabajos (y las marcas de operaciones borradas, RF-56), mantenedores, matrices (RF-58), bitácora, personas y sus sesiones, sus enlaces de un
    * solo uso e invitaciones, sus enlaces de seguimiento (#66 RF-73), su suscripción, la organización y todos sus archivos. Exige escribir el nombre exacto de la organización
-   * como confirmación.
+   * como confirmación. Antes de borrar, cancela el cobro en la pasarela (`cobro/baja.ts`, #90): si no puede, responde 409 o 502 sin borrar nada.
    */
   async deleteOrg(s: Session, confirmacion: string): Promise<{ ok: true }> {
     this.requireRole(s, "admin");
@@ -3966,6 +4040,8 @@ export class Capabase {
     if ((confirmacion ?? "").trim() !== org.name) {
       throw new HttpError(400, `Para dar de baja la organización escribe su nombre exacto: ${org.name}`, "confirmacion_incorrecta");
     }
+    // Antes de borrar nada se cancela el cobro en la pasarela; si no se puede (409 o 502), nada cambia (#90 RF-24)
+    await cancelarCobroEnBaja(this.cobro.proveedor, await this.suscripciones.deEmpresa(org.id));
     const jobs = await this.jobs(org.id).find();
     for (const j of jobs) this.cancelled.add(j.id);
     await this.cola.quitarDeEmpresa(org.id);

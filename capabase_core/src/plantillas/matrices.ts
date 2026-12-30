@@ -261,6 +261,15 @@ export class Matrices {
     return null;
   }
 
+  /**
+   * Las etiquetas de la matriz que `elegir` da para el trabajo (#93 · S5), leídas de sus bytes con `etiquetasDeWord`
+   * (también las de una sección `{#…}…{/…}`); sin matriz elegida, `null`
+   */
+  async etiquetasDeLaElegida(job: Pick<Job, "orgId" | "selections">, t: OutputTemplate): Promise<string[] | null> {
+    const elegida = await this.elegir(job, t);
+    return elegida ? etiquetasDeWord(elegida.data) : null;
+  }
+
   /** Borra los registros de la empresa (sus archivos se van con la carpeta de la empresa) */
   async borrarDeEmpresa(orgId: string): Promise<void> {
     for (const m of await this.col(orgId).find()) await this.col(orgId).remove(m.id);

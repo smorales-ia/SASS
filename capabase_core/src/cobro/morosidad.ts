@@ -12,8 +12,12 @@
  * - Tarea `cobros`, empresa por empresa (un error en una no detiene a las demás y queda en `console.error`): primero
  *   cierra la cancelación vencida (`cobro/cambios.ts`, RF-24); después, con cobro manual (el `proveedor` de la
  *   suscripción es `manual` o falta), abre la mora de una cuenta `activa` cuyo `periodoFin` ya pasó; y, si el proveedor
- *   elegido no es `manual`, sincroniza las cuentas `activa`, `pago_pendiente`, en `prueba` con plan próximo o
- *   `suspendida (impago)` (#63).
+ *   elegido no es `manual`, sincroniza las cuentas `activa`, `pago_pendiente`, en `prueba` con plan próximo,
+ *   `suspendida (impago)` (#63) o `suspendida (fin_prueba | cancelacion)` con un intento sin pagar ni anular (#91). Corre
+ *   antes que la tarea `prueba`: un pago del último día de prueba deja la cuenta activa sin pasar por suspendida. Tras
+ *   sincronizar, una cuenta `activa` que cobra la pasarela elegida, sin cancelación pedida y con `periodoFin` vencido hace
+ *   más de `DIAS_ESPERA_PASARELA` días entra en mora (`pago_fallido` del día 0) y avisa a los operadores
+ *   (`operador_cobro_vencido`, #92); si la sincronización falla, no.
  * - Sincronizar una empresa es una sola función, la de la tarea y la de `POST plataforma/orgs/:id/sync`: lo que devuelve
  *   el `sincronizar` del proveedor elegido se aplica en el punto único (`app.cobro.aplicar`); si el proveedor falla, 502.
  *
@@ -44,6 +48,11 @@ export const MOTIVO_MANUAL = "no recibimos el pago del período";
  * lugar del núcleo con este texto: el adaptador de Mercado Pago y `cobro/aplicar.ts` lo toman de aquí
  */
 export const MOTIVO_DEVUELTO = "el pago fue devuelto o desconocido";
+/**
+ * Días que se espera, tras `periodoFin`, el pago de una cuenta que cobra una pasarela antes de dejarla en mora (#92 · S5):
+ * la pasarela hace sus reintentos de cobro en ese plazo y un pago que llega dentro de él no abre una mora falsa
+ */
+export const DIAS_ESPERA_PASARELA = 12;
 /** `{motivo}` del `cuenta_suspendida` por impago (respuesta RF-23 · P1) */
 const MOTIVO_IMPAGO = "falta de pago";
 /** El 502 de sincronizar cuando el proveedor falla: nunca lleva su mensaje */
@@ -113,25 +122,54 @@ async function pagoPosterior(store: Store, orgId: string, fecha: string): Promis
 }
 
 /**
+ * Si un rechazo es de otra suscripción (#91): el evento informa la suya, la cuenta tiene una pagada y no son la misma.
+ * Sin suscripción en el evento o en la cuenta no hay con qué comparar y rige la regla de siempre
+ */
+export const deOtraSuscripcion = (x: Pick<Suscripcion, "suscripcionExterna">, suscripcionExterna?: string): boolean =>
+  !!suscripcionExterna && !!x.suscripcionExterna && x.suscripcionExterna !== suscripcionExterna;
+
+/**
  * Un `pago_rechazado` (lo llama solo `cobro/aplicar.ts`): desde `activa` o `prueba` entra en mora con el motivo del
  * rechazo; ya en mora o `suspendida` (cualquier motivo), nada cambia ni se avisa (respuesta RF-18 · P3). Un rechazo con
  * `fecha` (día `AAAA-MM-DD`) anterior a un pago ya cobrado tampoco cambia nada (mora falsa, #63 RF-23): el mismo día o
- * después, sin `fecha` o sin pagos, se aplica. `null` si no cambió
+ * después, sin `fecha` o sin pagos, se aplica. El rechazo de otra suscripción que la pagada (`suscripcionExterna`, #91)
+ * tampoco cambia nada. `null` si no cambió
  */
-export async function moraPorRechazo(deps: DepsMora, org: Org, motivo: string, ahora: Date, fecha?: string): Promise<Suscripcion | null> {
+export async function moraPorRechazo(deps: DepsMora, org: Org, motivo: string, ahora: Date, fecha?: string, suscripcionExterna?: string): Promise<Suscripcion | null> {
   if (fecha && DIA.test(fecha) && (await pagoPosterior(deps.store, org.id, fecha))) return null;
-  return entrarEnMora(deps, org, motivo, ahora, (x) => x.estado === "activa" || x.estado === "prueba");
+  return entrarEnMora(deps, org, motivo, ahora, (x) => (x.estado === "activa" || x.estado === "prueba") && !deOtraSuscripcion(x, suscripcionExterna));
 }
 
 /** Cobro manual con el período vencido: cuenta `activa`, `proveedor` `manual` o sin valor (RN-09) y `periodoFin` ≤ `ahora` */
 const manualVencido = (x: Suscripcion, ahora: Date) => x.estado === "activa" && (x.proveedor ?? "manual") === "manual" && Date.parse(x.periodoFin) <= ahora.getTime();
 
 /**
+ * Cobro por la pasarela elegida con el período vencido hace más de `DIAS_ESPERA_PASARELA` días (#92 · S4–S5): cuenta
+ * `activa` sin cancelación pedida, `proveedor` = `proveedorId` (no `manual`) y `periodoFin` + 12 × 24 h < `ahora` (a las
+ * 12 × 24 h exactas no cambia)
+ */
+const pasarelaVencida = (x: Suscripcion, ahora: Date, proveedorId: string) =>
+  x.estado === "activa" &&
+  !x.cancelarAlFinal &&
+  proveedorId !== "manual" &&
+  x.proveedor === proveedorId &&
+  Date.parse(x.periodoFin) + DIAS_ESPERA_PASARELA * DIA_MS < ahora.getTime();
+
+/** Un intento de cobro que no se pagó ni se anuló (#91 · S1), sin mirar su proveedor */
+const intentoPendiente = (x: Suscripcion) => (x.intentos ?? []).some((i) => !i.pagado && !i.anulado);
+
+/**
  * Lo que la tarea `cobros` sincroniza: `activa`, `pago_pendiente`, `prueba` con plan próximo y `suspendida (impago)`, que
- * así recupera un pago que el proveedor cobró (#63 RF-23); nunca otra `suspendida` ni una `prueba` sin plan próximo
+ * así recupera un pago que el proveedor cobró (#63 RF-23), y `suspendida (fin_prueba | cancelacion)` con un intento sin
+ * pagar ni anular, que así recupera el pago que llegó tras el fin de la prueba o de la cancelación (#91); nunca la
+ * `suspendida (operador)`, otra suspendida sin intento pendiente ni una `prueba` sin plan próximo
  */
 const seSincroniza = (x: Suscripcion) =>
-  x.estado === "activa" || x.estado === "pago_pendiente" || (x.estado === "prueba" && !!x.planProximo) || (x.estado === "suspendida" && x.suspendidaPor === "impago");
+  x.estado === "activa" ||
+  x.estado === "pago_pendiente" ||
+  (x.estado === "prueba" && !!x.planProximo) ||
+  (x.estado === "suspendida" && x.suspendidaPor === "impago") ||
+  (x.estado === "suspendida" && (x.suspendidaPor === "fin_prueba" || x.suspendidaPor === "cancelacion") && intentoPendiente(x));
 
 /**
  * Sincroniza una empresa con el proveedor elegido (tarea `cobros` y `POST plataforma/orgs/:id/sync`): aplica lo que
@@ -214,13 +252,39 @@ export async function cobros(deps: DepsMorosidad, ahora: Date): Promise<{ cerrad
       }
     }
     // 3. sincronizar con el proveedor elegido
-    if (deps.cobro.proveedor.id === "manual" || !seSincroniza(sus)) continue;
+    const elegido = deps.cobro.proveedor.id;
+    if (elegido === "manual" || !seSincroniza(sus)) continue;
     try {
       await sincronizarEmpresa(deps.cobro, sus);
       r.sincronizadas += 1;
     } catch (e) {
-      fallo("sincronizar", org, e);
+      fallo("sincronizar", org, e); // sin sincronizar no hay mora: se reintenta en la próxima corrida
+      continue;
+    }
+    // 4. cobro por la pasarela sin pago tras la espera (#92 · S4–S5): la regla se mira otra vez al escribir, así el
+    // pago que trajo la sincronización (otro `periodoFin`) gana
+    if (!pasarelaVencida(sus, ahora, elegido)) continue;
+    try {
+      const enMora = await entrarEnMora(deps, org, MOTIVO_MANUAL, ahora, (x) => pasarelaVencida(x, ahora, elegido));
+      if (enMora) {
+        r.enMora += 1;
+        await avisarCobroVencido(deps, org, enMora);
+      }
+    } catch (e) {
+      fallo("mora", org, e);
     }
   }
   return r;
+}
+
+/**
+ * `operador_cobro_vencido` a los operadores (#92 · S7): un aviso por entrada en mora (período = `morosaDesde`), `{fecha}`
+ * = el día de `periodoFin` en America/Santiago. Un correo caído no cambia la mora ya abierta
+ */
+async function avisarCobroVencido(deps: Pick<DepsMora, "avisos">, org: Org, sus: Suscripcion): Promise<void> {
+  try {
+    await deps.avisos.emitir("operador_cobro_vencido", { orgId: org.id, periodo: sus.morosaDesde, empresa: org.name, fecha: formatDateLong(santiagoDay(sus.periodoFin)), enlace: enlaceApp("/plataforma") });
+  } catch (e) {
+    console.error(`[capabase] no se pudo avisar a los operadores el cobro vencido de ${org.id}: ${mensaje(e)}`);
+  }
 }

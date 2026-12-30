@@ -1,0 +1,87 @@
+{
+  "version": 3,
+  "issue": 82,
+  "agente": "director",
+  "modelo": "claude-opus-5-5",
+  "sesion": "cse_012gisQP68uuj5Y9i63cKrQi",
+  "fecha": "2026-12-29T18:59:15Z",
+  "paso": "pr",
+  "operacion": {
+    "minutos": 76,
+    "relanzados": [
+      {
+        "agente": "redactor-spec",
+        "motivo": "avanzar spec RECHAZADO por FA-137: C16 mencionaba git diff sin excluir .fabrica y C18 usaba grep recursivo sobre una carpeta; se relanzó una vez con el mensaje y pasó"
+      }
+    ],
+    "bloqueos_guardia": [
+      {
+        "motivo": "un node -e cuyo texto incluía la cadena del comando de crear PR (como evidencia) lo tomó el guardia por una escritura a la API",
+        "comando": "node -e '...gh api -X <método> repos/...'"
+      }
+    ]
+  },
+  "lecturas": {
+    "archivos": [],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "director-01",
+      "tipo": "leccion",
+      "resumen": "Etiqueta de disparo quitada y repuesta en segundos: issue.mjs escribir dio NO CORRESPONDE y el reintento funcionó. Repetir revisar una vez antes de tratarlo como freno.",
+      "firma": "disparo/etiqueta-quitada-y-repuesta",
+      "alcance": "factory",
+      "reglas_relacionadas": [],
+      "fuga": false,
+      "evidencia": [
+        {
+          "comando": "node scripts/fabrica/issue.mjs escribir 82",
+          "extracto": "NO CORRESPONDE · no tiene la etiqueta «fabrica» (eventos unlabeled 16:57:50, labeled 16:57:53)"
+        }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "director-02",
+      "tipo": "leccion",
+      "resumen": "Un pedido que envía datos personales a un sistema externo choca con la política de privacidad publicada del nicho: la spec lo bloquea como decisión de producto.",
+      "firma": "spec/privacidad-envio-externo",
+      "alcance": "proyecto",
+      "reglas_relacionadas": [],
+      "fuga": false,
+      "evidencia": [
+        {
+          "comando": "head -1 .fabrica/tareas/82/01-spec.md",
+          "extracto": "BLOQUEADO: decisión de producto — ¿El aviso de conversión con el correo…"
+        }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "director-03",
+      "tipo": "leccion",
+      "resumen": "Al desbloquear una tarea suelta con su PR borrador ya abierto, crear el PR da 422: se actualiza el cuerpo con PATCH y el título queda con [BLOQUEADO].",
+      "firma": "pr/desbloqueo-pr-borrador-existente",
+      "alcance": "factory",
+      "reglas_relacionadas": [],
+      "fuga": false,
+      "evidencia": [
+        {
+          "comando": "crear PR por la API REST con head=fabrica/82-contrato-conversion-embudo-iapro",
+          "extracto": "A pull request already exists for smorales-ia:fabrica/82-contrato-conversion-embudo-iapro (HTTP 422)"
+        }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    }
+  ]
+}

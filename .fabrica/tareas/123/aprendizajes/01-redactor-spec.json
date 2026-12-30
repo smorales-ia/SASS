@@ -1,0 +1,96 @@
+{
+  "version": 3,
+  "agente": "redactor-spec",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-29T22:30:00Z",
+  "paso": "spec",
+  "issue": 123,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Contrato de riesgo", "util": "si" },
+      { "ruta": "docs/brain/spec-mapa.md", "seccion": "RF-18, RF-21, RF-23, §1.6", "util": "si" },
+      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "seccion": "§1.6", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/92/01-spec.md", "seccion": "S1, S2, P2", "util": "si" },
+      { "ruta": ".fabrica/tareas/63/01-spec-RF-21.md", "seccion": "Respuesta RF-21 · P1", "util": "si" },
+      { "ruta": "docs/brain/reglas/tests.md", "seccion": "RO-99", "util": "si" },
+      { "ruta": "factory.config.json", "seccion": "riesgo.reglas_proyecto", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Dónde dice la Spec que contratar anula la suscripción anterior?",
+        "donde_busco": ["docs/brain/spec-mapa.md (RF-21)", "Spec §1.6"],
+        "respuesta_hallada_en": ".fabrica/tareas/63/01-spec-RF-21.md (respuesta RF-21 · P1) y capabase_core/src/cobro/contratar.ts:96-101"
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "redactor-spec-01",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "La Spec RF-21 no recoge la regla de anular la suscripción anterior al volver a contratar ni el 409 de revisión; viven solo en respuestas de issues y en el código.",
+      "firma": "spec/cobro-anular-al-contratar",
+      "evidencia": [
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "linea": 80, "extracto": "RF-21 · Mercado Pago: crea una suscripción sin plan asociado y con pago pendiente (sin anular la anterior)" },
+        { "ruta": "capabase_core/src/cobro/contratar.ts", "linea": 97, "extracto": "Anula en la pasarela elegida, antes de crear otra suscripción (#63 RF-21 · respuesta RF-21 · P1 · #65 RF-21)" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-21"]
+    },
+    {
+      "id": "redactor-spec-02",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "Contratar desde impago con Lemon Squeezy (sin anular) no cancela la suscripción viva; la baja sí la cancela con cancelar. Falta decidir si deben igualarse (P1 de la spec).",
+      "firma": "spec/cobro-lemonsqueezy-sin-anular",
+      "evidencia": [
+        { "ruta": "capabase_core/src/cobro/contratar.ts", "linea": 75, "extracto": "if (anular) await anularAnteriores(deps, sus, elegido.id, anular);" },
+        { "ruta": "capabase_core/src/cobro/baja.ts", "linea": 39, "extracto": "} else if (conPagada) { llamadas.push(() => proveedor.cancelar(sus));" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "prueba de contratar desde suspendida (impago) con CAPABASE_COBRO=lemonsqueezy y suscripción viva de lemonsqueezy",
+      "severidad": "media",
+      "confianza": "medida",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-21"]
+    },
+    {
+      "id": "redactor-spec-03",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "La baja da 409 con intentos sin pagar de otro proveedor y contratar los ignora; criterio distinto para el mismo dato (P2 de la spec).",
+      "firma": "spec/cobro-intentos-otro-proveedor",
+      "evidencia": [
+        { "ruta": "capabase_core/src/cobro/baja.ts", "linea": 30, "extracto": "|| intentos.some((i) => i.proveedor !== proveedor.id)) { throw new HttpError(409, BAJA_NECESITA_REVISION);" },
+        { "ruta": "capabase_core/src/cobro/contratar.ts", "linea": 111, "extracto": "if (i.proveedor === proveedorId && !i.anulado && !i.pagado && i.suscripcionExterna !== pagada)" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-21"]
+    },
+    {
+      "id": "redactor-spec-04",
+      "tipo": "dato_brain_falso",
+      "resumen": "La recepción previó riesgo bajo para capabase_core/src/cobro/**, pero riesgo.reglas_proyecto lo marca alto.",
+      "firma": "factory/recepcion-riesgo-sin-reglas-proyecto",
+      "sintoma": "00-recepcion.md «Riesgo previsible: bajo» para un cambio en capabase_core/src/cobro/contratar.ts.",
+      "causa_raiz": "La recepción comparó solo con engine/auth/api de la skill reglas-proyecto y no leyó riesgo.reglas_proyecto de factory.config.json.",
+      "prevencion": "La recepción calcula el riesgo previsible con las reglas de factory.config.json (riesgo.reglas_proyecto) además de las skills.",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/123/00-recepcion.md", "linea": 27, "extracto": "bajo. El cambio toca capabase_core/src/cobro/** y pruebas" },
+        { "ruta": "factory.config.json", "linea": 188, "extracto": "\"patron\": \"capabase_core/src/cobro/**\", \"motivo\": \"cobro y notificaciones de pago de todos los SaaS\" (nivel alto)" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "node scripts/fabrica/riesgo.mjs sobre una rama que solo toca capabase_core/src/cobro/contratar.ts debe dar alto",
+      "severidad": "media",
+      "confianza": "medida",
+      "alcance": "factory"
+    }
+  ]
+}

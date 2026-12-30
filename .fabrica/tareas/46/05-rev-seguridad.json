@@ -1,0 +1,27 @@
+{
+  "revisor": "seguridad",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": ".fabrica/tareas/46/01-spec.md",
+      "linea": 131,
+      "detalle": "S2 afirma que el rol de cierre (editor) se exige antes del tope. No es así en el código: `POST jobs/:id/closing/files` lee el cuerpo con tope en `capabase_core/src/api/handler.ts:694` y recién `addClosingFiles` exige cuenta activa y rol editor en `capabase_core/src/engine/capabase.ts:3117-3118`. Matrices (`handler.ts:607`) e intake (`:622`) sí exigen el rol antes. La sesión sí va antes en las tres (`handler.ts:903-915`), así que RO-110 y RO-118 se cumplen; el efecto es que una sesión con rol `lector` puede hacer que el servidor analice hasta 1 MB de multipart antes de su 403. Código preexistente (igual que `jobs/:id/files` y `compare` de #63), fuera del diff y la spec prohíbe tocar `src/`.",
+      "sugerencia": "Nada en esta tarea. Anotar para el responsable: en una tarea de riesgo alto sobre `handler.ts`, mover `exigirCuentaActiva` + `requireRole(s, \"editor\")` delante de `formularioConTope` en `closing/files`, `jobs/:id/files` y `compare`, como ya hacen matrices e intake."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/test/topes-cuerpo.test.ts",
+      "linea": 256,
+      "detalle": "El guardia `directas` solo detecta lecturas sobre un identificador llamado `req` (`\\breq\\s*\\??\\.\\s*(formData|text|arrayBuffer|blob)`). Hoy cubre el handler entero: los 16 parámetros de petición de `handler.ts` se llaman `req` y no hay otro nombre. Quedan fuera una lectura con otro nombre (`request.text()`, `r.arrayBuffer()`) y `req.clone().text()`; `.formData(` con cualquier receptor sí lo atrapa `formData()` (línea 257).",
+      "sugerencia": "Opcional: ampliar el patrón a `\\b(req|request|r)\\b` y a `\\.clone\\(\\)\\s*\\.\\s*(text|arrayBuffer|blob|formData)\\s*\\(`. No bloquea: la defensa real son C1 y C2 en ejecución."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/test/topes-cuerpo.test.ts",
+      "linea": 323,
+      "detalle": "C4 compara dos literales independientes: `archivos` con 7 (línea 323) y las rutas probadas con 8 (líneas 327-328). Quien agregue una ruta de archivo al handler puede poner la prueba en verde subiendo el 7 a 8 sin sumar la ruta a `rutasNuevas`; el mensaje de la falla sí le dice que la sume, pero nada lo obliga. Ya lo anotó el constructor (`03-construccion.md:39-43`).",
+      "sugerencia": "Opcional: atar los dos conteos con `expect(probadas).toHaveLength(archivos + 1)` (el `+ 1` por PUT y POST `templates/:id/docx`, que comparten `subirPlantilla`)."
+    }
+  ]
+}

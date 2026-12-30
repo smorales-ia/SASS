@@ -1,0 +1,37 @@
+{
+  "version": 3,
+  "agente": "aprobador",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-29T21:30:00Z",
+  "paso": "aprobacion",
+  "vuelta": 1,
+  "issue": 92,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Escala de severidad y §Carril", "util": "si" },
+      { "ruta": "CLAUDE.md", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/92/01-spec.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/92/02-pruebas.md", "seccion": "Diferencia con la spec", "util": "si" },
+      { "ruta": ".fabrica/tareas/92/03-construccion.md", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "aprobador-01",
+      "tipo": "leccion",
+      "resumen": "La spec pidió 200 en POST plataforma/orgs/:id/payments y la ruta responde 201; el probador lo midió y ajustó el test sin tocar api (fuera de alcance).",
+      "causa_raiz": "El redactor escribió el código de estado de la ruta sin medirlo (FA-48) y la ruta estaba en Alcance NO.",
+      "prevencion": "Al citar una respuesta de una ruta existente en un criterio, el redactor mide su estado actual con Grep en el handler o en un test que ya la llama.",
+      "firma": "spec/estado-http-sin-medir",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/92/02-pruebas.md", "extracto": "la ruta responde 201 hoy y la spec no deja tocar capabase_core/src/api/** (§3 NO). Los tests esperan 201." }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

@@ -1,0 +1,69 @@
+{
+  "version": 3,
+  "issue": 46,
+  "agente": "constructor",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-29T17:10:00Z",
+  "paso": "construccion",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Candado por agente, FA-138", "util": "si" },
+      { "ruta": ".fabrica/tareas/46/01-spec.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/46/02-pruebas.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/46/contexto.md", "util": "parcial" },
+      { "ruta": "capabase_core/test/topes-cuerpo.test.ts", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "constructor-01",
+      "tipo": "regla_aplicada",
+      "resumen": "FA-138: node_modules atrasado frente al lockfile; pnpm install --frozen-lockfile dejó el typecheck en verde sin tocar package.json",
+      "firma": "entorno/node-modules-atrasado",
+      "alcance": "factory",
+      "evidencia": [
+        { "comando": "pnpm typecheck", "extracto": "capausuario_nicho_juridico typecheck: instrumentation.ts(1,25): error TS2307: Cannot find module '@sentry/nextjs' or its corresponding type declarations." },
+        { "comando": "pnpm install --frozen-lockfile && pnpm typecheck", "extracto": "Packages: +43 ... capausuario_nicho_juridico typecheck: Done" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".fabrica/brain/reglas.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "correr `pnpm install --frozen-lockfile` antes del primer typecheck aunque `node_modules` exista (no basta con `test -d node_modules`)",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-02",
+      "tipo": "regla_aplicada",
+      "resumen": "Candado: en una tarea de tipo test el constructor no reescribe el test del probador ni toca src fuera de alcance; solo verifica y lo deja escrito",
+      "firma": "factory/tarea-de-tipo-test",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/46/02-pruebas.md", "linea": 43, "extracto": "Candado: capabase_core/test/topes-cuerpo.test.ts" },
+        { "comando": "pnpm --filter @capabase/core exec vitest run test/topes-cuerpo.test.ts -t \"#46\"", "extracto": "Tests  4 passed | 6 skipped (10)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-03",
+      "tipo": "leccion",
+      "resumen": "Un guardia de conteo con dos literales sueltos (sitios 7, filas 8) se pone verde subiendo el número; atarlos (filas = sitios + 1) obliga a sumar la ruta",
+      "firma": "tests/guardia-conteo-atado",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "capabase_core/test/topes-cuerpo.test.ts", "linea": 323, "extracto": "expect(archivos, aviso).toBe(7);" },
+        { "ruta": "capabase_core/test/topes-cuerpo.test.ts", "linea": 328, "extracto": "expect(probadas).toHaveLength(8);" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "expect(probadas).toHaveLength(archivos + 1)",
+      "severidad": "baja",
+      "confianza": "inferida"
+    }
+  ]
+}

@@ -1,0 +1,33 @@
+{
+  "version": 3,
+  "issue": 123,
+  "agente": "director",
+  "modelo": "claude-opus-5-5",
+  "sesion": "cse_019NUukBFBA6FB5ZTKEZ4Xsm",
+  "fecha": "2026-12-30T00:23:38Z",
+  "paso": "pr",
+  "operacion": {
+    "minutos": 138,
+    "relanzados": [
+      { "agente": "probador-gate", "motivo": "el primer gate dio typecheck y build en rojo por TS2307 '@sentry/nextjs' (paquete del lockfile ausente en node_modules del entorno, ajeno a la tarea); el director corrió pnpm install --frozen-lockfile y lo relanzó una vez: verde" }
+    ],
+    "bloqueos_guardia": []
+  },
+  "lecturas": { "archivos": [], "no_encontrado": [] },
+  "items": [
+    {
+      "id": "director-01",
+      "tipo": "leccion",
+      "resumen": "Al retomar una tarea en otra sesión de la nube, node_modules puede venir desfasado del lockfile; correr pnpm install --frozen-lockfile antes del gate evita un rojo ajeno y una pasada perdida.",
+      "firma": "entorno/node-modules-desfasado-al-retomar",
+      "alcance": "plataforma:pnpm",
+      "reglas_relacionadas": [],
+      "fuga": false,
+      "evidencia": [{ "comando": "pnpm typecheck", "extracto": "TS2307 Cannot find module '@sentry/nextjs'" }],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "media",
+      "confianza": "medida"
+    }
+  ]
+}

@@ -1,0 +1,49 @@
+{
+  "version": 3,
+  "issue": 91,
+  "agente": "probador-rojo",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-29T19:30:00.000Z",
+  "paso": "pruebas",
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/91/01-spec.md", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "probador-rojo-01",
+      "tipo": "leccion",
+      "resumen": "Los tramos de un caso que hoy no se alcanzan se validan con una edición temporal del mismo test antes de entregarlo.",
+      "sintoma": "C12 y C18 fallan en la primera aserción nueva: el login, la consola y la forma del correo quedaban sin ejecutar.",
+      "solucion": "Sonda temporal con console.log dentro de C12, corrida con -t C12, y restauración del archivo.",
+      "firma": "tests/tramo-no-alcanzado",
+      "alcance": "factory",
+      "evidencia": [
+        { "comando": "pnpm exec vitest run test/cobro-pagos-perdidos.test.ts -t C12", "extracto": "PROBE account/payments 200 {\"items\":[{\"id\":\"cob_cuota-9\",...,\"estado\":\"pagado\"}]}" },
+        { "comando": "pnpm exec vitest run (10 archivos de capabase_core)", "extracto": "Test Files  10 failed (10) / Tests  21 failed | 150 passed (171)" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "probador-rojo-02",
+      "tipo": "error_gate",
+      "resumen": "El typecheck del nicho jurídico falla en este contenedor porque no resuelve @sentry/nextjs, en archivos que la etapa no toca.",
+      "sintoma": "pnpm typecheck sale con código 2.",
+      "firma": "entorno/sentry-sin-instalar",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "comando": "pnpm typecheck", "extracto": "capausuario_nicho_juridico typecheck: instrumentation.ts(1,25): error TS2307: Cannot find module '@sentry/nextjs' or its corresponding type declarations." }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

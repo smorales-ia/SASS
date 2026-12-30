@@ -1,0 +1,72 @@
+{
+  "version": 3,
+  "issue": 91,
+  "agente": "revisor-seguridad",
+  "modelo": "claude-fable-5-1",
+  "fecha": "2026-12-29T20:12:00Z",
+  "paso": "revision",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Escala de severidad · §Carpeta de una tarea", "util": "si" },
+      { "ruta": ".fabrica/tareas/91/01-spec.md", "seccion": "§3 Alcance · §4 Archivos · §6 Riesgo de seguridad", "util": "si" },
+      { "ruta": ".fabrica/tareas/91/03-construccion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/91/04-gate.json", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-005-doppler-secretos.md", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-004-ambientes-dev-qa-prd.md", "util": "parcial" },
+      { "ruta": ".fabrica/brain/decisiones/DF-001-airtable-cerebro-make-transporte.md", "util": "no" },
+      { "ruta": "capabase_core/src/datos/para-empresa.ts", "util": "si" },
+      { "ruta": "capabase_core/src/avisos/avisos.ts", "seccion": "emitir · crear · destinatarios", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Qué pasa con un registro de `avisos` cuyo `orgId` no corresponde a ninguna empresa (quién lo purga)?",
+        "donde_busco": ["docs/brain/INDICE.md", "capabase_core/src/avisos/avisos.ts", "capabase_core/src/cobro/aplicar.ts"],
+        "respuesta_hallada_en": "Nadie: `avisos.ts:162` lo guarda con el `orgId` que recibe y la purga es por empresa existente."
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "revisor-seguridad-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Un aviso a operadores por un pago de una empresa inexistente queda guardado bajo un orgId sin empresa: huérfano, no fuga.",
+      "sintoma": "`pagoSinEmpresa` llama `avisos.emitir` con `orgId: ev.orgId` cuando `orgs.get(ev.orgId)` devolvió `undefined`; el registro de `avisos` lleva ese `orgId`.",
+      "causa_raiz": "`Avisos.emitir` exige un `orgId` y lo usa como clave de la colección por empresa; para un aviso sin empresa no hay un valor neutro.",
+      "solucion": "Anotarlo en el comentario y decidir en una sesión aparte si `limpieza` purga avisos de empresas inexistentes.",
+      "prevencion": "Cuando un aviso nace sin empresa (webhook de un tercero), revisar dónde queda su registro y quién lo borra.",
+      "firma": "api/aviso-sin-empresa-huerfano",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["ADR-010"],
+      "evidencia": [
+        { "ruta": "capabase_core/src/cobro/aplicar.ts", "linea": 109 },
+        { "ruta": "capabase_core/src/avisos/avisos.ts", "linea": 162 },
+        { "ruta": "capabase_core/src/datos/para-empresa.ts", "linea": 17, "extracto": "paraEmpresa(store, orgId): if (!orgId) throw …; coleccionDeEmpresa(store.collection(name), orgId) — el orgId es un filtro, nunca una ruta" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Test: aplicar un pago_confirmado de un orgId inexistente y comprobar que `avisos` no queda con registros de ese orgId, o que `limpieza` los borra.",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-02",
+      "tipo": "regla_aplicada",
+      "resumen": "RO-86 cumplida: los tests nuevos usan secretos y datos de prueba obvios (dominios .test, IP TEST-NET-3, «token-de-prueba»), lo que hace trivial descartar falsos positivos del grep de secretos.",
+      "sintoma": "El grep de `token|secret|password` sobre las líneas agregadas devolvió 6 líneas, todas con valores que se leen como de prueba sin abrir el archivo.",
+      "firma": "secretos/valores-de-prueba-evidentes",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-86"],
+      "evidencia": [
+        { "ruta": "capabase_core/test/cobro-mercadopago-paginas.test.ts", "linea": 14, "extracto": "const SECRETO = \"secreto-falso-de-prueba\"" },
+        { "ruta": "capabase_core/test/cobro-pagos-perdidos.test.ts", "linea": 26, "extracto": "const IP = \"203.0.113.7\"" },
+        { "comando": "git diff origin/dev...HEAD -U0 ':(exclude).fabrica' | grep -E '^\\+' | grep -niE 'bearer|x-api-key|api[_-]?key|secret|token|password|https?://'" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Mantener el grep de CE2 sobre las líneas agregadas; un valor que no diga «prueba», «falso» o «test» en el nombre o el valor exige abrir el archivo.",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

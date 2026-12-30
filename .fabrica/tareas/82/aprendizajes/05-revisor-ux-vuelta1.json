@@ -1,0 +1,33 @@
+{
+  "version": 3,
+  "issue": 82,
+  "agente": "revisor-ux",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-29T18:45:00Z",
+  "paso": "revision",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "util": "si" },
+      { "ruta": ".claude/skills/reglas-proyecto/SKILL.md", "seccion": "§Mensajes", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-ux-01",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "El texto de privacidad aprobado no nombra el código del enlace entre lo que se envía ni entre lo que se guarda",
+      "firma": "spec/texto-legal-campos-enviados",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "capausuario_nicho_juridico/lib/legal.ts", "linea": 79 },
+        { "ruta": "capabase_core/src/embudo/conversion.ts", "extracto": "enviarConversion(cfg, { saas, evento, plan, idExterno, email, token, privacidadAceptadaEn })" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}
