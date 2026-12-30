@@ -1,0 +1,14 @@
+{
+  "ok": true,
+  "sha": "65387506371ee9c10815daebddd756f37e04662d",
+  "pasos": [
+    { "nombre": "typecheck", "ok": true, "resumen": "pnpm -r typecheck: capabase_core, capa_estructura_sass, capausuario_nicho_generico y capausuario_nicho_juridico sin errores de tipos" },
+    { "nombre": "lint", "ok": true, "resumen": "0 errores, 7 avisos (no-unused-vars en tests del jurídico: deuda conocida, no cuenta)" },
+    { "nombre": "test", "ok": true, "resumen": "1571/1571 core (133 archivos), 348/348 estructura, 14/14 nicho genérico, 186/186 jurídico; TZ=UTC; 0 fallidas" },
+    { "nombre": "test:hooks", "ok": true, "resumen": "1025 pasan, 0 fallan, 27 omitidas de 1052 (node --test)" },
+    { "nombre": "brain:check", "ok": true, "resumen": "126 archivos revisados · 0 errores · avisos de tamaño y de excepciones del núcleo (no cuentan)" },
+    { "nombre": "spec:check", "ok": true, "resumen": "docs/brain/spec-mapa.md al día (sha d3491f382fae33e1); refs sin errores" },
+    { "nombre": "build", "ok": true, "resumen": "pnpm run build termina en Done para las apps de nicho (Next.js 15, sin errores)" }
+  ],
+  "fecha": "2026-12-30T00:59:27Z"
+}
