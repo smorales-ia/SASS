@@ -3,7 +3,7 @@
   "issue": 123,
   "agente": "probador-gate",
   "modelo": "claude-haiku-5-5",
-  "fecha": "2026-12-30T00:00:27Z",
+  "fecha": "2026-12-30T00:09:43Z",
   "paso": "gate",
   "vuelta": 1,
   "lecturas": {
@@ -13,45 +13,28 @@
       { "ruta": ".github/workflows/gate.yml", "util": "si" },
       { "ruta": "factory.config.json", "seccion": "gate", "util": "si" },
       { "ruta": ".fabrica/tareas/123/01-spec.md", "util": "si" },
-      { "ruta": ".fabrica/tareas/123/aprendizajes/03-constructor-vuelta1.json", "util": "parcial" }
+      { "ruta": ".fabrica/tareas/123/aprendizajes/04-probador-gate-vuelta1.json", "util": "parcial" }
     ],
     "no_encontrado": []
   },
   "items": [
     {
       "id": "probador-gate-01",
-      "tipo": "error_gate",
-      "resumen": "typecheck falla: @sentry/nextjs declarado en package.json y en el lockfile, pero ausente de node_modules local",
-      "sintoma": "pnpm run typecheck: TS2307 Cannot find module '@sentry/nextjs' en capausuario_nicho_juridico (instrumentation-client.ts:1, lib/errores.ts:1 y otros)",
-      "causa_raiz": "node_modules local desfasado respecto del lockfile; no se corrió install porque package.json no cambió en la tarea",
-      "solucion": "pnpm install --frozen-lockfile antes del typecheck, como manda FA-138 en la nube",
-      "prevencion": "el probador-gate revisa que node_modules tenga los paquetes del lockfile antes de tomar un typecheck en rojo como fallo de código",
-      "firma": "entorno/node-modules-desfasado",
-      "alcance": "factory",
+      "tipo": "leccion",
+      "resumen": "Un módulo «no encontrado» en la raíz de node_modules no prueba que falte: pnpm lo anida en el paquete de la app",
+      "sintoma": "Una captura previa dijo «@sentry/nextjs ausente de node_modules» y dio typecheck y build en rojo; en esta vuelta ambos pasan con exit 0",
+      "causa_raiz": "Se comprobó solo node_modules/ de la raíz; pnpm instala el paquete en capausuario_nicho_juridico/node_modules/@sentry/nextjs",
+      "solucion": "Antes de tomar un TS2307 o Module not found como desfase del lockfile, comprobar la carpeta de la app que lo importa (capausuario_nicho_juridico/node_modules)",
+      "prevencion": "El probador-gate contrasta un error de dependencia con node_modules de cada paquete antes de dar el paso en rojo",
+      "firma": "entorno/node-modules-anidado",
+      "alcance": "plataforma:pnpm",
       "evidencia": [
-        { "comando": "pnpm run typecheck", "extracto": "capausuario_nicho_juridico typecheck: lib/errores.ts(1,25): error TS2307: Cannot find module '@sentry/nextjs' or its corresponding type declarations." }
+        { "ruta": "capausuario_nicho_juridico/node_modules/@sentry", "comando": "test -d capausuario_nicho_juridico/node_modules/@sentry/nextjs", "extracto": "sentry presente en juridico/node_modules" },
+        { "comando": "pnpm run typecheck", "extracto": "capausuario_nicho_juridico typecheck: Done (exit 0)" }
       ],
-      "destino_sugerido": "check_ci",
-      "verificable_con_codigo": true,
-      "severidad": "media",
-      "confianza": "medida"
-    },
-    {
-      "id": "probador-gate-02",
-      "tipo": "error_gate",
-      "resumen": "build falla por la misma causa: no resuelve @sentry/nextjs en instrumentation.ts y lib/errores.ts",
-      "sintoma": "pnpm run build (TZ=UTC): Module not found: Can't resolve '@sentry/nextjs' (lib/errores-cliente.ts, app/global-error.tsx, instrumentation.ts)",
-      "causa_raiz": "la misma que probador-gate-01: node_modules local sin @sentry/nextjs",
-      "solucion": "instalar con el lockfile congelado y repetir el build; en la nube el build corre tras pnpm install --frozen-lockfile",
-      "prevencion": "un error de módulo no resuelto que cita una dependencia del package.json se contrasta con node_modules antes de atribuirlo al código",
-      "firma": "entorno/node-modules-desfasado",
-      "alcance": "factory",
-      "evidencia": [
-        { "comando": "TZ=UTC pnpm run build", "extracto": "capausuario_nicho_juridico build: Module not found: Can't resolve '@sentry/nextjs' ./lib/errores-cliente.ts" }
-      ],
-      "destino_sugerido": "check_ci",
-      "verificable_con_codigo": true,
-      "severidad": "media",
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
       "confianza": "medida"
     }
   ]
