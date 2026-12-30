@@ -664,3 +664,35 @@ capturas 27 válidas, 0 inválidas · 62 ítems · 7 «no encontrado» · 0 fuga
 guardado, sin quitar el reintento ni sobrevivir a su fila) y la fila de la revisión y los máximos de texto en el índice
 con su pregunta de batería; issue pedido con las preguntas de la Spec; `factory/lectura-obligatoria-sin-plataforma` y
 `tests/vitest-resumen-no-lista-archivos` al buzón.
+
+### 2026-12-30 — Tarea #123 · Cobro: volver a contratar tras un pago manual no deja dos suscripciones
+**Contexto:** `contratar.ts` decide con la regla de la suscripción viva de #92 (`suscripcionViva` y
+`pasarelaDeSuscripcion`) en vez del proveedor del último pago, así que volver a contratar tras un pago manual anula la
+suscripción viva de la otra pasarela. Riesgo alto (`capabase_core/src/cobro/**`), auditoría PASA, PR #125. El gate esperó
+hora y media por un corte de la sesión (límite de uso) y se retomó en otra.
+**Números:** 139 min (gate 110,9, casi todo en espera del relevo; auditoría 8,2) · gate 1 verde / 0 rojos · revisión 2
+aprobado, 0 cambios, 0 omitidas · otra vuelta del aprobador 0 · retomas 0 · esperas 1 · 1 relanzado · capturas 11
+válidas, 0 inválidas · 20 ítems · 3 «no encontrado» · 0 fugas.
+**Inconvenientes:**
+- `spec/cobro-lemonsqueezy-sin-anular`: con Lemon Squeezy como pasarela viva y elegida, contratar desde impago no anula nada
+  (su adaptador no trae `anular`) y la baja sí cancela; la baja da 409 con intentos sin pagar de otro proveedor y
+  contratar los ignora; y la regla de anular al volver a contratar vive en una respuesta de #63, no en RF-21
+  (`01-redactor-spec:redactor-spec-01` a `-03`, `05-revisor-seguridad-vuelta1:revisor-seguridad-03`,
+  `06-aprobador-vuelta1:aprobador-01`). Quedan para el responsable.
+- `entorno/node-modules-desfasado` (y `entorno/node-modules-anidado`): al retomar en otra sesión, `node_modules` venía
+  atrasado y el typecheck del jurídico falló por `@sentry/nextjs`; `pnpm install --frozen-lockfile` lo arregló (FA-138).
+  Una captura anterior lo dio por ausente mirando solo la raíz, cuando pnpm lo instala en la carpeta de la app
+  (`02-probador-rojo:probador-rojo-01`, `03-constructor-vuelta1:constructor-02`, `04-probador-gate-vuelta1:probador-gate-01`,
+  `09-director:director-01`).
+- `api/irreversible-externo-sin-traza` (5.ª tarea): `marcarAnulado` solo marca intentos, así que una suscripción viva sin
+  intento se anula en la pasarela sin dejar marca (`05-revisor-codigo-vuelta1:revisor-codigo-01`).
+- `spec/nivel-riesgo-esperado`: la recepción previó riesgo bajo para `cobro/**`, que `riesgo.reglas_proyecto` marca alto;
+  la spec lo corrigió y el revisor de riesgo lo confirmó con la regla (`01-redactor-spec:redactor-spec-04`,
+  `07-revisor-riesgo:revisor-riesgo-01`).
+- Una vez cada una: en la nube, `git fetch origin dev` puede no crear `origin/dev` y el fetch con refspec sí
+  (`git/fetch-sin-ref-remota`, `08-auditor-ciego:auditor-01`); el núcleo usa nombres en español y la skill pide «código en
+  inglés» (`spec/nombres-codigo-espanol-capa-estructural`, 3.ª tarea, `08-auditor-ciego:auditor-03`); el índice no dice
+  dónde vive la regla de anular al contratar (`brain/cobro-sin-adr`, `00-recepcion:recepcion-01`).
+**Destino:** al PR de reglas, la propuesta RO-122 (una escritura irreversible en una pasarela deja su rastro en la base)
+y la regla de anular al contratar en la fila del cobro del índice con su pregunta de batería; issue pedido con P1, P2 y
+RF-21; `entorno/node-modules-anidado` y `git/fetch-sin-ref-remota` al buzón.

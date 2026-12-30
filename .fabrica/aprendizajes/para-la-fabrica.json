@@ -3136,6 +3136,38 @@
       ],
       "tarea": 93,
       "version_fabrica": "1.1.18"
+    },
+    {
+      "firma": "entorno/node-modules-anidado",
+      "alcance": "plataforma:pnpm",
+      "resumen": "Un módulo «no encontrado» en la raíz de node_modules no prueba que falte: pnpm lo anida en el paquete de la app",
+      "sintoma": "Una captura previa dijo «@sentry/nextjs ausente de node_modules» y dio typecheck y build en rojo; en esta vuelta ambos pasan con exit 0",
+      "causa_raiz": "Se comprobó solo node_modules/ de la raíz; pnpm instala el paquete en capausuario_nicho_juridico/node_modules/@sentry/nextjs",
+      "prevencion": "El probador-gate contrasta un error de dependencia con node_modules de cada paquete antes de dar el paso en rojo",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/123/aprendizajes/04-probador-gate-vuelta1.json",
+          "linea": 22
+        }
+      ],
+      "tarea": 123,
+      "version_fabrica": "1.1.18"
+    },
+    {
+      "firma": "git/fetch-sin-ref-remota",
+      "alcance": "factory",
+      "resumen": "En la nube, `git fetch origin dev` puede dejar `origin/dev` sin ref; el fetch con refspec explícito la crea y el diff de la auditoría sale igual.",
+      "sintoma": "`git rev-parse origin/dev` → «fatal: Needed a single revision» tras `git fetch origin dev`, aunque `git branch -r` lista otras ramas remotas.",
+      "causa_raiz": "El clon de la sesión trae solo algunas ramas remotas; `git fetch origin dev` actualiza FETCH_HEAD pero no crea `refs/remotes/origin/dev`.",
+      "prevencion": "Anotar en la referencia del auditor (o en comandos.md) el fetch con refspec como forma canónica cuando `origin/<integración>` no resuelve.",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/123/aprendizajes/08-auditor-ciego.json",
+          "linea": 28
+        }
+      ],
+      "tarea": 123,
+      "version_fabrica": "1.1.18"
     }
   ]
 }
