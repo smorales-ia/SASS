@@ -1,27 +1,27 @@
 {
   "revisor": "codigo",
-  "veredicto": "cambios",
+  "veredicto": "aprobado",
   "hallazgos": [
     {
-      "severidad": "media",
-      "archivo": "capabase_core/src/ai/heuristic.ts",
-      "linea": 108,
-      "detalle": "Desde que R1 salta celdas de signos, la cita de planilla `${row[c]} | ${row[k]}` omite las celdas saltadas y ya no es un fragmento literal del documento. El texto de xlsx y csv es `cells.join(\" | \")` (readers/index.ts:148 y :160): con [\"Estado civil\", \":\", \"Soltero\"] el texto dice «Estado civil | : | Soltero» y la cita «Estado civil | Soltero». `quoteInText` (engine/provenance.ts:16) da false, así que el dato bien leído baja de nivel «alto» a «medio», y el fragmento guardado no se puede resaltar en el documento (RF-65).",
-      "sugerencia": "Armar la cita con el tramo completo de la fila: `quote: row.slice(c, k + 1).join(\" | \")`. Sin celdas saltadas (k = c + 1) la cita queda idéntica a la de hoy, así que C7 no cambia."
+      "severidad": "baja",
+      "archivo": "capabase_core/test/lector-local.test.ts",
+      "linea": 58,
+      "detalle": "El arreglo de la vuelta 2 (cita de planilla con el tramo completo, heuristic.ts:108) no tiene prueba en el repo: C1 solo afirma el valor. El constructor la corrió fuera del repo. El código está bien: la cita coincide con `cells.join(\" | \")` de readers/index.ts.",
+      "sugerencia": "No cambiar en esta vuelta (el archivo es del candado). Dejar en «Pendientes» del PR un caso de planilla con celda de signos que afirme `quoteInText(texto, found.quote) === true`."
     },
     {
       "severidad": "baja",
       "archivo": "capabase_core/src/engine/capabase.ts",
       "linea": 3230,
-      "detalle": "La lectura del cierre llama a `extractFields` con los campos propios del cierre (`own`): ahí R2 y R3 no conocen los rótulos de los campos del documento principal. El constructor lo anotó en sus desvíos. La spec habla de «los campos de la plantilla»; no rompe ningún Cn.",
-      "sugerencia": "No cambiar en esta vuelta. Dejarlo como pendiente para el responsable en el PR."
+      "detalle": "La lectura del cierre pasa a `extractFields` solo los campos del cierre, así R2 y R3 no ven los rótulos de los demás campos. Ya descartado por el aprobador en la vuelta 1 (fuera del alcance SÍ).",
+      "sugerencia": "Sin cambio. Mantener en «Pendientes» del PR."
     },
     {
       "severidad": "baja",
       "archivo": "capabase_core/src/ai/heuristic.ts",
       "linea": 138,
-      "detalle": "R3, tal como la pide la spec, deja vacío todo valor que empieza con un alias de otro campo. El pack jurídico tiene alias cortos como «Lote», «Sitio» o «Unidad»: un domicilio o una dirección que empiece así saldría vacío. Es conforme a la spec (S3, ante la duda vacío).",
-      "sugerencia": "Sin cambio de código. Nombrarlo en «Pendientes» del PR para el responsable."
+      "detalle": "R3 deja vacío todo valor que empieza con un alias de otro campo, también los cortos del pack jurídico («Lote», «Sitio», «Unidad»). Es conforme a la spec (S3) y ya fue descartado en la vuelta 1.",
+      "sugerencia": "Sin cambio. Mantener en «Pendientes» del PR."
     }
   ]
 }

@@ -2,7 +2,7 @@
   "id": "94",
   "titulo": "Lector local: no tomar signos ni rótulos como datos",
   "rama": "fabrica/94-lector-local-signos-rotulos",
-  "etapa": "revision",
+  "etapa": "aprobacion",
   "vueltas": 2,
   "riesgo": null,
   "bloqueo": null,
@@ -96,6 +96,12 @@
       "etapa": "gate",
       "resultado": "verde",
       "fecha": "2026-12-30T01:15:40.018Z",
+      "sesion": "cse_012gisQLBnuRNiUyCZ3RuJWD"
+    },
+    {
+      "etapa": "revision",
+      "resultado": "aprobado 2 · cambios 0 · bloqueante 0",
+      "fecha": "2026-12-30T01:18:14.417Z",
       "sesion": "cse_012gisQLBnuRNiUyCZ3RuJWD"
     }
   ],
