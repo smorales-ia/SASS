@@ -3084,6 +3084,26 @@
       ],
       "tarea": 91,
       "version_fabrica": "1.1.18"
+    },
+    {
+      "firma": "factory/retomar-sin-traer-integracion",
+      "alcance": "factory",
+      "resumen": "Al retomar una tarea que esperaba archivos reservados, la spec se rehízo sobre la rama sin traer la integración: el código que nombraba el issue no estaba en la carpeta.",
+      "sintoma": "El redactor reescribió la spec sin ver capabase_core/src/cobro/baja.ts (de #90, ya en dev): cancelarCobroEnBaja no existía en la carpeta de trabajo.",
+      "causa_raiz": "Al retomar una espera, «respuestas» dio RESPEC antes de la mezcla con dev, y el redactor-spec (sin Bash) no puede leer origin/dev con git show.",
+      "prevencion": "Al reanudar una tarea en espera por reserva, el director mezcla origin/<integración> antes de relanzar el redactor-spec; test -f de las rutas que nombra el issue.",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/92/aprendizajes/01-redactor-spec.json",
+          "linea": 36
+        },
+        {
+          "ruta": ".fabrica/tareas/92/aprendizajes/09-director.json",
+          "linea": 17
+        }
+      ],
+      "tarea": 92,
+      "version_fabrica": "1.1.18"
     }
   ]
 }
