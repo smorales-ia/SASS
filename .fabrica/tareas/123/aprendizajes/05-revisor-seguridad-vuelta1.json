@@ -1,0 +1,90 @@
+{
+  "version": 3,
+  "issue": 123,
+  "agente": "revisor-seguridad",
+  "modelo": "claude-fable-5-1",
+  "fecha": "2026-12-30T00:25:00Z",
+  "paso": "revision",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Carpeta de una tarea · Escala de severidad · diff contra <integración>", "util": "si" },
+      { "ruta": "CLAUDE.md", "seccion": "Reglas de oro", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/123/01-spec.md", "seccion": "§3 Alcance NO · §6 riesgos · §7 P1", "util": "si" },
+      { "ruta": ".fabrica/tareas/123/03-construccion.md", "seccion": "Archivos · Desvíos", "util": "si" },
+      { "ruta": ".fabrica/tareas/123/04-gate.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/123/contexto.md", "util": "parcial" },
+      { "ruta": ".fabrica/brain/decisiones/DF-005-doppler-secretos.md", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-004-ambientes-dev-qa-prd.md", "util": "parcial" },
+      { "ruta": ".fabrica/brain/decisiones/DF-001-airtable-cerebro-make-transporte.md", "util": "no" },
+      { "ruta": ".claude/skills/reglas-proyecto/SKILL.md", "seccion": "§Qué mira cada agente · revisor-seguridad", "util": "si" },
+      { "ruta": ".claude/skills/plataforma-datos/SKILL.md", "seccion": "Estados de la cuenta", "util": "si" },
+      { "ruta": ".claude/skills/stack-app/SKILL.md", "seccion": "Doppler · Qué mira cada agente", "util": "si" },
+      { "ruta": "capabase_core/src/plataforma/suscripciones.ts", "seccion": "suscripcionViva · pasarelaDeSuscripcion", "util": "si" },
+      { "ruta": "capabase_core/src/api/rutas.ts", "seccion": "emp(\"POST\", \"account/subscribe\")", "util": "si" },
+      { "ruta": "capabase_core/src/engine/capabase.ts", "seccion": "subscribe · requireRole admin", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-seguridad-01",
+      "tipo": "regla_aplicada",
+      "resumen": "Revisar un cambio del núcleo de cobro sin ruta nueva: la sesión y el rol se verifican en rutas.ts y en el método del motor, no en el archivo tocado.",
+      "sintoma": "El diff solo toca `cobro/contratar.ts`; el archivo dice en un comentario que el rol lo comprobó el motor.",
+      "solucion": "Se contrastó con el disco (FA-111): `rutas.ts:55` exige sesión de empresa y `capabase.ts:1160` llama `requireRole(s, \"admin\")` antes de `contratar`.",
+      "prevencion": "En el núcleo, la evidencia de sesión y rol de una ruta está en `api/rutas.ts` y `engine/capabase.ts`; un comentario del archivo tocado no basta como prueba.",
+      "firma": "api/sesion-y-rol-en-motor",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "capabase_core/src/api/rutas.ts", "linea": 55 },
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 1160 }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -n 'requireRole(s, \"admin\")' capabase_core/src/engine/capabase.ts | grep -n subscribe",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-02",
+      "tipo": "leccion",
+      "resumen": "Los valores de entorno del test (`MP_ACCESS_TOKEN`, `MP_WEBHOOK_SECRET`, `secret: \"s\"`) son dobles con nombre de falso y precedente en 85 a 91 tests: no son hallazgo de secretos.",
+      "sintoma": "El barrido de secretos marca líneas con `token` y `secret` en el test nuevo.",
+      "solucion": "Se midió el precedente con grep en `capabase_core/test/`: `secreta123` en 91 archivos, `secret: \"s\"` en 85; los valores llevan «falso-de-prueba» en el nombre.",
+      "prevencion": "Un valor de entorno en un test se juzga por su nombre explícito de prueba y su precedente en la carpeta, no por la palabra `token` o `secret`.",
+      "firma": "secretos/dobles-en-tests",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "capabase_core/test/cobro-contratar-viva.test.ts", "linea": 172 },
+        { "comando": "grep -rln 'secreta123' capabase_core/test | wc -l", "extracto": "91" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -rn 'stubEnv(\"MP_ACCESS_TOKEN\"' capabase_core/test | grep -v falso",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-03",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "Con Lemon Squeezy como viva y elegida, contratar desde impago no anula nada y crea otra suscripción (sin `anular`); la spec lo excluye en P1 y queda para el responsable.",
+      "sintoma": "`contratar.ts:82` deja pasar la viva cuya pasarela es la elegida; `:83-85` no anula si el adaptador no trae `anular` y crea la nueva.",
+      "causa_raiz": "`anular?` es opcional en `ProveedorCobro` (`proveedor.ts:94`) y `lemonsqueezy.ts` solo implementa `cancelar` (`:255`).",
+      "prevencion": "Cuando P1 se responda, un issue aparte decide si la elegida sin `anular` da 409 o usa `cancelar` como la baja.",
+      "firma": "api/anular-opcional-en-pasarela",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-21", "RF-23"],
+      "evidencia": [
+        { "ruta": "capabase_core/src/cobro/contratar.ts", "linea": 82 },
+        { "ruta": "capabase_core/src/cobro/proveedor.ts", "linea": 94 },
+        { "ruta": "capabase_core/src/cobro/lemonsqueezy.ts", "linea": 255 }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -n 'anular' capabase_core/src/cobro/lemonsqueezy.ts (sin resultados hoy)",
+      "severidad": "media",
+      "confianza": "medida"
+    }
+  ]
+}
