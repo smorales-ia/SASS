@@ -1,0 +1,27 @@
+{
+  "revisor": "seguridad",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/engine/capabase.ts",
+      "linea": 2625,
+      "detalle": "Sigue de la vuelta 2 (el núcleo no cambió en la vuelta 3): `personIssues` captura el fallo de `etiquetasDeLaElegida` con `catch {` sin variable (:2624) y el `console.error` solo lleva el id del trabajo, así que el log no distingue un archivo ausente en el almacenamiento de un Word ilegible (HttpError 400 de `etiquetasDeWord`, matrices.ts:57 y :75). Los demás `console.error` del archivo (p. ej. :3054) llevan `e instanceof Error ? e.message : \"error inesperado\"`. No es fuga: sin bytes, cuerpo ni datos personales.",
+      "sugerencia": "`catch (e)` y sumar al texto fijo `e instanceof Error ? e.message : \"error inesperado\"`, como :3054; el mensaje de `etiquetasDeWord` ya está saneado. Opcional en esta tarea."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/plantillas/matrices.ts",
+      "linea": 268,
+      "detalle": "Sigue de la vuelta 1: cada `PATCH jobs/:id/fields`, `revalidate`, el fin de la lectura y `approve` descargan el Word de la matriz vigente y lo descomprimen con PizZip + Docxtemplater para leer sus etiquetas. El costo por petición crece con el tamaño de la matriz y lo dispara un editor con sesión (una petición por dato al salir del foco). No es un vector anónimo: sesión y rol se exigen antes (RO-118).",
+      "sugerencia": "Persistir las etiquetas en el registro de la matriz al subir (`subir` ya las calcula, matrices.ts:185) y resolver `personIssues` con una lectura de la colección; el `hash` guardado permite invalidar si cambian los bytes. Deuda para otra tarea."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/engine/capabase.ts",
+      "linea": 2994,
+      "detalle": "Sigue de la vuelta 1: con el corte retirado, cada edición de un `longtext` en la revisión agrega a `history` una entrada con `from` y `to` de hasta 30.000 caracteres cada uno; un dato editado varias veces guarda copias completas en el documento del trabajo (antes el tope implícito era 4.000). Crecimiento sin cota del registro `jobs` por acción de un usuario con sesión; no es una fuga ni un riesgo de acceso.",
+      "sugerencia": "Decidir con el responsable si el historial de un `longtext` guarda el texto completo o un resumen (largo y hash), o si se acota el número de entradas por dato; dejarlo como deuda conocida si no se cambia ahora."
+    }
+  ]
+}

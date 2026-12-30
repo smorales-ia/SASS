@@ -1,0 +1,45 @@
+{
+  "version": 3,
+  "issue": 93,
+  "agente": "revisor-codigo",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-29T23:42:00Z",
+  "paso": "revision",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "util": "si" },
+      { "ruta": "CLAUDE.md", "util": "parcial" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-codigo-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Deshabilitar la confirmación por cualquier error de guardado impide reintentar cuando lo que falló fue la propia confirmación",
+      "firma": "ui/error-de-guardado-sin-reintento",
+      "alcance": "proyecto",
+      "evidencia": [{ "ruta": "capausuario_nicho_juridico/components/review/field-row.tsx", "linea": 300 }],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "inferida"
+    },
+    {
+      "id": "revisor-codigo-02",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Un bloqueo que cuenta errores por campo debe ignorar o limpiar los de filas ocultas o desmontadas, o no se puede salir de él",
+      "firma": "ui/error-huerfano-bloquea",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "capausuario_nicho_juridico/app/(app)/operaciones/[id]/revision/page.tsx", "linea": 213 },
+        { "ruta": "capausuario_nicho_juridico/app/(app)/operaciones/[id]/informe-final/page.tsx", "linea": 95 }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "inferida"
+    }
+  ]
+}

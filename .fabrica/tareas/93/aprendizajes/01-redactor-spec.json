@@ -1,0 +1,147 @@
+{
+  "version": 3,
+  "issue": 93,
+  "agente": "redactor-spec",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-29T22:30:00Z",
+  "paso": "spec",
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Carpeta de una tarea · Carril · Contrato de riesgo", "util": "si" },
+      { "ruta": ".fabrica/tareas/93/issue.md", "seccion": "Qué se pide · Criterios · Agregado el 29-dic-2026", "util": "si" },
+      { "ruta": ".fabrica/tareas/93/01-spec.md", "seccion": "spec anterior (se rehace entera)", "util": "si" },
+      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "seccion": "§1.13 (líneas 178-197)", "util": "parcial" },
+      { "ruta": "capabase_core/src/engine/values.ts", "seccion": "normalizeValue, rowsFrom", "util": "si" },
+      { "ruta": "capabase_core/src/types.ts", "seccion": "FieldType", "util": "si" },
+      { "ruta": "capabase_core/src/engine/capabase.ts", "seccion": "seedCatalogs, cleanCatalogData, extractFields, reviewFields", "util": "si" },
+      { "ruta": "capabase_core/src/ai/heuristic.ts", "seccion": "findField", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/lib/pack.ts", "seccion": "personas, proyectos (antecedentes, unidades)", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/app/(app)/operaciones/[id]/informe-final/page.tsx", "seccion": "Caratula, save", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/app/(app)/operaciones/[id]/revision/page.tsx", "seccion": "save, commit", "util": "si" },
+      { "ruta": "capabase_core/docs/CONTRATO-UI.md", "seccion": "filas 70, 74, 92", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Qué largo máximo tienen un dato longtext y uno text según la Spec?",
+        "donde_busco": ["docs/brain/spec-mapa.md", "Spec §1.13"],
+        "respuesta_hallada_en": "ninguno en la Spec; el código cortaba a 4.000 y 300 (values.ts:46-48) y el issue fija 30.000 y 300"
+      },
+      {
+        "pregunta": "¿Dónde vienen las respuestas del responsable si el prompt dice «respuestas: issue.md»?",
+        "donde_busco": [".fabrica/tareas/93/issue.md"],
+        "respuesta_hallada_en": "el issue no trae sección «Respuestas»: trae «Agregado el 29-dic-2026» (issue.md:45-49), que se aplicó como respuesta"
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "redactor-spec-01",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "La Spec no fija largo para longtext ni text: el issue #93 fija 30.000 y 300, con 400 al pasarlos y aviso de lectura; falta escribirlo en la Spec (§1.13 o RF-61).",
+      "firma": "spec/largo-de-textos",
+      "evidencia": [
+        { "ruta": "capabase_core/src/engine/values.ts", "linea": 46, "extracto": "case \"longtext\": return s.slice(0, 4000);" },
+        { "ruta": "capabase_core/src/engine/values.ts", "linea": 48, "extracto": "return s.slice(0, 300);" },
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "linea": 191, "extracto": "RF-61 no nombra largo de datos" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-58", "RF-61"]
+    },
+    {
+      "id": "redactor-spec-02",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "La Spec solo informa etiquetas faltantes al subir (RF-58); que una persona presente sin su etiqueta impida aprobar y generar viene del issue #93 y falta en la Spec.",
+      "firma": "spec/persona-sin-etiqueta",
+      "evidencia": [
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "linea": 188, "extracto": "Subir valida las etiquetas y muestra las que faltan o sobran" },
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "linea": 190, "extracto": "RF-60 fiador y mandatario con su texto en la escritura" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-58", "RF-59", "RF-60", "RN-10"]
+    },
+    {
+      "id": "redactor-spec-03",
+      "tipo": "leccion",
+      "resumen": "Las pantallas de revisión borran el borrador en un finally: cualquier 400 del núcleo hace perder lo escrito. Al agregar un 400 a una ruta de guardado, mirar el camino de error de la pantalla.",
+      "firma": "ui/borrador-perdido-en-error",
+      "evidencia": [
+        { "ruta": "capausuario_nicho_juridico/app/(app)/operaciones/[id]/revision/page.tsx", "linea": 183, "extracto": ".finally(() => after?.())" },
+        { "ruta": "capausuario_nicho_juridico/app/(app)/operaciones/[id]/informe-final/page.tsx", "linea": 325, "extracto": ".finally(() => after?.())" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -rn \"finally(() => after\" capausuario_nicho_juridico/app",
+      "severidad": "media",
+      "confianza": "medida",
+      "alcance": "proyecto"
+    },
+    {
+      "id": "redactor-spec-04",
+      "tipo": "dato_brain_falso",
+      "resumen": "El mapa de la Spec sigue marcando RF-58 como «retirada» (falso positivo por la palabra del estado de la matriz), ya visto en #65.",
+      "firma": "spec/mapa-falso-retirada",
+      "evidencia": [
+        { "ruta": "docs/brain/spec-mapa.md", "extracto": "| RF-58 | Matrices por mutuaria y proyecto ... | retirada |" }
+      ],
+      "destino_sugerido": "dato_brain",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "pnpm spec:mapa y revisar que RF-58 no salga retirada",
+      "severidad": "baja",
+      "confianza": "medida",
+      "alcance": "proyecto"
+    },
+    {
+      "id": "redactor-spec-05",
+      "tipo": "leccion",
+      "resumen": "Quitar el corte de normalizeValue deja sin cota a todos sus llamadores: además de la revisión y el mantenedor, las columnas de rows (rowsFrom) y lo leído. Al quitar un corte, listar cada llamador y darle su 400 o su aviso.",
+      "firma": "nucleo/corte-normalizevalue-llamadores",
+      "evidencia": [
+        { "ruta": "capabase_core/src/engine/values.ts", "linea": 85, "extracto": "const n = normalizeValue(c, v);" },
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 1383, "extracto": "out[f.key] = String(normalizeValue(campo, v) ?? String(v));" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -rn \"normalizeValue(\" capabase_core/src",
+      "severidad": "media",
+      "confianza": "medida",
+      "alcance": "proyecto"
+    },
+    {
+      "id": "redactor-spec-06",
+      "tipo": "leccion",
+      "resumen": "El prompt dijo «respuestas: issue.md» pero el issue no trae sección «Respuestas»: el responsable agregó una sección fechada («Agregado el 29-dic-2026») con un criterio nuevo. El redactor la trató como respuesta; la skill spec-factory §Respuestas solo nombra «Respuestas».",
+      "firma": "factory/respuestas-como-agregado",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/93/issue.md", "linea": 45, "extracto": "## Agregado el 29-dic-2026" },
+        { "ruta": ".claude/skills/spec-factory/SKILL.md", "extracto": "Si el issue trae una sección «Respuestas»" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida",
+      "alcance": "factory"
+    },
+    {
+      "id": "redactor-spec-07",
+      "tipo": "leccion",
+      "resumen": "El redactor-spec corrió sin terminal ni Edit (solo Read, Grep, Glob, Write): no pudo correr los comandos de Verifica (los midió con Grep equivalente) y un ajuste de una línea obligó a reescribir la spec entera.",
+      "firma": "factory/redactor-sin-terminal",
+      "evidencia": [
+        { "ruta": ".claude/skills/spec-factory/SKILL.md", "extracto": "Si es un grep o un comando, córrelo antes de escribirlo" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida",
+      "alcance": "factory"
+    }
+  ]
+}

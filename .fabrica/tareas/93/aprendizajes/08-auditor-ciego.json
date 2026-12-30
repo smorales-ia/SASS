@@ -1,0 +1,118 @@
+{
+  "version": 3,
+  "issue": 93,
+  "agente": "auditor-ciego",
+  "modelo": "claude-fable-5-1",
+  "fecha": "2026-12-30T00:20:00Z",
+  "paso": "auditoria",
+  "vuelta": 3,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "FA comunes · Carril · Candado · Dónde se compila", "util": "si" },
+      { "ruta": ".fabrica/tareas/93/01-spec.md", "seccion": "§3 Alcance · §4 Archivos · §5 C1–C25 · §6 S1–S9", "util": "si" },
+      { "ruta": "factory.config.json", "seccion": "repo.rama_integracion · gate.completo · riesgo.reglas_proyecto", "util": "si" },
+      { "ruta": ".fabrica/aprendizajes.schema.json", "util": "si" },
+      { "ruta": ".claude/skills/reglas-proyecto/SKILL.md", "seccion": "§Mensajes · §Regla D · Qué mira cada agente", "util": "si" },
+      { "ruta": ".claude/skills/stack-app/SKILL.md", "seccion": "Innegociables", "util": "parcial" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Qué pasos del gate debe repetir el auditor en el carril completo además de test y typecheck (lint, test:hooks, spec:check)?",
+        "donde_busco": [".claude/skills/fabrica/referencia.md", "prompt del agente"],
+        "respuesta_hallada_en": "factory.config.json → gate.completo; los corrí todos por prudencia"
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "auditor-01",
+      "tipo": "leccion",
+      "resumen": "La salida de `pnpm -r test` no nombra los archivos de prueba: la evidencia literal de que un test nuevo corrió exige una segunda corrida por archivo con `--reporter=verbose`.",
+      "sintoma": "El log de la suite completa trae solo «Test Files 131 passed · Tests 1556 passed»; grep por `texto-largo|personas-en-matriz` en ese log devuelve 0 líneas aunque los tests corrieron.",
+      "causa_raiz": "El reporter por defecto de vitest fuera de una TTY imprime solo el resumen por paquete.",
+      "solucion": "Correr aparte `pnpm --filter <paquete> test -- <archivos> --reporter=verbose` y citar las líneas `✓ … Cn · …` en la auditoría.",
+      "prevencion": "Anotar en la skill del auditor que la suite completa prueba el verde global y la corrida verbose por archivo prueba cada Cn (FA-02).",
+      "firma": "tests/evidencia-literal-vitest",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "evidencia": [
+        { "comando": "grep -E 'texto-largo|personas-en-matriz|revision-conserva-borrador' test.log", "extracto": "(sin líneas) · Test Files 131 passed (131) · Tests 1556 passed (1556)" },
+        { "comando": "TZ=UTC pnpm --filter @capabase/core test -- texto-largo personas-en-matriz --reporter=verbose", "extracto": "✓ test/texto-largo.test.ts > texto largo y corto > C1 · un longtext de 12.000 llega entero al documento … Tests 18 passed (18)" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/agents/auditor-ciego.md",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "auditor-02",
+      "tipo": "leccion",
+      "resumen": "El constructor bloqueó aprobar/generar mientras haya un guardado rechazado (archivos de §4); la spec no lo pedía ni lo excluía. Vale por ADR-010, pero la spec debería decirlo.",
+      "sintoma": "`revision/page.tsx` suma `sinGuardar` a `blocked` y `approve` retorna sin mensaje si hay un `saveError`; `informe-final/page.tsx` deshabilita «Generar informe final» con `sinGuardar`.",
+      "causa_raiz": "El alcance SÍ de la spec solo decía «el borrador queda y el error se ve en la fila»; no decidía qué pasa con aprobar mientras un dato sigue sin guardarse.",
+      "solucion": "No es FAIL: el botón ya está deshabilitado y el error se ve en la fila. Se anota como observación.",
+      "prevencion": "Cuando una spec deja un borrador vivo tras un error, que diga qué pasa con la acción que lo consume (aprobar, generar): si se bloquea y con qué texto.",
+      "firma": "spec/accion-con-borrador-sin-guardar",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["ADR-010"],
+      "evidencia": [
+        { "ruta": "capausuario_nicho_juridico/app/(app)/operaciones/[id]/revision/page.tsx", "linea": 260, "extracto": "if (activeFields.some((f) => saveErrorsRef.current[f.key])) return setApproving(false);" },
+        { "ruta": "capausuario_nicho_juridico/app/(app)/operaciones/[id]/informe-final/page.tsx", "linea": 477, "extracto": "const habilitado = puedeGenerarInforme(job) && !pendientes.length && !sinGuardar;" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/spec-factory/SKILL.md",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "auditor-03",
+      "tipo": "regla_aplicada",
+      "resumen": "FA-48/FA-111: la premisa de la spec «el `default` de `normalizeValue` solo lo alcanza `text`» se midió contra `FieldType` y el `switch`: cierta (hoy `text` y `longtext`, ambos sin corte).",
+      "firma": "metodo/premisa-medida-en-codigo",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "capabase_core/src/types.ts", "linea": 12, "extracto": "FieldType = text | longtext | number | money | percent | date | rut | email | enum | boolean" },
+        { "ruta": "capabase_core/src/engine/values.ts", "linea": 46, "extracto": "default: return s;" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Grep '^export type FieldType' en types.ts y comparar con los `case` de normalizeValue",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "auditor-04",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "Los máximos (30.000 longtext, 300 text), el 400, el aviso de lectura larga y el bloqueo por persona sin etiqueta no están en la Spec: entraron por el issue (spec §8). Falta escribirlos.",
+      "firma": "spec/maximos-y-personas-fuera-de-spec",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-58", "RF-59", "RF-60", "RN-10"],
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/93/01-spec.md", "linea": 367, "extracto": "la Spec no fija largo alguno; entran al alcance porque los fija el responsable en el issue" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "inferida"
+    },
+    {
+      "id": "auditor-05",
+      "tipo": "leccion",
+      "resumen": "`brain:check` avisa «[tamano] .claude/agents/revisor-ux.md — 61 líneas (máximo 60)» y CE3 igual da OK: aviso preexistente en dev, ajeno a esta tarea, que ensucia la salida que copia el auditor.",
+      "firma": "brain/aviso-tamano-agente-revisor-ux",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "evidencia": [
+        { "comando": "node scripts/fabrica/alcance.mjs verificar 93", "extracto": "CE3 OK · brain:check sin errores:   [tamano] .claude/agents/revisor-ux.md — 61 líneas (máximo 60)" },
+        { "comando": "git diff origin/dev...HEAD --stat -- . ':(exclude).fabrica'", "extracto": "13 archivos, ninguno bajo .claude/" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "wc -l .claude/agents/revisor-ux.md ≤ 60",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

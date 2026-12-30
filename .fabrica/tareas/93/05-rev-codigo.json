@@ -1,0 +1,27 @@
+{
+  "revisor": "codigo",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/engine/capabase.ts",
+      "linea": 2996,
+      "detalle": "Sigue de la vuelta 2: quitar la nota de texto largo al corregir (línea 2996) y el try/catch de `personIssues` (línea 2623) no tienen prueba en `capabase_core/test/`. El constructor las dejó fuera del repo porque un archivo nuevo no está en §4 (CE1).",
+      "sugerencia": "No pide otra vuelta. Si se hace una, sumar a §4 un archivo de prueba del núcleo con esos dos casos (FA-128), sin tocar los tests del candado."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/engine/capabase.ts",
+      "linea": 1384,
+      "detalle": "Sigue de la vuelta 1: `nuevo = stored[f.key] !== v` mide el campo completo. En un `rows`, cambiar una fila vuelve a medir todas, así que «lo guardado no se vuelve a medir» (comentario y CONTRATO-UI) no es exacto para una lista.",
+      "sugerencia": "Precisar el comentario y la frase de CONTRATO-UI: no se vuelve a medir el campo que llega igual a como estaba guardado (una lista `rows` cambiada se mide entera)."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capausuario_nicho_juridico/app/(app)/operaciones/[id]/informe-final/page.tsx",
+      "linea": 346,
+      "detalle": "Si la tarjeta «Datos del informe» se desmonta con un guardado en la cola y este falla después, el `.catch` vuelve a anotar el error en `Cierre`; al montarse de nuevo, la fila muestra el valor guardado con ese error y «Generar informe final» espera hasta que se toque el dato o se recargue. Caso muy acotado, ya anotado en 03-construccion.",
+      "sugerencia": "Opcional: una ref de montaje en `DatosDelInforme` y llamar a `setSaveErrors` en el `.catch` solo si sigue montada."
+    }
+  ]
+}
