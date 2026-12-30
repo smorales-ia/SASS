@@ -25,3 +25,11 @@ que responde a una ruta. Numeración: la de `comandos.md`.
   comprobación CSRF, y una prueba que mute con cookie manda la cabecera `Origin` para ejercitarla. Una ruta inexistente
   responde 401 antes que 404 (el handler pide sesión primero). La pantalla no decide permisos: los decide el servidor.
   Síntoma: el revisor de seguridad buscó esta regla y no existía en #18, #22 y #27. Desde 2026-12-08, #18 · #22 · #27.
+- **RO-122 · Una escritura irreversible en una pasarela deja su rastro en la base:** anular, cancelar o reembolsar en
+  un proveedor de cobro deja, en el mismo flujo, una marca o un evento propio en la base (la suscripción, el intento o
+  `eventos_cobro`) que diga qué se hizo, en qué pasarela y sobre qué id, también cuando no había un intento que marcar.
+  Cada marca que omite o recuerda una escritura así dice qué transición la lee y cuál la limpia (skill
+  `plataforma-datos` §Estados de la cuenta). Síntoma: en #63 una marca de «cancelada en la pasarela» no decía quién la
+  leía ni quién la limpiaba (dos vueltas del aprobador en el bloque 3); en #65 contratar un plan manual anulaba en la
+  pasarela sin rastro propio; en #123 `marcarAnulado` (`capabase_core/src/cobro/contratar.ts`) solo marca intentos, así
+  que una suscripción viva sin intento se anula sin dejar marca. Desde 2026-12-30, #22 · #63 · #65 · #92 · #123.
