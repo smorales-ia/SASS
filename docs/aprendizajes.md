@@ -581,3 +581,118 @@ pago de una empresa inexistente avisa a los operadores. Riesgo alto (cobro y tar
 **Destino:** `spec/reintento-sin-aislamiento-en-lote`, `spec/como-hoy-sin-definir`, `metodo/medir-premisa-antes-de-construir`
 y `factory/redactor-sin-edit` al buzón; issues pedidos con las preguntas de RF-23/RF-28 y del aviso de un pago sin empresa;
 al PR de reglas, la fila del cobro en el índice con su pregunta de batería.
+
+### 2026-12-29 — Tarea #92 · Cobro: una sola suscripción viva por empresa y corte cierto al cancelar
+**Contexto:** una sola regla de «suscripción viva» y de la pasarela que la cobra (`plataforma/suscripciones.ts`), usada por
+los cambios de plan, la baja y la consola; la baja cancela en la pasarela antes de borrar; una cuenta por pasarela con su
+período vencido entra en mora. Riesgo alto (cobro, plataforma y avisos), auditoría PASA. Esperó dos horas y media por
+archivos reservados de #82 y #91, y al retomarla la spec se rehízo antes de traer `dev`.
+**Números:** 222,2 min (pruebas 169,7, casi todo en espera; auditoría 12,2; spec 12,1) · gate 1 verde / 0 rojos · revisión
+4 aprobado, 0 cambios, 0 omitidas · otra vuelta del aprobador 0 · retomas 0 · esperas 3 · 0 relanzados · capturas 13
+válidas, 0 inválidas · 26 ítems · 4 «no encontrado» · 0 fugas en las capturas (1 contada en el barrido).
+**Inconvenientes:**
+- `factory/retomar-sin-traer-integracion` (severidad alta): al retomar la espera, «respuestas» dio RESPEC antes de mezclar
+  `dev` y el redactor reescribió la spec sin ver `cobro/baja.ts` de #90; el constructor midió la premisa y la rama ya traía
+  `dev` (`01-redactor-spec:redactor-spec-01`, `09-director:director-01`, `03-constructor-vuelta1:constructor-01`).
+- `factory/spec-integracion-sin-medir-forma-de-respuesta`: la spec pidió 200 para `POST plataforma/orgs/:id/payments`, que
+  responde 201 desde antes y estaba fuera de alcance; las pruebas esperan 201 (`02-probador-rojo:probador-rojo-01`,
+  `06-aprobador-vuelta1:aprobador-01`, `08-auditor-ciego:auditor-01`).
+- `tests/integracion-sin-origin-csrf` (RO-118, 1 fuga; 2.ª tarea tras #67): las pruebas nuevas de cobro y de la baja mutan
+  con cookie sin `Origin`, así que la protección contra pedidos de otro sitio no se prueba
+  (`05-revisor-seguridad-vuelta1:revisor-seguridad-02`).
+- `spec/suscripcion-viva-sin-definicion` y `spec/respuestas-sin-volver-a-la-spec`: la Spec no define la suscripción viva,
+  ni la mora de 12 días por pasarela, ni el texto del aviso a operadores por esa mora, ni la baja de la cuenta; la spec de
+  la tarea los fijó como supuestos (`01-redactor-spec:redactor-spec-02` a `redactor-spec-05`).
+- `api/marca-pasarela-de-suscripcion`: con Lemon Squeezy el intento guarda su propio id, así que tras un pago manual la
+  pasarela de la suscripción quedaba desconocida; se agregó la marca `proveedorSuscripcion`, que se escribe en
+  `pagoConfirmado` y se borra junto a `suscripcionExterna` (`03-constructor-vuelta1:constructor-03`, `08-auditor-ciego:auditor-02`).
+- `reutilizacion/fila-aviso-duplicada`: `contratar.ts` sigue decidiendo con el proveedor del último pago, no con la regla
+  nueva; fuera de alcance, lo toma el issue #123 (`05-revisor-codigo-vuelta1:revisor-codigo-01`).
+- Una vez cada una: la consola dice «procesador de pagos» y los avisos nuevos «pasarela» (`ui/termino-doble-pasarela`,
+  `05-revisor-ux-vuelta1:revisor-ux-01`); `riesgo.mjs` no sube a alto un campo nuevo de `interface Suscripcion` en
+  `types.ts` ni un plazo nuevo que depende de la pasarela (`factory/riesgo-tipo-persistido-suscripcion` y
+  `factory/riesgo-plazo-supuesto-pasarela`, `07-revisor-riesgo:revisor-riesgo-02` y `-03`); `pnpm --filter
+  capa_estructura_sass` corre sin error y sin pruebas, porque el paquete se llama `@capabase/estructura`
+  (`comandos/pnpm-filter-nombre-paquete`, `08-auditor-ciego:auditor-03`); la recepción propuso partir un issue con tres RF
+  (`spec/rf-multiples`, `00-recepcion:recepcion-01`).
+**Destino:** `factory/retomar-sin-traer-integracion` al buzón; issue pedido con la pregunta de la suscripción viva y las
+reglas de cobro que no están en la Spec, e issue pedido a código para que las pruebas manden `Origin`; al PR de reglas, la
+línea de RO-118 para quien escribe pruebas, la marca `proveedorSuscripcion` en plataforma-datos y la fila de la suscripción
+viva y de las rutas de cobro en el índice con su pregunta de batería.
+
+### 2026-12-30 — Tarea #93 · Escritura: no cortar textos largos ni generar sin una persona de la operación
+**Contexto:** el núcleo deja de cortar en silencio los textos largos (máximos de 30.000 y 300 caracteres con un 400 al
+pasarlos y un aviso al leerlos) y no deja aprobar ni generar si una persona de la operación no tiene su etiqueta en la
+matriz (`requiredPeople` en `lib/pack.ts` del jurídico); la revisión conserva lo escrito tras un guardado rechazado.
+Riesgo alto (motor, plantillas y el pack del jurídico), auditoría PASA, PR #124. Esperó casi cuatro horas por archivos
+reservados de #82 y #89 a #92.
+**Números:** 371,1 min (pruebas 237,1, casi todo en espera; construcción 57,1; gate 24,6) · gate 3 verdes / 0 rojos ·
+revisión 5 aprobado, 7 cambios, 0 omitidas · otra vuelta del aprobador 2 · retomas 0 · esperas 5 · 0 relanzados ·
+capturas 27 válidas, 0 inválidas · 62 ítems · 7 «no encontrado» · 0 fugas en las capturas (1 contada en el barrido).
+**Inconvenientes:**
+- `ui/borrador-sin-guardar-no-bloquea` (severidad alta, vuelta 1 del aprobador): la spec pidió conservar el borrador tras
+  un 400 y nadie dijo qué pasa con «Aprobar y generar», que quedó habilitado con un valor en pantalla que no se guardó y
+  con el pie diciendo «Cambios guardados» (`06-aprobador-vuelta1:aprobador-01`, `05-revisor-ui-vuelta1:revisor-ui-01`,
+  `05-revisor-ux-vuelta1:revisor-ux-01`, `05-revisor-codigo-vuelta1:revisor-codigo-01`, `08-auditor-ciego:auditor-02`).
+- `ui/error-deshabilita-reintento` (1 fuga de la Regla D, vuelta 2 del aprobador): el pendiente de la vuelta 1
+  deshabilitó la casilla «Confirmar» por cualquier error de guardado; cuando falló la propia confirmación no quedó cómo
+  reintentar hasta recargar. Se ató el bloqueo a «hay un valor sin guardar» (`06-aprobador-vuelta2:aprobador-01`,
+  `05-revisor-ux-vuelta2:revisor-ux-01`, `05-revisor-ui-vuelta2:revisor-ui-01`, `09-director:director-01`).
+- `ui/error-huerfano-bloquea`: el error de un campo apagado (fiador) o de una tarjeta desmontada seguía bloqueando aprobar
+  y generar sin fila donde corregirlo (`06-aprobador-vuelta2:aprobador-02`, `05-revisor-codigo-vuelta2:revisor-codigo-02`,
+  `05-revisor-codigo-vuelta3:revisor-codigo-01`). `ui/aviso-persistente-sin-limpieza` (2.ª tarea tras #67): la nota de
+  lectura larga no se quitaba al acortar el valor (`05-revisor-codigo-vuelta1:revisor-codigo-02`).
+- `api/lectura-de-archivo-en-ruta-caliente`: leer la matriz Word en cada guardado de la revisión sumó un error sin manejar
+  a rutas que antes no dependían del archivo; se le puso un `try/catch`, pero su log no distingue archivo ausente de Word
+  ilegible (`api/log-sin-causa`) (`05-revisor-seguridad-vuelta1:revisor-seguridad-01`, `06-aprobador-vuelta1:aprobador-02`,
+  `05-revisor-seguridad-vuelta2:revisor-seguridad-02`).
+- `factory/pendiente-seguridad-sin-test`: la lógica del núcleo de las vueltas 2 y 3 quedó sin prueba en el repo porque un
+  archivo de prueba fuera de §4 rompe CE1 (`06-aprobador-vuelta2:aprobador-03`, `07-revisor-riesgo:revisor-riesgo-03`,
+  `09-director:director-02`).
+- `spec/maximos-y-personas-fuera-de-spec`: los máximos, el 400, el aviso de lectura larga y el bloqueo por persona sin
+  etiqueta vienen del issue y no están en la Spec; tampoco hay texto para «cambios sin guardar» y el aviso de persona no se
+  recalcula al abrir la revisión (`08-auditor-ciego:auditor-04`, `01-redactor-spec:redactor-spec-01`, `-02`,
+  `06-aprobador-vuelta1:aprobador-03`, `06-aprobador-vuelta3:aprobador-02`).
+- Una vez cada una: las pantallas de revisión borraban el borrador en un `finally` (`ui/borrador-perdido-en-error`,
+  `01-redactor-spec:redactor-spec-03`); al quitar el corte hubo que no volver a medir lo ya guardado
+  (`api/validar-solo-lo-nuevo`, `03-constructor-vuelta1:constructor-03`); `riesgo.mjs` deja bajo un cambio de `lib/pack.ts`
+  que bloquea la generación (`factory/riesgo-pack-bloquea-generacion`, `07-revisor-riesgo:revisor-riesgo-02`); la suite
+  completa de vitest no nombra los archivos de prueba (`tests/vitest-resumen-no-lista-archivos`,
+  `08-auditor-ciego:auditor-01`); el revisor de seguridad leyó por obligación una decisión de un orquestador que este
+  proyecto no tiene (`factory/lectura-obligatoria-sin-plataforma`, `05-revisor-seguridad-vuelta1:revisor-seguridad-03`).
+**Destino:** al PR de reglas, la propuesta RO-121 (un borrador que sobrevive a un error bloquea lo que lee el valor
+guardado, sin quitar el reintento ni sobrevivir a su fila) y la fila de la revisión y los máximos de texto en el índice
+con su pregunta de batería; issue pedido con las preguntas de la Spec; `factory/lectura-obligatoria-sin-plataforma` y
+`tests/vitest-resumen-no-lista-archivos` al buzón.
+
+### 2026-12-30 — Tarea #123 · Cobro: volver a contratar tras un pago manual no deja dos suscripciones
+**Contexto:** `contratar.ts` decide con la regla de la suscripción viva de #92 (`suscripcionViva` y
+`pasarelaDeSuscripcion`) en vez del proveedor del último pago, así que volver a contratar tras un pago manual anula la
+suscripción viva de la otra pasarela. Riesgo alto (`capabase_core/src/cobro/**`), auditoría PASA, PR #125. El gate esperó
+hora y media por un corte de la sesión (límite de uso) y se retomó en otra.
+**Números:** 139 min (gate 110,9, casi todo en espera del relevo; auditoría 8,2) · gate 1 verde / 0 rojos · revisión 2
+aprobado, 0 cambios, 0 omitidas · otra vuelta del aprobador 0 · retomas 0 · esperas 1 · 1 relanzado · capturas 11
+válidas, 0 inválidas · 20 ítems · 3 «no encontrado» · 0 fugas.
+**Inconvenientes:**
+- `spec/cobro-lemonsqueezy-sin-anular`: con Lemon Squeezy como pasarela viva y elegida, contratar desde impago no anula nada
+  (su adaptador no trae `anular`) y la baja sí cancela; la baja da 409 con intentos sin pagar de otro proveedor y
+  contratar los ignora; y la regla de anular al volver a contratar vive en una respuesta de #63, no en RF-21
+  (`01-redactor-spec:redactor-spec-01` a `-03`, `05-revisor-seguridad-vuelta1:revisor-seguridad-03`,
+  `06-aprobador-vuelta1:aprobador-01`). Quedan para el responsable.
+- `entorno/node-modules-desfasado` (y `entorno/node-modules-anidado`): al retomar en otra sesión, `node_modules` venía
+  atrasado y el typecheck del jurídico falló por `@sentry/nextjs`; `pnpm install --frozen-lockfile` lo arregló (FA-138).
+  Una captura anterior lo dio por ausente mirando solo la raíz, cuando pnpm lo instala en la carpeta de la app
+  (`02-probador-rojo:probador-rojo-01`, `03-constructor-vuelta1:constructor-02`, `04-probador-gate-vuelta1:probador-gate-01`,
+  `09-director:director-01`).
+- `api/irreversible-externo-sin-traza` (5.ª tarea): `marcarAnulado` solo marca intentos, así que una suscripción viva sin
+  intento se anula en la pasarela sin dejar marca (`05-revisor-codigo-vuelta1:revisor-codigo-01`).
+- `spec/nivel-riesgo-esperado`: la recepción previó riesgo bajo para `cobro/**`, que `riesgo.reglas_proyecto` marca alto;
+  la spec lo corrigió y el revisor de riesgo lo confirmó con la regla (`01-redactor-spec:redactor-spec-04`,
+  `07-revisor-riesgo:revisor-riesgo-01`).
+- Una vez cada una: en la nube, `git fetch origin dev` puede no crear `origin/dev` y el fetch con refspec sí
+  (`git/fetch-sin-ref-remota`, `08-auditor-ciego:auditor-01`); el núcleo usa nombres en español y la skill pide «código en
+  inglés» (`spec/nombres-codigo-espanol-capa-estructural`, 3.ª tarea, `08-auditor-ciego:auditor-03`); el índice no dice
+  dónde vive la regla de anular al contratar (`brain/cobro-sin-adr`, `00-recepcion:recepcion-01`).
+**Destino:** al PR de reglas, la propuesta RO-122 (una escritura irreversible en una pasarela deja su rastro en la base)
+y la regla de anular al contratar en la fila del cobro del índice con su pregunta de batería; issue pedido con P1, P2 y
+RF-21; `entorno/node-modules-anidado` y `git/fetch-sin-ref-remota` al buzón.
