@@ -6,7 +6,7 @@
 
 - **Etiquetas:** bug, fabrica
 - **Puso la etiqueta `fabrica`:** smorales-ia
-- **Recibido:** 2026-12-29T18:00:24Z
+- **Recibido:** 2026-12-30T00:40:17Z
 
 ## Cuerpo (literal, sin resumir ni corregir; solo sin RUT, correos ni teléfonos)
 
