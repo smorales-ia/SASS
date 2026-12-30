@@ -2,7 +2,7 @@
   "id": "93",
   "titulo": "Escritura: no cortar textos largos ni generar sin una persona de la operación",
   "rama": "fabrica/93-escritura-textos-largos-persona",
-  "etapa": "pr",
+  "etapa": "cerrada",
   "vueltas": 3,
   "riesgo": "alto",
   "bloqueo": null,
@@ -168,6 +168,12 @@
       "etapa": "auditoria",
       "resultado": "PASA",
       "fecha": "2026-12-30T00:08:47.277Z",
+      "sesion": "cse_019NUukBqui2KUeHFwFQbi39"
+    },
+    {
+      "etapa": "pr",
+      "resultado": "https://github.com/smorales-ia/SASS/pull/124",
+      "fecha": "2026-12-30T00:11:24.552Z",
       "sesion": "cse_019NUukBqui2KUeHFwFQbi39"
     }
   ],
