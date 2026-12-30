@@ -105,7 +105,7 @@ export function findField(field: FieldDef, docs: SourceDoc[], fields?: FieldDef[
               const ext = EXTENDED_LABEL.exec(row[k].trim());
               const v = normalizeValue(field, ext ? ext[1].trim() : row[k]);
               const conf = ext ? EXTENDED_LABEL_CONFIDENCE : 0.75;
-              if (v !== null) candidates.push({ value: v, confidence: conf, quote: `${row[c]} | ${row[k]}`, fileId: doc.fileId, fileName: doc.name });
+              if (v !== null) candidates.push({ value: v, confidence: conf, quote: row.slice(c, k + 1).join(" | "), fileId: doc.fileId, fileName: doc.name });
               break;
             }
           }
