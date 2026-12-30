@@ -1,0 +1,68 @@
+{
+  "version": 3,
+  "issue": 94,
+  "agente": "constructor",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-30T00:52:00Z",
+  "paso": "construccion",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "util": "si" },
+      { "ruta": "CLAUDE.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/94/01-spec.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/94/02-pruebas.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/94/contexto.md", "util": "parcial" },
+      { "ruta": "capabase_core/src/ai/heuristic.ts", "util": "si" },
+      { "ruta": "capabase_core/src/engine/cross-check.ts", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "constructor-01",
+      "tipo": "regla_aplicada",
+      "resumen": "Leer al vecino (cross-check.ts) antes de cambiar el lector evitó que R4 volviera fuerte una lectura que hoy es débil a propósito (rótulo más largo antes de «:»).",
+      "firma": "metodo/leer-vecinos-antes-de-cambiar",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": "capabase_core/src/engine/cross-check.ts", "extracto": "Las lecturas débiles (confianza < 0,5, p. ej. «Monto Subsidio Base: 500» al buscar «Monto Subsidio») no cuentan" },
+        { "comando": "pnpm --filter @capabase/core test", "extracto": "Test Files 133 passed (133) · Tests 1571 passed (1571)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-02",
+      "tipo": "regla_aplicada",
+      "resumen": "FA-138: typecheck del jurídico falló por @sentry/nextjs sin instalar; pnpm install --frozen-lockfile lo dejó en verde, no era un error del cambio.",
+      "firma": "entorno/dependencias-atrasadas",
+      "alcance": "factory",
+      "evidencia": [
+        { "comando": "pnpm typecheck", "extracto": "error TS2307: Cannot find module '@sentry/nextjs' → tras install: capausuario_nicho_juridico typecheck: Done" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-03",
+      "tipo": "regla_aplicada",
+      "resumen": "ADR-045 (C11): los comentarios nuevos del núcleo usan ejemplos genéricos; el grep de términos de rubro sobre las líneas agregadas da 0.",
+      "firma": "spec/nucleo-sin-terminos-de-rubro",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["ADR-045"],
+      "evidencia": [
+        { "comando": "git diff origin/dev -U0 -- capabase_core/src | grep '^+' | grep -ciE 'subsidio|dividendo|resoluci|titular|estado civil|mutuaria'", "extracto": "0" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "el comando de C11 de la spec",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}
