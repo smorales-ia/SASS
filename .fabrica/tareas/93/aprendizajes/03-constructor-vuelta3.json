@@ -1,0 +1,64 @@
+{
+  "version": 3,
+  "issue": 93,
+  "agente": "constructor",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-29T23:45:00Z",
+  "paso": "construccion",
+  "vuelta": 3,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".fabrica/tareas/93/06-aprobacion.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/93/03-construccion.md", "seccion": "vuelta 2", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/lib/field-values.ts", "seccion": "toEditable", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/app/(app)/operaciones/[id]/revision/page.tsx", "seccion": "save · commit · approve", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/app/(app)/operaciones/[id]/informe-final/page.tsx", "seccion": "DatosDelInforme", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "constructor-08",
+      "tipo": "regla_aplicada",
+      "resumen": "Skill reglas-proyecto §Regla D: con error, el control vuelve a habilitarse. Un bloqueo por error de guardado se ata a la condición que lo justifica (el campo muestra un valor no guardado), no a la mera existencia del error; si no, un guardado que solo confirma deja la casilla sin forma de reintentar.",
+      "firma": "ui/regla-d-error-no-bloquea-reintento",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "capausuario_nicho_juridico/components/review/field-row.tsx", "extracto": "disabled={readOnly || (!!saveError && draft !== toEditable(field, state?.value))}" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-09",
+      "tipo": "leccion",
+      "resumen": "Un contador de errores que bloquea una acción se deriva de lo que hoy está en pantalla (campos activos), no de todas las claves del estado; y un estado que sube a un padre se limpia al desmontar el hijo que tiene la pareja (borradores), o queda un bloqueo sin fila donde corregirlo.",
+      "firma": "ui/estado-derivado-de-lo-visible",
+      "alcance": "plataforma:react",
+      "evidencia": [
+        { "ruta": "capausuario_nicho_juridico/app/(app)/operaciones/[id]/revision/page.tsx", "extracto": "const sinGuardar = activeFields.filter((f) => saveErrors[f.key]).length;" },
+        { "ruta": "capausuario_nicho_juridico/app/(app)/operaciones/[id]/informe-final/page.tsx", "extracto": "useEffect(() => () => setSaveErrors({}), [setSaveErrors]);" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-10",
+      "tipo": "regla_aplicada",
+      "resumen": "Referencia §Escribes 03-construccion: se escribió Estado EN CURSO con la tabla de archivos antes del primer Edit de código (AM5).",
+      "firma": "fabrica/construccion-en-curso-primero",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/93/03-construccion.md", "extracto": "Estado: LISTA" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

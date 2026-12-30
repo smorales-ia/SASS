@@ -1,0 +1,30 @@
+{
+  "nivel": "alto",
+  "motivos": [
+    "script: capabase_core/src/engine/capabase.ts — alto — motor común: un cambio afecta a todos los SaaS (capabase_core/src/engine/**)",
+    "script: capabase_core/src/engine/values.ts — alto — motor común: un cambio afecta a todos los SaaS (capabase_core/src/engine/**)",
+    "script: capabase_core/src/plantillas/matrices.ts — alto — matrices y plantillas propias: escribe la base y el almacenamiento de todos los SaaS (capabase_core/src/plantillas/**)",
+    "juicio: capabase_core/src/engine/capabase.ts — alto — confirma el nivel del script, sin subirlo (ya es el máximo): escrituras nuevas al registro `jobs` de todos los nichos (`approve` guarda `job.issues` antes de responder el 409, :3387; `matrixDocx` lleva a `error_generacion` sin salida, :3609) y contrato nuevo de la API (400 por largo en `PATCH jobs/:id/fields` y en `catalogs`, CONTRATO-UI)",
+    "juicio: capabase_core/src/engine/values.ts — alto — `normalizeValue` deja de cortar `text` (300) y `longtext` (4.000): todo camino del núcleo que se apoyaba en ese corte (lectura, mantenedor, historial, generación) recibe ahora el texto entero, hasta 30.000 caracteres, en los dos nichos",
+    "juicio: capausuario_nicho_juridico/lib/pack.ts — alto — el script lo da bajo, pero `requiredPeople` (:733) hace que una operación con fiador, segundo comprador o mandatario deje de generar si la matriz vigente no trae su etiqueta; el gate solo prueba con matrices ficticias y no puede verificar cuántas matrices reales quedan bloqueadas en producción",
+    "juicio: capabase_core/src/engine/capabase.ts:2997 y :2624 — medio — lógica nueva sin prueba en el repo (quitar la nota de texto largo al corregir y el `catch` de `personIssues`; rev-codigo, baja): basta para medio, no cambia el nivel",
+    "juicio: 06-aprobacion.json — sin subida — el único descarte es un hallazgo `baja` de rev-ui con razón en la spec (S7, P2); ningún `alta` descartado y los cuatro revisores aprobaron",
+    "juicio: 04-gate.json — sin subida — entre el sha del gate (c2009ac) y HEAD no cambió ningún archivo fuera de .fabrica/; gate en verde (2104 pruebas)",
+    "juicio: capausuario_nicho_juridico/components/review/field-row.tsx, app/(app)/operaciones/[id]/revision/page.tsx, informe-final/page.tsx — bajo — estado de pantalla (borrador y error por dato), sin escrituras nuevas; cubiertos por C17–C22"
+  ],
+  "auto_merge": false,
+  "script": {
+    "nivel": "alto",
+    "auto_merge": false,
+    "motivos": [
+      { "archivo": "capabase_core/src/engine/capabase.ts", "nivel": "alto", "regla": "motor común: un cambio afecta a todos los SaaS (capabase_core/src/engine/**)" },
+      { "archivo": "capabase_core/src/engine/values.ts", "nivel": "alto", "regla": "motor común: un cambio afecta a todos los SaaS (capabase_core/src/engine/**)" },
+      { "archivo": "capabase_core/src/plantillas/matrices.ts", "nivel": "alto", "regla": "matrices y plantillas propias: escribe la base y el almacenamiento de todos los SaaS (capabase_core/src/plantillas/**)" }
+    ],
+    "lineas": 296,
+    "lineas_fabrica": 2350,
+    "lineas_tests": 801,
+    "archivos": 50,
+    "confirmacion": null
+  }
+}

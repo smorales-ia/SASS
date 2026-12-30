@@ -1,0 +1,52 @@
+{
+  "version": 3,
+  "issue": 123,
+  "agente": "constructor",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-29T22:25:00Z",
+  "paso": "construccion",
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".fabrica/tareas/123/01-spec.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/123/02-pruebas.md", "util": "si" },
+      { "ruta": "capabase_core/src/plataforma/suscripciones.ts", "seccion": "suscripcionViva · pasarelaDeSuscripcion", "util": "si" },
+      { "ruta": "docs/brain/reglas/comandos.md", "util": "parcial" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "constructor-01",
+      "tipo": "regla_aplicada",
+      "resumen": "Reutilizar suscripcionViva y pasarelaDeSuscripcion de #92 en vez de reescribir la regla de la viva en contratar.ts",
+      "firma": "metodo/reutilizar-antes-de-crear",
+      "alcance": "proyecto",
+      "reglas_relacionadas": [],
+      "evidencia": [
+        { "ruta": "capabase_core/src/plataforma/suscripciones.ts", "linea": 54, "extracto": "export function suscripcionViva(x: Suscripcion): boolean {" },
+        { "ruta": "capabase_core/src/plataforma/suscripciones.ts", "linea": 64, "extracto": "export function pasarelaDeSuscripcion(x: Suscripcion): string | undefined {" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-02",
+      "tipo": "regla_aplicada",
+      "resumen": "Con node_modules presente pero atrasado, typecheck del jurídico falla por @sentry/nextjs; pnpm install --frozen-lockfile lo resuelve (FA-138)",
+      "firma": "entorno/node-modules-atrasado",
+      "alcance": "factory",
+      "reglas_relacionadas": [],
+      "evidencia": [
+        { "comando": "pnpm typecheck", "extracto": "capausuario_nicho_juridico typecheck: lib/errores.ts(1,25): error TS2307: Cannot find module '@sentry/nextjs' or its corresponding type declarations." },
+        { "comando": "pnpm install --frozen-lockfile && pnpm --filter capausuario_nicho_juridico typecheck", "extracto": "> tsc --noEmit (sin errores)" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Correr pnpm install --frozen-lockfile antes del primer typecheck aunque exista node_modules",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

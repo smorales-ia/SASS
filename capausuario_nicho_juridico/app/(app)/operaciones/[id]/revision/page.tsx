@@ -19,7 +19,7 @@ import { EmptyState, ErrorState, LoadingState } from "@/components/app/states";
 import { useTrail } from "@/components/app/trail";
 import { CrossChecks } from "@/components/review/cross-checks";
 import { EquivalenceProposals } from "@/components/review/equivalence-proposals";
-import { FieldRow, comoLeido } from "@/components/review/field-row";
+import { FieldRow, comoLeido, sinClaves } from "@/components/review/field-row";
 import { SourceViewer } from "@/components/review/source-viewer";
 import { useSession } from "@/components/session-provider";
 import { currentValues, toEditable, toSubmit, type PackField } from "@/lib/field-values";
@@ -122,6 +122,14 @@ function Review({ job, setJob }: { job: Job; setJob: (j: Job) => void }) {
   }, [pack.fields, template]);
 
   const [editing, setEditing] = useState<Record<string, string>>({});
+  // #93: el error del último guardado de cada dato, que la fila muestra junto a su borrador
+  const [saveErrors, setSaveErrors] = useState<Record<string, string>>({});
+  // Los mismos errores fuera del render: `approve` los lee tras esperar la cola de guardados
+  const saveErrorsRef = useRef<Record<string, string>>({});
+  const updateSaveErrors = useCallback((fn: (e: Record<string, string>) => Record<string, string>) => {
+    saveErrorsRef.current = fn(saveErrorsRef.current);
+    setSaveErrors(saveErrorsRef.current);
+  }, []);
   const [activeKey, setActiveKey] = useState<string | null>(null);
   const [viewerFile, setViewerFile] = useState<string | undefined>(job.files.find((f) => f.readStatus === "leido")?.id ?? job.files[0]?.id);
   const [sheetOpen, setSheetOpen] = useState(false);
@@ -175,23 +183,35 @@ function Review({ job, setJob }: { job: Job; setJob: (j: Job) => void }) {
     [setJob],
   );
 
-  /** Guarda cambios de datos por la cola; un error sale como aviso */
+  /**
+   * Guarda cambios de datos por la cola; `after` corre solo si se guardó. Con un error (#93), el borrador queda en el
+   * campo y el mensaje en la fila de cada dato de la petición
+   */
   const save = useCallback(
     (changes: Record<string, { value?: string | null; confirmed?: boolean }>, after?: () => void) => {
-      void encolar(() => api.reviewFields(job.id, changes))
-        .catch((e) => toast.error(errorMessage(e, "No pudimos guardar el cambio. Inténtalo de nuevo.")))
-        .finally(() => after?.());
+      const keys = Object.keys(changes);
+      updateSaveErrors((e) => sinClaves(e, keys));
+      // el error se anota dentro de la cola: quien la espera (`approve`) ya lo ve
+      void encolar(() =>
+        api.reviewFields(job.id, changes).catch((e: unknown) => {
+          const message = errorMessage(e, "No pudimos guardar el cambio. Inténtalo de nuevo.");
+          updateSaveErrors((prev) => ({ ...prev, ...Object.fromEntries(keys.map((k) => [k, message])) }));
+          throw e;
+        }),
+      )
+        .then(() => after?.())
+        .catch(() => undefined);
     },
-    [encolar, job.id],
+    [encolar, job.id, updateSaveErrors],
   );
 
   const draftOf = (f: PackField) => editing[f.key] ?? toEditable(f, job.fields[f.key]?.value);
-  const clearDraft = (key: string) =>
-    setEditing((e) => {
-      const n = { ...e };
-      delete n[key];
-      return n;
-    });
+  const clearDraft = (key: string) => {
+    setEditing((e) => sinClaves(e, [key]));
+    updateSaveErrors((e) => sinClaves(e, [key]));
+  };
+  // solo los campos activos: un dato que se apagó no tiene fila donde corregirlo; su error vuelve si se reactiva
+  const sinGuardar = activeFields.filter((f) => saveErrors[f.key]).length;
 
   function commit(f: PackField) {
     const draft = editing[f.key];
@@ -201,7 +221,7 @@ function Review({ job, setJob }: { job: Job; setJob: (j: Job) => void }) {
   }
 
   function pick(f: PackField, value: string) {
-    if (value === (job.fields[f.key]?.value ?? "")) return;
+    if (value === (job.fields[f.key]?.value ?? "")) return clearDraft(f.key);
     setEditing((e) => ({ ...e, [f.key]: value }));
     save({ [f.key]: { value } }, () => clearDraft(f.key));
   }
@@ -237,6 +257,8 @@ function Review({ job, setJob }: { job: Job; setJob: (j: Job) => void }) {
     setApproveError(null);
     try {
       await queue.current;
+      // un guardado rechazado: el campo muestra el borrador y se generaría con el valor anterior (ADR-010)
+      if (activeFields.some((f) => saveErrorsRef.current[f.key])) return setApproving(false);
       await api.approve(job.id);
       toast.success(`Datos aprobados. Generando ${noun.article} ${noun.singular} con tu plantilla fija.`);
       router.push(`/operaciones/${job.id}`);
@@ -260,7 +282,8 @@ function Review({ job, setJob }: { job: Job; setJob: (j: Job) => void }) {
     />
   );
   const latest = job.outputs.filter((o) => o.templateId === job.templateId).at(-1);
-  const blocked = pendingKeys.length > 0 || errorIssues.length > 0;
+  const blocked = pendingKeys.length > 0 || errorIssues.length > 0 || sinGuardar > 0;
+  const errorCount = errorIssues.length + sinGuardar;
 
   return (
     <div>
@@ -351,7 +374,7 @@ function Review({ job, setJob }: { job: Job; setJob: (j: Job) => void }) {
             </div>
 
             {groups.map(([group, list]) => {
-              const shown = onlyPending ? list.filter((f) => pendingKeys.includes(f.key) || job.issues.some((i) => i.field === f.key && i.level === "error")) : list;
+              const shown = onlyPending ? list.filter((f) => pendingKeys.includes(f.key) || job.issues.some((i) => i.field === f.key && i.level === "error") || !!saveErrors[f.key]) : list;
               if (!shown.length) return null;
               const groupPending = list.filter((f) => pendingKeys.includes(f.key)).length;
               return (
@@ -384,13 +407,14 @@ function Review({ job, setJob }: { job: Job; setJob: (j: Job) => void }) {
                         onConfirm={(c) => save({ [f.key]: { confirmed: c } })}
                         onFocus={() => onFocusField(f.key)}
                         onShowSource={() => showSource(f.key)}
+                        saveError={saveErrors[f.key]}
                       />
                     ))}
                   </div>
                 </section>
               );
             })}
-            {onlyPending && !pendingKeys.length && !errorIssues.length ? (
+            {onlyPending && !pendingKeys.length && !errorIssues.length && !sinGuardar ? (
               <EmptyState icon={CheckCircle2} title="No queda nada pendiente" description="Todos los datos están confirmados y no hay errores. Ya puedes aprobar." />
             ) : null}
           </div>
@@ -418,11 +442,11 @@ function Review({ job, setJob }: { job: Job; setJob: (j: Job) => void }) {
               {pendingKeys.length} {pendingKeys.length === 1 ? "dato por confirmar" : "datos por confirmar"}
             </span>
             <span className="text-muted-foreground"> · </span>
-            <span className={errorIssues.length ? "text-danger" : "text-success"}>
-              {errorIssues.length} {errorIssues.length === 1 ? "error" : "errores"}
+            <span className={errorCount ? "text-danger" : "text-success"}>
+              {errorCount} {errorCount === 1 ? "error" : "errores"}
             </span>
             <span className="ml-2 text-xs font-normal text-muted-foreground" role="status">
-              {saving > 0 ? "Guardando…" : "Cambios guardados"}
+              {saving > 0 ? "Guardando…" : sinGuardar ? null : "Cambios guardados"}
             </span>
           </p>
           {approveError ? <p className="text-xs text-danger">{approveError}</p> : <p className="hidden text-xs text-muted-foreground sm:block">Nada se genera sin tu aprobación. El documento sale de tu plantilla fija.</p>}

@@ -1,0 +1,49 @@
+{
+  "version": 3,
+  "issue": 123,
+  "agente": "aprobador",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-30T00:20:00Z",
+  "paso": "aprobacion",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Escala de severidad", "util": "si" },
+      { "ruta": ".fabrica/tareas/123/01-spec.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/123/04-gate.json", "util": "si" },
+      { "ruta": "capabase_core/src/plataforma/suscripciones.ts", "seccion": "suscripcionViva · pasarelaDeSuscripcion", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "aprobador-01",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "Con Lemon Squeezy como pasarela viva y elegida, contratar desde impago no anula nada (sin anular): P1 de la spec queda para el responsable",
+      "firma": "api/contratar-lemonsqueezy-sin-anular",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "capabase_core/src/cobro/contratar.ts", "linea": 82, "extracto": "if (viva && viva.pasarela !== elegido.id) throw new HttpError(409, ANTERIOR_EN_REVISION);" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Prueba de contratar desde suspendida (impago) con proveedorSuscripcion lemonsqueezy y elegido lemonsqueezy: no debe quedar una segunda suscripción viva",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "aprobador-02",
+      "tipo": "regla_aplicada",
+      "resumen": "El gate se contrastó con HEAD: después del sha probado solo cambiaron informes de .fabrica/tareas/123/",
+      "firma": "factory/gate-sha-vigente",
+      "alcance": "factory",
+      "evidencia": [
+        { "comando": "git diff --stat 62053d1 HEAD", "extracto": "solo .fabrica/tareas/123/ (04-gate, 05-rev-*, aprendizajes, estado)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}
