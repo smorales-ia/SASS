@@ -731,3 +731,46 @@ relanzados · capturas 15 válidas, 1 inválida (`00-recepcion`: falta «issue»
 **Destino:** al PR de reglas, la propuesta RO-123 (una regex del núcleo toma su patrón del pack y no se cuelga con el
 texto del usuario), riesgo alto para `capabase_core/src/ai/**` y la fila del lector local en el índice con sus
 preguntas de batería; issue pedido de las dos pruebas del lector y otro con las preguntas de la Spec.
+
+### 2027-01-01 — Tarea #95 · Escritura: exigir solo lo que usa la matriz y respetar los números
+**Contexto:** la escritura deja de exigir los datos que la matriz vigente no usa (van a una sección aparte de la
+revisión), respeta los decimales de los dividendos (`keepDecimals`), escribe «No tiene» sin bodega ni estacionamiento y
+pone la nacionalidad en femenino. Riesgo alto (motor y plantilla fija), auditoría PASA, PR #133. La etapa de pruebas
+esperó casi tres días a que #82 y #89 a #94 soltaran `engine/capabase.ts`, `types.ts` y `lib/pack.ts`; al volver, el
+issue traía un agregado y la spec se rehizo.
+**Números:** 4295,3 min (pruebas 4213,7, casi todo en espera de archivos reservados) · gate 2 verdes / 0 rojos ·
+revisión 5 aprobado, 3 cambios, 0 omitidas · otra vuelta del aprobador 1 · retomas 0 · esperas 6 · 1 relanzado
+(redactor-spec, dos veces, para sumar archivos a §4) · capturas 20 válidas, 0 inválidas · 37 ítems · 4 «no
+encontrado» · 1 fuga.
+**Inconvenientes:**
+- `api/premisa-de-llamador-se-verifica-en-cada-llamador` (3.ª tarea, con #67 y #93): el núcleo cambió dos propiedades
+  de un campo y la app siguió leyendo la vieja. La fila de la revisión leía `field.required` del pack y pintaba
+  obligatorio un dato que el núcleo ya no exige; `toEditable` llamaba a `formatNumber` sin `keepZeros` y un cruce
+  guardaba el dividendo sin sus ceros. La spec listó el núcleo y el pack, no a sus lectores en la app; costó la vuelta
+  1 (`06-aprobador-vuelta1:aprobador-01..02`, `05-revisor-ui-vuelta1:revisor-ui-01..02`,
+  `05-revisor-ux-vuelta1:revisor-ux-01`, `05-revisor-codigo-vuelta1:revisor-codigo-01`, `03-constructor-vuelta2:constructor-01`).
+- `tests/prueba-previa-fragil-ante-cambio-aditivo` (RO-99, 1 fuga): la spec cambió la frase de nacionalidad y no listó
+  `tests/flujo-escritura.test.ts`, que la fija (`02-probador-rojo:probador-rojo-01`); escribir siempre `unusedFields`
+  rompió una prueba que exige que un registro de antes no gane claves (`03-constructor-vuelta1:constructor-01`).
+- `tests/caso-negativo-discriminante`: la prueba «un porcentaje no cambia» usaba 4.5, que pasa con la opción aplicada o
+  sin aplicar (`05-revisor-codigo-vuelta2:revisor-codigo-01`, `06-aprobador-vuelta2:aprobador-02`).
+- `spec/reglas-escritura-fuera-de-spec` y `spec/adr-010-datos-fuera-de-matriz`: las reglas del issue no están en la
+  Spec (RF-60 y RF-61, citadas, tratan otra cosa) y ADR-010 sigue pidiendo confirmar deslindes y superficies aunque la
+  matriz no los use; gana el ADR y queda la pregunta (`01-redactor-spec:redactor-spec-01..02`).
+- `factory/riesgo-pack-bloquea-generacion` (2.ª tarea, con #93) y `factory/riesgo-avisos-sin-regla`: `lib/pack.ts` (los
+  datos que la escritura imprime) y `capabase_core/src/util/chile.ts` (montos y RUT de todos los SaaS) salen «bajo» en
+  el script de riesgo (`07-revisor-riesgo:revisor-riesgo-02..03`).
+- `factory/retomar-sin-traer-integracion` (2.ª tarea): la spec se rehízo sobre la base del 29-dic, sin lo que ya había
+  entrado a dev (`personIssues` de #93 no estaba en la rama), porque la mezcla va después (`01-redactor-spec:redactor-spec-03`,
+  `09-director:director-01`); el cambio del issue era un «Agregado» y se trató como «Respuestas»
+  (`factory/respuestas-como-agregado`, 2.ª tarea, `01-redactor-spec:redactor-spec-04`).
+- Una vez cada una, ya en el libro mayor: el candado frena `sed` con asteriscos, un `grep -E` con `*`, `vitest run`
+  con la ruta de un test bajo candado y una redirección al revisar un `.docx`
+  (`factory/escribir-solo-con-write-edit`, `comandos/comodin-bloqueado-por-candado`,
+  `factory/candado-redireccion-nombra-test`); nuevas, solo captura: un Edit que perdió el espacio final
+  (`factory/edit-espacio-final`), un commit antes de `estado.mjs vuelta` (`estado/commit-antes-de-vuelta`) y un espacio
+  tras una coma sin prettier (`tests/formato-sin-prettier`).
+**Destino:** al PR de reglas, la propuesta RO-125 (un cambio del núcleo en cómo se exige o se formatea un campo se sigue
+en cada lector de las apps), riesgo para `lib/pack.ts` y `util/chile.ts` y la fila del obligatorio por matriz en el
+índice con sus preguntas de batería; issue pedido con las preguntas de la Spec y de ADR-010;
+`factory/respuestas-como-agregado` y `tests/caso-negativo-discriminante` al buzón.

@@ -3168,6 +3168,46 @@
       ],
       "tarea": 123,
       "version_fabrica": "1.1.18"
+    },
+    {
+      "firma": "factory/respuestas-como-agregado",
+      "alcance": "factory",
+      "resumen": "Un issue que cambió con un «Agregado» (no con una sección «Respuestas») relanza la spec como si trajera respuestas; el redactor no sabe cómo citarlo.",
+      "sintoma": "estado.json dice «respuestas: el issue cambió; se rehace la spec», pero issue.md no tiene sección «Respuestas»: lo nuevo era un «Agregado el 29-dic» con dos criterios más, y la spec lo citó como **Respuesta:**.",
+      "causa_raiz": "estado.mjs detecta el cambio por la huella del issue, no por la sección «Respuestas».",
+      "prevencion": "Que el prompt del director distinga «respuestas» de «issue cambiado», o que la skill spec-factory §Respuestas diga cómo citar un agregado del issue.",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/95/aprendizajes/01-redactor-spec.json",
+          "linea": 98
+        },
+        {
+          "ruta": ".fabrica/tareas/93/aprendizajes/01-redactor-spec.json",
+          "linea": 118
+        }
+      ],
+      "tarea": 95,
+      "version_fabrica": "1.1.18"
+    },
+    {
+      "firma": "tests/caso-negativo-discriminante",
+      "alcance": "factory",
+      "resumen": "Una prueba de «esto no cambia» usó un dato con el que el cambio y su ausencia dan lo mismo: pasa siempre y no protege nada.",
+      "sintoma": "El caso «un porcentaje no cambia» de lib/field-values.test.ts usa 4.5, que no tiene ceros a la derecha: pasa con keepZeros aplicado o sin aplicar.",
+      "causa_raiz": "El dato elegido («4.5») no tiene ceros a la derecha, así que las dos ramas del código dan el mismo resultado.",
+      "prevencion": "En una prueba de «no cambia», elegir un dato donde las dos ramas darían un resultado distinto (p. ej. «4.500»); el revisor de código lo comprueba imaginando el cambio aplicado.",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/95/aprendizajes/06-aprobador-vuelta2.json",
+          "linea": 37
+        },
+        {
+          "ruta": ".fabrica/tareas/95/aprendizajes/05-revisor-codigo-vuelta2.json",
+          "linea": 18
+        }
+      ],
+      "tarea": 95,
+      "version_fabrica": "1.1.18"
     }
   ]
 }
