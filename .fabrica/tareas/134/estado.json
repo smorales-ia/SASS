@@ -2,7 +2,7 @@
   "id": "134",
   "titulo": "[decisión] ¿Llevamos a la Especificación lo que respondiste en las tandas #18, #22 y #27?",
   "rama": "fabrica/134-especificacion-respuestas-tandas",
-  "etapa": "recepcion",
+  "etapa": "spec",
   "vueltas": 0,
   "riesgo": null,
   "bloqueo": null,
@@ -30,6 +30,12 @@
       "etapa": "recepcion",
       "resultado": "reanudada",
       "fecha": "2027-01-01T18:07:28.921Z",
+      "sesion": "cse_012gisQL9Fc1k3RGpJijjx5e"
+    },
+    {
+      "etapa": "recepcion",
+      "resultado": "ok",
+      "fecha": "2027-01-01T18:08:37.838Z",
       "sesion": "cse_012gisQL9Fc1k3RGpJijjx5e"
     }
   ],
