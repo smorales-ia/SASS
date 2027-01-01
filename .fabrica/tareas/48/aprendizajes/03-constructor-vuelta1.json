@@ -1,0 +1,58 @@
+{
+  "version": 3,
+  "issue": 48,
+  "agente": "constructor",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2027-01-01T17:42:00Z",
+  "paso": "construccion",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".fabrica/tareas/48/01-spec.md", "seccion": "§3 y §6", "util": "si" },
+      { "ruta": ".fabrica/tareas/48/02-pruebas.md", "util": "si" },
+      { "ruta": "docs/brain/reglas/tests.md", "seccion": "RO-99 y RO-119", "util": "si" },
+      { "ruta": "capabase_core/test/dia-santiago-unico.test.ts", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "constructor-01",
+      "tipo": "regla_aplicada",
+      "resumen": "FA-48: se midió la premisa antes de escribir; sin copias fuera de util/chile.ts, la vuelta cierra sin tocar código de la app.",
+      "firma": "metodo/premisa-medida",
+      "evidencia": [
+        {
+          "comando": "grep -rnE \"Intl\\.DateTimeFormat|timeZone|diaEnSantiago\" capabase_core/src | grep -v util/chile.ts",
+          "extracto": "0 líneas"
+        },
+        {
+          "comando": "pnpm --filter @capabase/core test -- dia-santiago-unico",
+          "extracto": "Test Files 1 passed (1) · Tests 4 passed (4)"
+        }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida",
+      "alcance": "factory"
+    },
+    {
+      "id": "constructor-02",
+      "tipo": "leccion",
+      "resumen": "Un criterio que pide que el resumen de vitest liste el archivo necesita --reporter=verbose: el resumen por omisión solo da conteos.",
+      "firma": "tests/resumen-vitest-sin-archivo",
+      "evidencia": [
+        {
+          "comando": "pnpm exec vitest run dia-santiago-unico --reporter=verbose",
+          "extracto": "✓ test/dia-santiago-unico.test.ts > el día de Santiago se calcula en un solo lugar > C1 · el día de Santiago vive solo en util/chile.ts"
+        }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida",
+      "alcance": "plataforma:vitest"
+    }
+  ]
+}
