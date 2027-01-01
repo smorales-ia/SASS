@@ -1,0 +1,9 @@
+{
+  "decision": "otra_vuelta",
+  "vuelta": 1,
+  "pendientes": [
+    "[rev-codigo] capabase_core/src/ai/lectura.ts:137 — la lectura por grupos (hasta 1 + 2 x ceil(datos/20) llamadas, 180 s x 3 intentos cada una) corre dentro de un solo paso y no renueva la toma de la cola (PLAZO_TOMA_MS = 15 min, src/cola/cola.ts:27) ni mira la cancelación, que hoy solo revisa step() (src/engine/capabase.ts:2790-2793): agrega a readInGroups un parámetro opcional `beforeAsk?: () => Promise<void>` que se espera FUERA del try (antes de cada intento, porque el catch de lectura.ts:145 se traga todo error); en capabase.ts crea un método privado con las dos primeras comprobaciones de step() (cancelled.has(job.id) → CancelError; trabajoEnCurso de este job y cola.renovar(...) false → CancelError), pásalo como beforeAsk desde extractFields y llámalo antes de cada parte en el bucle por partes de compareRead (capabase.ts:3872), haciendo que el catch de capabase.ts:3884 relance CancelError en vez de convertirlo en aiFound = null — verifica: `grep -n \"beforeAsk\" capabase_core/src/ai/lectura.ts capabase_core/src/engine/capabase.ts` muestra el parámetro, su await fuera del try y su paso desde extractFields; `grep -n \"CancelError\" capabase_core/src/engine/capabase.ts` muestra el relanzamiento en compareRead; `cd capabase_core && pnpm exec vitest run` sigue en verde (lectura-ia.test.ts 18/18)",
+    "[rev-codigo] capabase_core/src/engine/capabase.ts:2869 — el tipo en línea de aiValues repite AiValue (exportado en src/ai/lectura.ts:32): importa AiValue junto a readInGroups y declara `let aiValues: Record<string, AiValue> | null = null;` — verifica: `grep -n \"aiValues: Record<string, AiValue>\" capabase_core/src/engine/capabase.ts` imprime una línea y `grep -n \"value: string | null; source?: string | null\" capabase_core/src/engine/capabase.ts` no imprime nada; `pnpm typecheck` sin errores"
+  ],
+  "descartes": []
+}
