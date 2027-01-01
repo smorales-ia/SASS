@@ -323,6 +323,8 @@ interface Entrega {
 function revisionIncompleta(pend: { unconfirmed: string[]; errors: string[] }): HttpError {
   return new HttpError(409, [pend.unconfirmed.length ? `Falta confirmar: ${pend.unconfirmed.join(", ")}` : "", pend.errors.length ? `Corrige: ${pend.errors.join(" · ")}` : ""].filter(Boolean).join(". "), "revision_incompleta");
 }
+/** `blankOk`: un vacío opcional no pide confirmación; con valor, se confirma como cualquier otro (al leer y al revisar) */
+const vacioOpcional = (f: FieldDef, value: string | null | undefined) => !!f.blankOk && !value;
 const SETTING_LABELS: Record<string, string> = {
   language: "idioma",
   defaultFormat: "formato por defecto",
@@ -2933,9 +2935,7 @@ export class Capabase {
       // #93 · S2: un texto leído o del mantenedor que se pasa de su máximo queda entero, con su aviso y por confirmar
       const largo = st.origin !== "user" ? overLength(f, st.value) : null;
       if (largo) st.note = st.note ? `${tooLongReadNote(largo)} ${st.note}` : tooLongReadNote(largo);
-      // `blankOk`: un vacío opcional no pide confirmación; con valor, se confirma como cualquier otro
-      const vacioOpcional = !!f.blankOk && !st.value;
-      st.requiresConfirmation = active && !vacioOpcional && (!!f.humanReview || dudoso || !!largo || (!!f.required && !st.value));
+      st.requiresConfirmation = active && !vacioOpcional(f, st.value) && (!!f.humanReview || dudoso || !!largo || (!!f.required && !st.value));
       const p = prev[f.key];
       st.confirmed = st.origin === "user" ? !!p?.confirmed : !!(p?.confirmed && p.value === st.value);
     }
@@ -3037,7 +3037,7 @@ export class Capabase {
         if (!st) continue;
         const active = isFieldActive(f, values);
         if (!active) st.requiresConfirmation = false;
-        else if (f.humanReview || (f.required && !st.value)) st.requiresConfirmation = true;
+        else if (!vacioOpcional(f, st.value) && (f.humanReview || (f.required && !st.value))) st.requiresConfirmation = true;
       }
     });
     return job;
