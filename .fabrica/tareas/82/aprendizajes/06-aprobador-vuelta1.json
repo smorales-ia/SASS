@@ -1,0 +1,65 @@
+{
+  "version": 3,
+  "issue": 82,
+  "agente": "aprobador",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-29T18:50:00Z",
+  "paso": "aprobacion-vuelta-1",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Escala de severidad · Carril", "util": "si" },
+      { "ruta": ".fabrica/tareas/82/01-spec.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/82/03-construccion.md", "seccion": "Desvíos", "util": "si" },
+      { "ruta": ".fabrica/tareas/82/05-rev-seguridad.json", "util": "si" },
+      { "ruta": "scripts/fabrica/alcance.mjs", "seccion": "CE1", "util": "si" },
+      { "ruta": "capabase_core/src/cuentas/facturacion.ts", "seccion": "sinPerfil", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "Cuando el arreglo de una media exige un archivo fuera de §4, ¿la fábrica deja que el constructor lo agregue con aviso FA-128 sin que CE1 falle en la auditoría?",
+        "donde_busco": [".claude/skills/fabrica/referencia.md §Carril", "scripts/fabrica/alcance.mjs CE1", ".fabrica/brain/reglas.md FA-128"],
+        "respuesta_hallada_en": "scripts/fabrica/alcance.mjs:194-239: CE1 solo acepta la tabla §4 de 01-spec.md; no hay vía para un archivo avisado"
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "aprobador-01",
+      "tipo": "decision_tomada",
+      "resumen": "Una media cuyo arreglo exige un archivo fuera de §4 se descarta con razón y va como pedido aparte: tocarlo rompe CE1",
+      "sintoma": "rev-seguridad pide quitar Org.embudo de la sesión en cuentas/facturacion.ts, que no está en §4",
+      "causa_raiz": "La spec agregó un campo a Org sin medir que sinPerfil entrega la empresa entera a la sesión",
+      "solucion": "Descarte con razón (fuera de §4 y CE1, diseño de sinPerfil ya en dev, dato no secreto) y pendiente del PR para el responsable",
+      "prevencion": "El redactor de spec, al agregar un campo a una entidad que viaja en la sesión (Org, User), mide qué la proyecta (sinPerfil, publicUser) y lo pone en §4",
+      "firma": "spec/campo-nuevo-en-entidad-de-sesion",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "capabase_core/src/cuentas/facturacion.ts", "linea": 84 },
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 1115 },
+        { "ruta": "scripts/fabrica/alcance.mjs", "linea": 194 }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": "docs/brain/reglas/capa-servidor.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Prueba del núcleo: la respuesta de POST auth/register y de GET auth/me no traen la clave embudo",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "aprobador-02",
+      "tipo": "regla_contradictoria",
+      "resumen": "stack-app §Doppler pide el nombre de un secreto nuevo en la config del proyecto; la spec no puso factory.config.json en §4",
+      "firma": "secretos/nombre-en-config-del-proyecto",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": ".claude/skills/stack-app/SKILL.md", "extracto": "Un secreto nuevo: su nombre en la ficha de la herramienta que lo usa y en la config del proyecto" },
+        { "ruta": ".fabrica/tareas/82/05-rev-codigo.json", "extracto": "CONVERSION_HMAC_SECRET no está en factory.config.json; otros secretos del producto tampoco" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

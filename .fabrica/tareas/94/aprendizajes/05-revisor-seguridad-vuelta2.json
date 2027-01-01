@@ -1,0 +1,85 @@
+{
+  "version": 3,
+  "origen": "tarea",
+  "issue": 94,
+  "agente": "revisor-seguridad",
+  "modelo": "claude-fable-5-1",
+  "fecha": "2026-12-30T01:30:00Z",
+  "paso": "revision",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Escala de severidad · Vueltas · El diff de la tarea", "util": "si" },
+      { "ruta": "CLAUDE.md", "seccion": "Reglas de oro", "util": "si" },
+      { "ruta": ".fabrica/tareas/94/01-spec.md", "seccion": "§3 Alcance · §4 · §5 C11 · §6 S4", "util": "si" },
+      { "ruta": ".fabrica/tareas/94/03-construccion.md", "seccion": "Archivos · Pendientes del aprobador", "util": "si" },
+      { "ruta": ".fabrica/tareas/94/04-gate.json", "seccion": "sha", "util": "si" },
+      { "ruta": ".fabrica/tareas/94/06-aprobacion.json", "seccion": "pendientes", "util": "si" },
+      { "ruta": ".fabrica/tareas/94/contexto.md", "util": "parcial" },
+      { "ruta": ".fabrica/brain/decisiones/DF-005-doppler-secretos.md", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-004-ambientes-dev-qa-prd.md", "util": "parcial" },
+      { "ruta": ".fabrica/brain/decisiones/DF-001-airtable-cerebro-make-transporte.md", "util": "no" },
+      { "ruta": "docs/brain/reglas/comandos.md", "seccion": "RO-45 · RO-86", "util": "si" },
+      { "ruta": ".claude/skills/reglas-proyecto/SKILL.md", "seccion": "Qué mira cada agente · revisor-seguridad", "util": "si" },
+      { "ruta": ".claude/skills/stack-app/SKILL.md", "seccion": "Doppler · Qué mira cada agente", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-seguridad-01",
+      "tipo": "leccion",
+      "resumen": "En la vuelta K el revisor aísla el commit de esa vuelta (git show) además del diff completo: ve el delta exacto y confirma que el sha del gate es el último commit de código",
+      "firma": "metodo/revision-por-vuelta",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "evidencia": [
+        { "comando": "git show 695cc56 --stat -- . ':(exclude).fabrica'", "extracto": "capabase_core/src/ai/heuristic.ts | 2 +- · 1 file changed, 1 insertion(+), 1 deletion(-)" },
+        { "comando": "git diff --name-only 695cc5625c5544370e1eda1735f98a58bb007ddb HEAD -- . ':(exclude).fabrica'", "extracto": "(vacío: ningún archivo de código cambió después del sha que probó el gate)" },
+        { "ruta": ".fabrica/tareas/94/04-gate.json", "linea": 3 }
+      ],
+      "prevencion": "Antes de releer todo el diff en una vuelta 2 o 3: `git show <sha de la vuelta> -- . ':(exclude).fabrica'` y `git diff --name-only <sha del gate> HEAD -- . ':(exclude).fabrica'` (debe salir vacío).",
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "git diff --name-only <04-gate.json.sha> HEAD -- . ':(exclude).fabrica' imprime vacío",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-02",
+      "tipo": "regla_aplicada",
+      "resumen": "Una regex nueva que corre sobre texto subido por el usuario se revisa por backtracking catastrófico: EXTENDED_LABEL está anclada, sin cuantificadores anidados sobre la misma clase, y es lineal",
+      "firma": "api/regex-sobre-texto-usuario",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "capabase_core/src/ai/heuristic.ts", "linea": 71, "extracto": "const EXTENDED_LABEL = /^[^\\s\\d:]+(?:\\s+[^\\s\\d:]+)?\\s*:(?!\\/\\/)\\s*(.*[\\p{L}\\p{N}].*)$/u;" },
+        { "ruta": "capabase_core/src/ai/heuristic.ts", "linea": 42, "extracto": "return !/[\\p{L}\\p{N}]/u.test(s ?? \"\");" },
+        { "ruta": "capabase_core/src/ai/heuristic.ts", "linea": 51, "extracto": "if (!m[0].length) g.lastIndex++;" }
+      ],
+      "prevencion": "Al revisar una regex del lector local: ¿está anclada?, ¿hay dos cuantificadores que puedan repartirse el mismo tramo?, ¿el bucle global avanza con un calce vacío?",
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "inferida"
+    },
+    {
+      "id": "revisor-seguridad-03",
+      "tipo": "regla_aplicada",
+      "resumen": "La cita de planilla que rehízo la vuelta 2 es un string de celdas del propio documento guardado como dato (quote) y comparado con quoteInText: sin superficie de inyección ni de red",
+      "firma": "tests/aislamiento-base-real",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "capabase_core/src/ai/heuristic.ts", "linea": 108, "extracto": "quote: row.slice(c, k + 1).join(\" | \")" },
+        { "ruta": "capabase_core/src/ai/gateway.ts", "linea": 135, "extracto": "readonly configured = false;" },
+        { "ruta": "capabase_core/src/store/file-store.ts", "linea": 149, "extracto": "private cols = new Map<string, Map<string, Entity>>();" },
+        { "comando": "grep -nE 'process\\.env|fetch\\(|https?://|DATABASE_URL|idea_base|muestras' capabase_core/test/lector-local.test.ts", "extracto": "(sin salida)" }
+      ],
+      "reglas_relacionadas": ["RO-45", "RO-86", "ADR-045"],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "el grep de arriba sobre el test imprime vacío; el comando C11 de la spec imprime 0",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

@@ -1,0 +1,49 @@
+{
+  "version": 3,
+  "issue": 94,
+  "agente": "aprobador",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-30T01:10:00Z",
+  "paso": "aprobacion-vuelta-1",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Escala de severidad", "util": "si" },
+      { "ruta": ".fabrica/tareas/94/01-spec.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/94/02-pruebas.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/94/03-construccion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/94/04-gate.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/94/05-rev-codigo.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/94/05-rev-seguridad.json", "util": "si" },
+      { "ruta": "capabase_core/src/engine/provenance.ts", "seccion": "quoteInText", "util": "si" },
+      { "ruta": "capabase_core/src/readers/index.ts", "seccion": "readXlsx / readCsv", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "aprobador-01",
+      "tipo": "motivo_vuelta_aprobador",
+      "resumen": "R1 salta celdas de signos en una planilla pero la cita sigue juntando solo rótulo y valor: deja de ser literal y el nivel de RF-65 baja a medio.",
+      "firma": "tests/cita-literal-sin-prueba",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-65"],
+      "sintoma": "Con [\"Estado civil\", \":\", \"Soltero\"] la cita es «Estado civil | Soltero» y el texto del documento «Estado civil | : | Soltero»; quoteInText da false.",
+      "causa_raiz": "La spec cambió de qué celda sale el valor sin decir cómo queda la cita; los criterios solo afirman value y confidence.",
+      "solucion": "quote: row.slice(c, k + 1).join(\" | \"), igual al texto que arma el lector de planillas.",
+      "prevencion": "Una spec que cambia de dónde sale un valor leído incluye un criterio sobre la cita: quoteInText(texto, found.quote) es true.",
+      "evidencia": [
+        { "ruta": "capabase_core/src/ai/heuristic.ts", "linea": 108, "extracto": "quote: `${row[c]} | ${row[k]}`" },
+        { "ruta": "capabase_core/src/readers/index.ts", "linea": 148, "extracto": "lines.push(cells.join(\" | \"));" },
+        { "ruta": "capabase_core/src/engine/provenance.ts", "linea": 16, "extracto": "export function quoteInText(text, quote)" }
+      ],
+      "costo": { "vueltas_aprobador": 1 },
+      "destino_sugerido": "test",
+      "destino_ruta": "capabase_core/test/lector-local.test.ts",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Planilla con celda de signos intermedia: quoteInText(cells.join(\" | \"), findField(...).quote) === true.",
+      "severidad": "media",
+      "confianza": "medida"
+    }
+  ]
+}

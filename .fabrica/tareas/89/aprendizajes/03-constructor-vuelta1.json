@@ -1,0 +1,66 @@
+{
+  "version": 3,
+  "issue": 89,
+  "agente": "constructor",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-29T18:10:00Z",
+  "paso": "construccion",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Candado por agente", "util": "si" },
+      { "ruta": ".fabrica/tareas/89/01-spec.md", "seccion": "Anexo A y C11", "util": "si" },
+      { "ruta": ".fabrica/tareas/89/02-pruebas.md", "util": "si" },
+      { "ruta": "capabase_core/src/types.ts", "seccion": "Plan.precioTotal", "util": "si" },
+      { "ruta": "CLAUDE.md", "util": "parcial" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "constructor-01",
+      "tipo": "regla_aplicada",
+      "resumen": "El texto literal largo de la spec se escribió con Write y se verificó con el diff del Anexo A, en vez de copiarlo con cp o awk por la terminal (FA-135)",
+      "firma": "comandos/escribir-con-write",
+      "alcance": "factory",
+      "reglas_relacionadas": [],
+      "evidencia": [
+        { "comando": "diff <(awk '/^```ts$/{f=1;next} /^```$/{f=0} f' .fabrica/tareas/89/01-spec.md) capausuario_nicho_juridico/lib/legal.ts && echo IDENTICOS", "extracto": "IDENTICOS" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-02",
+      "tipo": "regla_aplicada",
+      "resumen": "El total con IVA de la tarjeta pública se toma de precioTotal del servidor (RF-57) y no se calcula en la pantalla",
+      "firma": "ui/total-iva-del-servidor",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-57"],
+      "evidencia": [
+        { "ruta": "capa_estructura_sass/src/publico/tarjeta-plan.tsx", "extracto": "const totalConIva = plan.precioTotal?.trim() ?? \"\"; … Total con IVA: {formatoCLP(totalConIva)}" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-03",
+      "tipo": "regla_aplicada",
+      "resumen": "FA-138: node_modules ya estaba completo tras la etapa 2; se comprobó antes de vitest y typecheck",
+      "firma": "entorno/node-modules-antes-de-vitest",
+      "alcance": "factory",
+      "reglas_relacionadas": [],
+      "evidencia": [
+        { "comando": "test -d node_modules || pnpm install --frozen-lockfile; pnpm typecheck", "extracto": "capabase_core, capa_estructura_sass, capausuario_nicho_generico y capausuario_nicho_juridico typecheck: Done" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

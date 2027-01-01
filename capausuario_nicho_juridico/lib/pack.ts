@@ -489,13 +489,13 @@ export const pack: Pack = {
   name: "Escrituración",
   branding: {
     productName: "Escritura en un clic",
-    tagline: "Tus escrituras de compraventa, leídas, revisadas por ti y listas en minutos",
+    tagline: "Tus escrituras de compraventa, leídas y revisadas por ti, sobre la matriz de tu estudio",
     jobNoun: { singular: "operación", plural: "operaciones" },
     locale: "es-CL",
     // Portada pública de venta (RF-53): sin cifras, porcentajes ni testimonios; el resguardo solo afirma lo que describe
     // capabase_core/docs/PRIVACIDAD.md. Borrador: lo corrige el responsable en la revisión
     venta: {
-      titulo: "Tus escrituras de compraventa, leídas, revisadas por ti y listas para firmar",
+      titulo: "Tus escrituras de compraventa, leídas, revisadas por ti y listas para enviar a la notaría",
       bajada:
         "Sube la orden de escrituración y sus anexos. El sistema lee los datos, tú revisas cada uno y la escritura sale de la matriz de tu estudio, con el cotejo del visto bueno y el informe final de la operación.",
       entregables: {
@@ -535,7 +535,11 @@ export const pack: Pack = {
             titulo: "Tú decides cuánto se guardan",
             texto: "El administrador elige por cuánto tiempo se conservan las operaciones; al vencer el plazo se borran con los archivos que la app guardó en tu carpeta, o se anonimizan.",
           },
-          { titulo: "Exporta o da de baja cuando quieras", texto: "Descargas todos los datos de tu estudio en un archivo y, si te vas, la baja los borra." },
+          {
+            titulo: "Tus datos siguen siendo tuyos",
+            texto:
+              "Descargas cada documento cuando quieras y nos pides un archivo con todos los datos de tu estudio. Si te vas, pides la baja y los borramos del servicio; la política de privacidad detalla qué se conserva por un tiempo. Lo que quedó en tu carpeta de OneDrive o Google Drive lo administras tú.",
+          },
         ],
       },
       preguntas: [
@@ -725,6 +729,12 @@ export const pack: Pack = {
       // queda solo para la operación de muestra
       matrixBy: { catalog: "mutuarias", optionalCatalog: "proyectos" },
       derivedTags: ESCRITURA_DERIVED_TAGS,
+      // #93: una persona de la operación que la matriz vigente no trae avisa en la revisión, impide aprobar y no genera
+      requiredPeople: [
+        { field: "fiador.nombre", message: "La operación tiene fiador, pero la matriz no lo incluye. Sube una matriz con su cláusula o quita al fiador." },
+        { field: "comprador2.nombre", message: "La operación tiene segundo comprador, pero la matriz no lo incluye. Sube una matriz con su cláusula o quita al segundo comprador." },
+        { field: "mandatario.nombre", message: "La operación tiene mandatario, pero la matriz no lo incluye. Sube una matriz con su cláusula o quita al mandatario." },
+      ],
       // RF-66: se crea soltando la ODE; el nombre de la operación es el del comprador y el lote agrupa por su RUT
       intake: { titleField: "comprador.nombre", groupField: "comprador.rut" },
       docxPath: path.join(process.cwd(), "plantillas", "escritura-compraventa-mutuo.docx"),

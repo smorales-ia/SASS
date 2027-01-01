@@ -1,0 +1,50 @@
+{
+  "version": 3,
+  "issue": 90,
+  "agente": "revisor-codigo",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-29T20:07:00Z",
+  "paso": "revision",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Escala de severidad", "util": "si" },
+      { "ruta": ".claude/skills/stack-app/SKILL.md", "seccion": "§Móvil", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-codigo-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Cambiar break-all por break-words dentro de una grilla sin columna acotada volvió a desbordar el diálogo a 375 px.",
+      "sintoma": "Con 60 letras seguidas, scrollWidth 501 en un contenedor de 320 px; la prueba C15 sigue verde.",
+      "causa_raiz": "overflow-wrap: break-word no reduce el min-content; la columna auto de la grilla crece con la palabra.",
+      "solucion": "grid-cols-1 (minmax(0,1fr)) en la grilla que contiene el texto, o min-w-0 en cada ancestro flex o grid.",
+      "firma": "ui/break-words-en-grilla-desborda",
+      "alcance": "plataforma:tailwind",
+      "evidencia": [
+        { "ruta": "capa_estructura_sass/src/componentes/configuracion/seccion-tus-datos.tsx", "linea": 112 },
+        { "comando": "google-chrome --headless --dump-dom (réplica en CSS plano, URL data:)", "extracto": "break-word scroll=501; break-all scroll=320; con minmax(0,1fr) scroll=320" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-codigo-02",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Una prueba de desborde que solo mira el nombre de la clase pasa en verde aunque el texto desborde.",
+      "firma": "tests/desborde-medido-por-nombre-de-clase",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": "capa_estructura_sass/src/contenedores/configuracion/pagina-privacidad-tus-datos.test.tsx", "linea": 217 }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

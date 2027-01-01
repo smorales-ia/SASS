@@ -1,0 +1,45 @@
+{
+  "version": 3,
+  "issue": 94,
+  "agente": "director",
+  "modelo": "claude-opus-5-5",
+  "sesion": "cse_012gisQLBnuRNiUyCZ3RuJWD",
+  "fecha": "2026-12-30T01:31:00Z",
+  "paso": "pr",
+  "operacion": {
+    "minutos": 52,
+    "relanzados": [],
+    "bloqueos_guardia": []
+  },
+  "lecturas": { "archivos": [], "no_encontrado": [] },
+  "items": [
+    {
+      "id": "director-01",
+      "tipo": "leccion",
+      "resumen": "issue.mjs escribir al retomar una espera deja issue.md modificado aunque respuestas diga SIN CAMBIOS; mezcla.mjs exige árbol limpio, así que hay que commitearlo antes de mezclar.",
+      "firma": "espera/issue-md-antes-de-mezcla",
+      "alcance": "factory",
+      "reglas_relacionadas": [],
+      "fuga": false,
+      "evidencia": [{ "comando": "node scripts/fabrica/mezcla.mjs 94", "extracto": "ERROR: el árbol tiene cambios sin commit (M .fabrica/tareas/94/issue.md…): commitea antes de mezclar" }],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "director-02",
+      "tipo": "leccion",
+      "resumen": "Un pendiente del aprobador que agrega lógica al núcleo, con el único archivo de prueba bajo candado, entra sin su prueba en el repo: el aprobador debería mandarlo con el prefijo [probador-rojo].",
+      "firma": "aprobador/pendiente-sin-prueba-por-candado",
+      "alcance": "factory",
+      "reglas_relacionadas": [],
+      "fuga": false,
+      "evidencia": [{ "comando": "06-aprobacion.json vuelta 2", "extracto": "La cita de planilla no tiene prueba en el repo" }],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

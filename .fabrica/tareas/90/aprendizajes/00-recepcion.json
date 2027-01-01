@@ -1,0 +1,41 @@
+{
+  "version": 3,
+  "issue": 90,
+  "agente": "recepcion",
+  "modelo": "claude-haiku-5-5",
+  "fecha": "2026-12-29T18:00:00Z",
+  "paso": "recepcion",
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Carpeta de una tarea, Carril, Candado, Riesgo", "util": "si" },
+      { "ruta": "CLAUDE.md", "seccion": "Cómo trabajar aquí", "util": "si" },
+      { "ruta": "docs/brain/INDICE.md", "seccion": "fila Privacidad", "util": "parcial" },
+      { "ruta": "docs/brain/spec-mapa.md", "seccion": "RF-24, RF-75", "util": "si" },
+      { "ruta": "docs/brain/reglas/capa-servidor.md", "seccion": "RO-118, RO-110", "util": "si" },
+      { "ruta": "docs/brain/reglas/comandos.md", "seccion": "RO-86", "util": "parcial" },
+      { "ruta": ".claude/skills/reglas-proyecto/SKILL.md", "seccion": "Mensajes, Regla D", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Hay un ADR o RO sobre dar de baja una cuenta o borrar datos de una empresa?",
+        "donde_busco": ["docs/brain/INDICE.md", "docs/brain/decisiones (Grep «baja»)", "docs/brain/reglas"],
+        "respuesta_hallada_en": "no hay; el INDICE solo enlaza PRIVACIDAD.md para «baja»"
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "recepcion-01",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "El INDICE no tiene fila de baja de cuenta; se ubicó solo por PRIVACIDAD.md",
+      "firma": "brain/indice",
+      "evidencia": [{ "ruta": "docs/brain/INDICE.md", "linea": 36, "extracto": "Privacidad (Ley 21.719): datos, retención, exportar, baja, bitácora" }],
+      "destino_sugerido": "indice",
+      "destino_ruta": "docs/brain/INDICE.md",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida",
+      "alcance": "proyecto"
+    }
+  ]
+}

@@ -1,0 +1,62 @@
+{
+  "version": 3,
+  "issue": 91,
+  "agente": "aprobador",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-29T20:20:00Z",
+  "paso": "aprobacion-vuelta-2",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Escala de severidad, carril, candado", "util": "si" },
+      { "ruta": ".fabrica/tareas/91/01-spec.md", "seccion": "§3 Evento terminado, §5 último párrafo, S2", "util": "si" },
+      { "ruta": ".fabrica/tareas/91/05-rev-codigo.json", "util": "si" },
+      { "ruta": "capabase_core/src/cobro/aplicar.ts", "seccion": "aplicar (82-100) y diff contra origin/dev", "util": "si" },
+      { "ruta": "capabase_core/src/cobro/morosidad.ts", "seccion": "orden del lote (169-172)", "util": "si" },
+      { "ruta": "capabase_core/src/avisos/avisos.ts", "seccion": "emitir y enviarRegistro (137-250)", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "aprobador-01",
+      "tipo": "motivo_vuelta_aprobador",
+      "resumen": "Hacer reintentable un evento a medias convirtió un efecto que falla siempre en un tapón que frena al resto del lote en cada corrida",
+      "sintoma": "Con terminado: false, el mismo evento se reaplica en cada sincronización, vuelve a lanzar y el for de aplicar corta antes de los eventos siguientes de la empresa",
+      "causa_raiz": "La spec definió el reintento (§3) y que aplicar rechace (§5), pero no qué pasa con los demás eventos del lote; el constructor dejó el for sin aislar cada evento, igual que cuando un evento fallido se saltaba solo",
+      "solucion": "try/catch por evento dentro del for, guardar el primer error y relanzarlo al final; un caso de prueba con un efecto que falla siempre seguido de otro evento",
+      "prevencion": "Una spec que vuelve reintentable un paso de un bucle por lotes trae un criterio de aislamiento: un elemento que falla siempre no frena a los siguientes",
+      "firma": "spec/reintento-sin-aislamiento-en-lote",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "evidencia": [
+        { "ruta": "capabase_core/src/cobro/aplicar.ts", "linea": 94, "extracto": "} else if (ev.tipo === \"pago_confirmado\") await this.confirmado(proveedorId, id, org, ev, ahora);" },
+        { "ruta": "capabase_core/src/cobro/morosidad.ts", "linea": 171, "extracto": "const orden = [...eventos].sort((a, b) => Number(b.tipo === \"pago_confirmado\") - Number(a.tipo === \"pago_confirmado\"));" },
+        { "ruta": "capabase_core/src/cobro/aplicar.ts", "linea": 152, "extracto": "if (ya) return ya.terminado === false ? ya : null;" }
+      ],
+      "costo": { "vueltas_aprobador": 1 },
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/spec-factory/SKILL.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "un test que aplica [evento que falla siempre, evento sano] y espera el sano terminado y aplicado",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "aprobador-02",
+      "tipo": "decision_tomada",
+      "resumen": "Dos medias de rev-codigo sobre reintentos tardíos y cortes tras el cambio de estado se descartaron por alcance y por existir ya en dev",
+      "causa_raiz": "Los dos casos piden una regla nueva (qué pago gana frente a un período más nuevo) o una marca nueva en el registro; la spec no las trae y emitir no lanza por un correo caído",
+      "solucion": "Descartes con razón en 06-aprobacion.json; quedan como deuda para el responsable",
+      "firma": "metodo/descarte-media-con-evidencia",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "capabase_core/src/avisos/avisos.ts", "linea": 232, "extracto": "try { await this.correo.enviar(...) } catch (e) { error = ... }" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

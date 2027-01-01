@@ -1,0 +1,65 @@
+{
+  "version": 3,
+  "issue": 93,
+  "agente": "constructor",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-29T23:30:00Z",
+  "paso": "construccion",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".fabrica/tareas/93/06-aprobacion.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/93/02-pruebas.md", "seccion": "Notas para construir · Candado", "util": "si" },
+      { "ruta": ".fabrica/tareas/93/01-spec.md", "seccion": "§4 Archivos a tocar · §5 CE1", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/tests/revision-conserva-borrador.test.ts", "util": "si" },
+      { "ruta": "capabase_core/src/engine/capabase.ts", "seccion": "personIssues · extractFields · reviewFields", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "constructor-05",
+      "tipo": "regla_aplicada",
+      "resumen": "CE1 (alcance.mjs verificar): un archivo de test nuevo que no está en §4 de la spec rompe el criterio aunque sea una prueba propia; se dejó fuera del repo y se avisó (FA-128) en vez de sumarlo al diff.",
+      "firma": "alcance/test-propio-fuera-de-la-spec",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": "scripts/fabrica/alcance.mjs", "extracto": "CE1 compara cada archivo del diff con las rutas de §4; no exime *.test.*" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/agents/constructor.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Aclarar en el agente constructor que «tus tests extra van en archivos propios» exige la fila en §4, o que alcance.mjs exima los tests nuevos co-ubicados",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-06",
+      "tipo": "leccion",
+      "resumen": "Un error de una mutación encolada que otra acción debe ver tras esperar la cola se anota dentro de la función encolada (antes de que la cola resuelva) y en una ref, no en el .catch posterior ni en el estado del render: así el orden no depende de microtareas.",
+      "firma": "ui/cola-de-guardados-y-ref",
+      "alcance": "plataforma:react",
+      "evidencia": [
+        { "ruta": "capausuario_nicho_juridico/app/(app)/operaciones/[id]/revision/page.tsx", "extracto": "encolar(() => api.reviewFields(...).catch((e) => { updateSaveErrors(...); throw e; }))" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "inferida"
+    },
+    {
+      "id": "constructor-07",
+      "tipo": "regla_aplicada",
+      "resumen": "Skill reglas-proyecto §Mensajes: sin literal de la Spec para «cambios sin guardar», el estado del pie queda vacío en vez de inventar un texto.",
+      "firma": "mensajes/no-inventar-literal",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "capausuario_nicho_juridico/app/(app)/operaciones/[id]/revision/page.tsx", "extracto": "saving > 0 ? \"Guardando…\" : sinGuardar ? null : \"Cambios guardados\"" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

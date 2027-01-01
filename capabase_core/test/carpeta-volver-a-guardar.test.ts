@@ -208,7 +208,7 @@ describe("RF-76 · volver a depositar en la carpeta", () => {
 
   it("C17 · RF-76 no suma tareas", () => {
     const nombres = TAREAS.map((t) => t.nombre as string).filter((n) => n !== "noche");
-    expect(nombres).toEqual(["purga", "prueba", "cobros", "morosidad", "cuota", "bienvenida", "avisos", "limpieza", "respaldo", "vencimientos", "resumen_mensual"]);
+    expect(nombres).toEqual(["purga", "cobros", "prueba", "morosidad", "cuota", "bienvenida", "avisos", "limpieza", "respaldo", "vencimientos", "resumen_mensual"]);
     expect(TAREAS.filter((t) => t.nombre.includes("carpeta"))).toEqual([]);
   });
 

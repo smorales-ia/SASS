@@ -1,0 +1,129 @@
+{
+  "version": 3,
+  "issue": 82,
+  "agente": "redactor-spec",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-29T18:30:00Z",
+  "paso": "spec",
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".fabrica/tareas/82/issue.md", "seccion": "Cuerpo y Respuestas P1–P6", "util": "si" },
+      { "ruta": ".fabrica/tareas/82/01-spec.md", "seccion": "borrador bloqueado de la pasada anterior (código ya medido)", "util": "si" },
+      { "ruta": "docs/brain/spec-mapa.md", "seccion": "§1.9 · §1.12 · RF-55 · RF-36 · RN-09", "util": "si" },
+      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "seccion": "§1.9 · §1.12", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/lib/legal.ts", "seccion": "privacidad", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/lib/retencion.test.ts", "seccion": "RF-77 · C35 (fija version y fecha)", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/01-spec-RF-77.md", "seccion": "S19 (textos legales sin subir versión)", "util": "si" },
+      { "ruta": "capabase_core/docs/PRIVACIDAD.md", "seccion": "§1 · §2", "util": "si" },
+      { "ruta": "capabase_core/src/api/handler.ts", "seccion": "auth/register · auth/google", "util": "si" },
+      { "ruta": "capabase_core/src/auth/google.ts", "seccion": "InicioGoogle · CookiesGoogle", "util": "si" },
+      { "ruta": "capabase_core/src/cobro/aplicar.ts", "seccion": "confirmado", "util": "si" },
+      { "ruta": "capabase_core/src/cobro/cambios.ts", "seccion": "cerrarCancelacionVencida", "util": "si" },
+      { "ruta": "capabase_core/src/plataforma/acciones.ts", "seccion": "payments (pago manual por aplicar)", "util": "si" },
+      { "ruta": "docs/brain/reglas/capa-servidor.md", "seccion": "RO-110 · RO-118", "util": "si" },
+      { "ruta": "factory.config.json", "seccion": "riesgo.reglas_proyecto", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Qué dice la spec de #89, que según las Respuestas reescribe lib/legal.ts?",
+        "donde_busco": [".fabrica/tareas/89/", "/home/user/**/tareas/89/*"],
+        "respuesta_hallada_en": "Solo existe la rama remota fabrica/89-terminos-privacidad-textos-portada; el redactor no tiene git para git show, así que la spec se escribió para las dos bases (S9)"
+      },
+      {
+        "pregunta": "¿Una fila de la Spec aprobada en las Respuestas la sube la tarea o una sesión aparte?",
+        "donde_busco": ["CLAUDE.md", "docs/brain/", ".claude/skills/spec-factory/SKILL.md"],
+        "respuesta_hallada_en": "Solo por precedente: #63 RF-18 (01-spec-RF-18.md:109) y otras specs dicen «esta tarea no toca docs/_md/»"
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "redactor-spec-01",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "La Spec no tiene RF ni RN del aviso de conversión al embudo; la fila quedó aprobada en las Respuestas pero no hay regla de quién la sube a docs/_md.",
+      "firma": "spec/requisito-sin-rf",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-36", "RF-55"],
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/82/issue.md", "linea": 50, "extracto": "La fila propuesta para la Spec queda aprobada con la opción «solo si la cuenta guardó `l`»." },
+        { "ruta": ".fabrica/tareas/63/01-spec-RF-18.md", "linea": 109, "extracto": "Agregar la fila … a la tabla de RF-30 de la Spec (`docs/_md/`): la hace una sesión aparte" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Grep 'embudo' en docs/_md/ tras subir la fila",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-02",
+      "tipo": "regla_aplicada",
+      "resumen": "Texto legal cambiado sin subir version ni fecha mientras sigue preliminar, como #66 RF-75 y #67 RF-77; una prueba existente fija version 0.1.",
+      "firma": "spec/texto-legal-sin-subir-version",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-55"],
+      "evidencia": [
+        { "ruta": "capausuario_nicho_juridico/lib/retencion.test.ts", "linea": 95, "extracto": "expect(TEXTOS_LEGALES.version).toBe(\"0.1\");" },
+        { "ruta": ".fabrica/tareas/67/01-spec-RF-77.md", "linea": 510, "extracto": "S19 · La frase de privacidad se suma sin subir `version` ni cambiar `fecha`" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "git diff del archivo legal sin líneas +/- con version:, fecha: o preliminar:",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-03",
+      "tipo": "dato_brain_falso",
+      "resumen": "El issue cita «§1.10 pantallas» y RN-09 como «sin variables no se envía»; §1.10 son proveedores de pago y RN-09 trata del correo y del pago.",
+      "firma": "spec/cita-del-pedido-no-coincide",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RN-09"],
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/82/issue.md", "linea": 14, "extracto": "capa estructural, §1.9 bienvenida o §1.10 pantallas … (RN-09)" },
+        { "ruta": "docs/brain/spec-mapa.md", "linea": 149, "extracto": "RN-09 | Sin proveedor de correo configurado, los avisos quedan en la" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-04",
+      "tipo": "leccion",
+      "resumen": "El redactor no puede leer la spec de un hermano que solo vive en su rama remota: sin git no hay git show, y la regla lo pide.",
+      "sintoma": "La Respuesta P1 nombra a #89 sobre el mismo archivo; su spec no está en el árbol de trabajo.",
+      "causa_raiz": "El agente redactor-spec tiene solo Read, Grep, Glob y Write; la regla de hermanos supone git show origin/<rama>.",
+      "solucion": "Spec escrita para las dos bases (S9) con criterios que valen en ambas.",
+      "prevencion": "Que el director copie a la carpeta de la tarea, o al prompt, la spec del hermano nombrado antes de lanzar al redactor.",
+      "firma": "factory/hermano-sin-spec-legible",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/82/issue.md", "linea": 38, "extracto": "El issue #89 reescribe completo `capausuario_nicho_juridico/lib/legal.ts`." },
+        { "comando": "Glob **/tareas/89/* en /home/user", "extracto": "No files found" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-05",
+      "tipo": "leccion",
+      "resumen": "El chequeo FA-137 de la spec rechaza una mención suelta «`git diff`» en Verifica (aunque el comando completo de arriba ya lleve la exclusión) y un «grep -rn» sobre una carpeta sin --exclude-dir=.fabrica.",
+      "sintoma": "RECHAZADO C16 (Verifica decía «el `git diff` y el `vitest` de arriba») y C18 (grep -rn \"escritura\" capabase_core/src/embudo/).",
+      "causa_raiz": "El chequeo mira cada aparición de git diff entre backticks y cada grep recursivo, no el comando completo que se cita.",
+      "solucion": "Verifica reescrito sin repetir «git diff» suelto; el grep recursivo pasó a grep -n sobre el único archivo de §4 de esa carpeta.",
+      "prevencion": "En la skill spec-factory: no repetir «git diff» como nombre en Verifica; un grep recursivo lleva siempre --exclude-dir=.fabrica o apunta a un archivo.",
+      "firma": "factory/fa137-mencion-suelta-git-diff",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/82/01-spec.md", "linea": 220, "extracto": "**Verifica:** los dos comandos de arriba, el de diff y el de vitest (S8)" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "node scripts/fabrica/estado.mjs avanzar 82 spec acepta la spec",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

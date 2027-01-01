@@ -1,0 +1,99 @@
+{
+  "version": 3,
+  "agente": "revisor-seguridad",
+  "modelo": "claude-fable-5-1",
+  "fecha": "2026-12-29T17:30:00Z",
+  "paso": "revision",
+  "vuelta": 1,
+  "issue": 84,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Escala de severidad · Contrato de riesgo", "util": "si" },
+      { "ruta": "CLAUDE.md", "seccion": "Reglas de oro", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/84/01-spec.md", "seccion": "§3, §4, §5, §6", "util": "si" },
+      { "ruta": ".fabrica/tareas/84/03-construccion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/84/04-gate.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/84/contexto.md", "util": "parcial" },
+      { "ruta": ".fabrica/brain/decisiones/DF-005-doppler-secretos.md", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-004-ambientes-dev-qa-prd.md", "util": "parcial" },
+      { "ruta": ".fabrica/brain/decisiones/DF-001-airtable-cerebro-make-transporte.md", "util": "no" },
+      { "ruta": "factory.config.json", "seccion": "riesgo.reglas_proyecto", "util": "si" },
+      { "ruta": "docs/brain/reglas/capa-servidor.md", "seccion": "RO-110", "util": "parcial" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Qué caracteres neutraliza safeFileName y dónde se rechaza un segmento .. en la ruta del adjunto?",
+        "donde_busco": ["docs/brain/INDICE.md", "docs/brain/reglas/capa-servidor.md"],
+        "respuesta_hallada_en": "capabase_core/src/util/misc.ts:39-46, capabase_core/src/storage/storage.ts:28-53 y capabase_core/src/readers/index.ts:59-65"
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "revisor-seguridad-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "La spec declaró «Nivel esperado: bajo» y que src/entrada/** no está en riesgo.reglas_proyecto; la config lo lista como alto.",
+      "sintoma": "01-spec.md §6 líneas 127-129 afirman que capabase_core/src/entrada/** no está en el contrato ni en riesgo.reglas_proyecto.",
+      "causa_raiz": "El redactor-spec leyó la tabla fija del contrato (referencia.md) y la skill reglas-proyecto (que solo nombra engine, auth y api), pero no contrastó con riesgo.reglas_proyecto de factory.config.json, que tiene 20 reglas más.",
+      "solucion": "Hallazgo baja en 05-rev-seguridad.json; el nivel real lo calcula riesgo.mjs desde la config, así que no hay salto.",
+      "prevencion": "Antes de escribir «Nivel esperado», correr node scripts/fabrica/riesgo.mjs sobre los archivos de §4 o leer riesgo.reglas_proyecto de la config; la skill reglas-proyecto podría listar todos los patrones altos del proyecto, no solo tres.",
+      "firma": "spec/nivel-esperado-vs-config",
+      "alcance": "proyecto",
+      "candidata_fabrica": true,
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/84/01-spec.md", "linea": 127, "extracto": "**Nivel esperado: bajo.** `capabase_core/src/entrada/**` no está en el contrato de riesgo ni en `riesgo.reglas_proyecto`." },
+        { "ruta": "factory.config.json", "linea": 236, "extracto": "\"patron\": \"capabase_core/src/entrada/**\", \"motivo\": \"correo de entrada: ruta pública con secreto que escribe y borra en la base de todos los SaaS\"" },
+        { "ruta": "scripts/fabrica/riesgo.mjs", "linea": 143, "extracto": "...filasDelProyecto(CFG.riesgo.reglas_proyecto)," }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/reglas-proyecto/SKILL.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Un check en alcance.mjs verificar <id>: si 01-spec.md §6 dice «Nivel esperado: bajo|medio» y riesgo.mjs da alto para algún archivo de §4, aviso.",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-02",
+      "tipo": "regla_aplicada",
+      "resumen": "Decodificar el nombre del adjunto antes del saneador y no después mantuvo cerrado el recorrido de ruta; C8 lo prueba de punta a punta.",
+      "sintoma": "decodeURIComponent puede producir /, \\\\, .. y caracteres de control a partir de texto que controla el remitente del correo.",
+      "solucion": "nombreAdjunto vive en leerAviso (brevo.ts:58-65); safeFileName (misc.ts:42), joinRel (storage.ts:33) y LocalStorage.abs (storage.ts:51) siguen aplicándose después, sin cambios. extensionOf(\"..\") devuelve \"\" y un nombre decodificado a .. no se elige.",
+      "prevencion": "Toda decodificación de texto de internet (URL, base64, formulario) va antes del saneador que ya existe, nunca en su salida; la prueba de seguridad usa ..%2F y comprueba la ruta exacta guardada y que storage.get la lee.",
+      "firma": "api/decodificar-antes-de-sanear",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-110", "RF-69"],
+      "evidencia": [
+        { "ruta": "capabase_core/src/entrada/brevo.ts", "linea": 61, "extracto": "return decodeURIComponent(crudo.replace(/\\+/g, \" \"));" },
+        { "ruta": "capabase_core/src/entrada/correo-entrada.ts", "linea": 264, "extracto": "const elegido = c.adjuntos.find((a) => isSupported(safeFileName(a.nombre)));" },
+        { "ruta": "capabase_core/test/correo-entrada.test.ts", "linea": 826, "extracto": "it(\"C8 · %2F decodificado no saca el adjunto de su carpeta\", ..." }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -n \"safeFileName(\" capabase_core/src/entrada/correo-entrada.ts debe seguir dando las líneas 264 y 268 mientras exista nombreAdjunto en brevo.ts.",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-03",
+      "tipo": "leccion",
+      "resumen": "El aviso de correo entrante de Brevo trae Attachments[].Name codificado como formulario (espacio → +, el resto → %XX); el nombre crudo no es seguro para mostrar ni para elegir el tipo.",
+      "sintoma": "Un solo correo real en dev mostró el nombre con + y %C3%AD en «Por asociar» (issue #84).",
+      "causa_raiz": "El proveedor entrega el nombre codificado y el código lo copiaba tal cual; isSupported veía %2Etxt sin extensión.",
+      "solucion": "Decodificar en leerAviso con R1–R3 (01-spec.md §3) y dejar el saneado donde estaba.",
+      "prevencion": "En cualquier proyecto que reciba correo entrante de Brevo: decodificar Attachments[].Name como formulario, con try/catch y conservando el crudo si falla, antes del saneador de nombres; probar con un nombre que decodifique a ..%2F.",
+      "firma": "brevo/nombre-adjunto-codificado",
+      "alcance": "plataforma:brevo",
+      "candidata_fabrica": true,
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/84/issue.md", "linea": 22, "extracto": "| Lo que muestra la app | `Borrador+notar%C3%ADa+con+diferencia+-+...pdf` |" },
+        { "ruta": "capabase_core/src/entrada/brevo.ts", "linea": 99, "extracto": ".map((a) => ({ nombre: nombreAdjunto(texto(a.Name)), largo: Number(a.ContentLength) || 0, token: texto(a.DownloadToken) }))" }
+      ],
+      "destino_sugerido": "dato_brain",
+      "destino_ruta": "docs/brain/puesta-en-marcha.md",
+      "verificable_con_codigo": false,
+      "dato_con_fecha": { "ruta": "capabase_core/src/entrada/brevo.ts", "clase": "otro", "verificado": "2026-12-29", "ambiente": "dev" },
+      "severidad": "baja",
+      "confianza": "inferida"
+    }
+  ]
+}

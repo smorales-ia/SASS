@@ -1,0 +1,63 @@
+{
+  "version": 3,
+  "issue": 84,
+  "agente": "director",
+  "modelo": "claude-opus-5-5",
+  "sesion": "cse_012gisQLacMRVMWGedZ4U1yP",
+  "fecha": "2026-12-29T17:27:23Z",
+  "paso": "pr",
+  "operacion": {
+    "minutos": 39,
+    "relanzados": [
+      {
+        "agente": "probador-gate",
+        "motivo": "primer gate rojo en typecheck y build por «@sentry/nextjs» sin resolver en el nicho jurídico: el node_modules del contenedor venía del checkout inicial y la mezcla de dev cambió pnpm-lock.yaml y capausuario_nicho_juridico/package.json. mezcla.mjs dijo AL DÍA; el director corrió pnpm install --frozen-lockfile y relanzó el gate una vez: verde"
+      }
+    ],
+    "bloqueos_guardia": []
+  },
+  "lecturas": {
+    "archivos": [],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "director-01",
+      "tipo": "leccion",
+      "resumen": "Tras una mezcla de dev que cambia pnpm-lock.yaml, el node_modules del contenedor queda viejo y probador-gate no reinstala: hay que instalar tras esa mezcla.",
+      "firma": "gate/node-modules-viejo-tras-mezcla",
+      "alcance": "factory",
+      "reglas_relacionadas": [],
+      "fuga": false,
+      "evidencia": [
+        {
+          "comando": "git diff --stat <checkout inicial> HEAD -- pnpm-lock.yaml",
+          "extracto": "pnpm-lock.yaml | 833 +++-"
+        }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "verificable_con_codigo": true,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "director-02",
+      "tipo": "leccion",
+      "resumen": "La spec esperó riesgo bajo para capabase_core/src/entrada/** y la config lo marca alto; el redactor-spec debe contrastar con riesgo.mjs.",
+      "firma": "spec/nivel-riesgo-esperado-sin-config",
+      "alcance": "factory",
+      "reglas_relacionadas": [],
+      "fuga": false,
+      "evidencia": [
+        {
+          "comando": "node scripts/fabrica/riesgo.mjs origin/dev HEAD",
+          "extracto": "alto · capabase_core/src/entrada/**"
+        }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

@@ -83,16 +83,18 @@ describe("RF-75 · retención del nicho", () => {
 });
 
 describe("RF-77 · política de privacidad", () => {
-  it("RF-77 · C35 · la política dice qué se borra en la carpeta externa", () => {
-    const politica = conTitulo(TEXTOS_LEGALES.privacidad, "Cuánto tiempo los guardamos") as { parrafos: string[] };
-    expect(politica.parrafos).toHaveLength(2);
-    expect(politica.parrafos[0].startsWith("Las operaciones, con sus documentos, se conservan el plazo que elige el administrador de tu estudio;")).toBe(true);
-    expect(
-      politica.parrafos[0].endsWith(
-        "tiempos de cada etapa. En tu carpeta de OneDrive o Google Drive se borran solo los archivos que la app creó y que nadie cambió, mientras siga conectada; los demás los administras tú.",
-      ),
-    ).toBe(true);
-    expect(TEXTOS_LEGALES.version).toBe("0.1");
-    expect(TEXTOS_LEGALES.fecha).toBe("2026-12-22");
+  // Tarea 89 (C4 y C5): la versión y la fecha las comprueba `legal.test.ts` (C1)
+  it("RF-77 · C35 · la política dice qué se borra en la carpeta externa", async () => {
+    const unidos = (titulo: string) => {
+      const seccion = conTitulo(TEXTOS_LEGALES.privacidad, titulo) as { parrafos: string[] } | undefined;
+      expect(seccion, `falta la sección «${titulo}»`).toBeDefined();
+      return seccion!.parrafos.join(" ");
+    };
+    const dias = (pack as unknown as { defaultRetentionDays?: number }).defaultRetentionDays;
+    expect(dias).toBe(730);
+    const { PLAZOS_RETENCION } = await cargar();
+    expect(PLAZOS_RETENCION.find((p) => p.value === dias)?.label).toBe("24 meses");
+    expect(unidos("Cuánto tiempo los guardamos")).toContain("24 meses si no lo cambia");
+    expect(unidos("Qué pasa si das de baja la cuenta")).toContain("La baja no borra los archivos que la app dejó en tu carpeta de OneDrive o Google Drive");
   });
 });

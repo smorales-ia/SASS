@@ -1,0 +1,36 @@
+{
+  "version": 3,
+  "issue": 46,
+  "agente": "revisor-codigo",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-29T17:17:00Z",
+  "paso": "revision",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Escala de severidad", "util": "si" },
+      { "ruta": "docs/brain/reglas/capa-servidor.md", "seccion": "RO-110, RO-118", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/46/01-spec.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/46/contexto.md", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-codigo-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Un guardia que cuenta llamadas con el argumento literal no ve una ruta nueva con otro tope o receptor; el patrón debe contar la función, no sus argumentos",
+      "firma": "tests/guardia-conteo-atado",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-110"],
+      "evidencia": [
+        { "ruta": "capabase_core/test/topes-cuerpo.test.ts", "linea": 319, "extracto": "cuantas(/await formularioConTope\\(req, app\\.maxFileBytes\\)/g)" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "contar /await (?:formularioConTope|cuerpoDeArchivo)\\(req, (?!maxBytes\\b)/g y exigir filas = sitios + 1",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

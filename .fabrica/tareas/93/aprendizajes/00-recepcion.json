@@ -1,0 +1,60 @@
+{
+  "version": 3,
+  "issue": 93,
+  "agente": "recepcion",
+  "modelo": "claude-haiku-5-5",
+  "fecha": "2026-12-29T18:10:00Z",
+  "paso": "recepcion",
+  "lecturas": {
+    "archivos": [
+      { "ruta": "CLAUDE.md", "seccion": "Reglas de oro", "util": "si" },
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Carpeta de una tarea · Contrato de riesgo", "util": "si" },
+      { "ruta": "docs/brain/INDICE.md", "seccion": "Núcleo y Spec", "util": "si" },
+      { "ruta": "docs/brain/spec-mapa.md", "seccion": "RN-10, RF-58..RF-61", "util": "si" },
+      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "seccion": "§1.13 (líneas 178-197)", "util": "si" },
+      { "ruta": "docs/brain/reglas/capa-servidor.md", "seccion": "RO-110, RO-118", "util": "parcial" },
+      { "ruta": "docs/brain/reglas/tests.md", "seccion": "RO-99", "util": "parcial" },
+      { "ruta": "docs/brain/decisiones/ADR-045-interfaz-generica-v2.md", "seccion": "título", "util": "parcial" },
+      { "ruta": "factory.config.json", "seccion": "interfaces, commits.tipos", "util": "si" },
+      { "ruta": "capabase_core/src/engine/values.ts", "seccion": "longtext (línea 46)", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Qué RF de la Spec cubre el aviso de persona sin etiqueta de matriz al generar, y el límite de longtext?",
+        "donde_busco": ["docs/brain/INDICE.md", "docs/brain/spec-mapa.md §1.13", "Grep de 4.000 y longtext en la Spec"],
+        "respuesta_hallada_en": "ninguna RF la cubre; el issue trae el texto literal"
+      },
+      {
+        "pregunta": "¿Dónde está la pantalla del formulario de operación que muestra el error 400 de un campo?",
+        "donde_busco": ["docs/brain/INDICE.md", "Grep en capabase_core/src por longtext"],
+        "respuesta_hallada_en": ""
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "recepcion-01",
+      "tipo": "dato_brain_falso",
+      "resumen": "El INDICE no ubica la pantalla de formulario de operación del nicho jurídico.",
+      "firma": "brain/indice",
+      "evidencia": [{ "ruta": "docs/brain/INDICE.md", "extracto": "no hay fila para pantallas de la operación" }],
+      "destino_sugerido": "indice",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida",
+      "alcance": "proyecto"
+    },
+    {
+      "id": "recepcion-02",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "El issue cita RF-61 (mantenedores) para un cambio que no lo toca; la Spec no tiene RF del aviso de persona sin etiqueta.",
+      "firma": "spec/rf-desalineado",
+      "evidencia": [{ "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "linea": 191, "extracto": "RF-61 Mantenedores completos" }],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida",
+      "alcance": "proyecto"
+    }
+  ]
+}

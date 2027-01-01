@@ -1,0 +1,14 @@
+{
+  "ok": true,
+  "sha": "5f539d89d50eba225e15cf9eb0544202a91ee1d3",
+  "pasos": [
+    { "nombre": "typecheck", "ok": true, "resumen": "tsc --noEmit sin errores en todos los paquetes" },
+    { "nombre": "lint", "ok": true, "resumen": "0 errores; 7 avisos de deuda conocida en capausuario_nicho_juridico (no cuentan)" },
+    { "nombre": "test", "ok": true, "resumen": "capabase_core 1538/1538 (129 archivos); capa_estructura_sass 348/348 (69); nicho_generico 14/14 (6); nicho_juridico 180/180 (44). Con TZ=UTC" },
+    { "nombre": "test:hooks", "ok": true, "resumen": "node --test: 1052 pruebas, 1025 pasan, 0 fallan, 27 omitidas" },
+    { "nombre": "brain:check", "ok": true, "resumen": "ERRORES (0); AVISOS (196), no cuentan para el gate" },
+    { "nombre": "spec:check", "ok": true, "resumen": "docs/brain/spec-mapa.md al día (sha d3491f382fae33e1)" },
+    { "nombre": "build", "ok": true, "resumen": "build de los paquetes terminó (Done) en la sesión de la nube" }
+  ],
+  "fecha": "2026-12-29T21:21:25Z"
+}

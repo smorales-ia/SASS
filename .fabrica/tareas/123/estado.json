@@ -1,0 +1,91 @@
+{
+  "id": "123",
+  "titulo": "Cobro: volver a contratar tras un pago manual no deja dos suscripciones",
+  "rama": "fabrica/123-cobro-volver-contratar-pago-manual",
+  "etapa": "cerrada",
+  "vueltas": 1,
+  "riesgo": "alto",
+  "bloqueo": null,
+  "espera": null,
+  "historial": [
+    {
+      "etapa": "recepcion",
+      "resultado": "iniciada",
+      "fecha": "2026-12-29T22:05:44.580Z",
+      "sesion": "cse_012gisQNEGHWXBxh8Ng4p5Vv"
+    },
+    {
+      "etapa": "recepcion",
+      "resultado": "ok",
+      "fecha": "2026-12-29T22:06:46.883Z",
+      "sesion": "cse_012gisQNEGHWXBxh8Ng4p5Vv"
+    },
+    {
+      "etapa": "spec",
+      "resultado": "ok",
+      "fecha": "2026-12-29T22:11:49.821Z",
+      "sesion": "cse_012gisQNEGHWXBxh8Ng4p5Vv"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "rojo",
+      "fecha": "2026-12-29T22:13:58.384Z",
+      "sesion": "cse_012gisQNEGHWXBxh8Ng4p5Vv"
+    },
+    {
+      "etapa": "construccion",
+      "resultado": "ok",
+      "fecha": "2026-12-29T22:19:12.000Z",
+      "sesion": "cse_012gisQNEGHWXBxh8Ng4p5Vv"
+    },
+    {
+      "etapa": "gate",
+      "resultado": "en espera: relevo de sesión · corte: límite de uso · reset 2026-12-30T00:20:00.000Z",
+      "fecha": "2026-12-29T22:26:16.773Z",
+      "sesion": "cse_012gisQNEGHWXBxh8Ng4p5Vv"
+    },
+    {
+      "etapa": "gate",
+      "resultado": "reanudada",
+      "fecha": "2026-12-29T23:53:03.777Z",
+      "sesion": "cse_019NUukBFBA6FB5ZTKEZ4Xsm"
+    },
+    {
+      "etapa": "gate",
+      "resultado": "verde",
+      "fecha": "2026-12-30T00:10:05.723Z",
+      "sesion": "cse_019NUukBFBA6FB5ZTKEZ4Xsm"
+    },
+    {
+      "etapa": "revision",
+      "resultado": "aprobado 2 · cambios 0 · bloqueante 0",
+      "fecha": "2026-12-30T00:12:40.863Z",
+      "sesion": "cse_019NUukBFBA6FB5ZTKEZ4Xsm"
+    },
+    {
+      "etapa": "aprobacion",
+      "resultado": "listo",
+      "fecha": "2026-12-30T00:13:45.414Z",
+      "sesion": "cse_019NUukBFBA6FB5ZTKEZ4Xsm"
+    },
+    {
+      "etapa": "riesgo",
+      "resultado": "alto",
+      "fecha": "2026-12-30T00:14:42.280Z",
+      "sesion": "cse_019NUukBFBA6FB5ZTKEZ4Xsm"
+    },
+    {
+      "etapa": "auditoria",
+      "resultado": "PASA",
+      "fecha": "2026-12-30T00:22:53.892Z",
+      "sesion": "cse_019NUukBFBA6FB5ZTKEZ4Xsm"
+    },
+    {
+      "etapa": "pr",
+      "resultado": "https://github.com/smorales-ia/SASS/pull/125",
+      "fecha": "2026-12-30T00:24:42.817Z",
+      "sesion": "cse_019NUukBFBA6FB5ZTKEZ4Xsm"
+    }
+  ],
+  "issue_huella": "bce4b0687417bb45"
+}

@@ -17,15 +17,17 @@
  *   contratar, sin llamarlo ni cambiar nada → proveedor → sin `cancelarAlFinal`.
  *
  * Primero el proveedor y después el cambio local: si el proveedor falla, el error sale como 500 genérico del handler y la
- * suscripción queda igual. El proveedor es el de la suscripción (`manual` si falta, sin llamadas externas); si su pasarela
- * ya no es la elegida (se quitaron sus variables), tampoco hay a quién llamar. La regla del estado se mira otra vez dentro
+ * suscripción queda igual. El proveedor es la pasarela de la suscripción viva, aunque el último pago haya sido manual
+ * (#92 · S1–S2); sin ella, el de la suscripción (`manual` si falta, sin llamadas externas); si su pasarela no se sabe o ya
+ * no es la elegida (se quitaron sus variables), tampoco hay a quién llamar. La regla del estado se mira otra vez dentro
  * del `update` (`plataforma/suscripciones.ts`).
  */
 import type { Avisos } from "../avisos/avisos";
+import { avisarConversion } from "../embudo/conversion";
 import { PANTALLA_PLAN, enlaceApp } from "../plataforma/acciones";
 import { exigirMiembrosParaPlan } from "../plataforma/limites";
 import { planPorId } from "../plataforma/planes";
-import { canceladaEnPasarela, type Suscripciones } from "../plataforma/suscripciones";
+import { canceladaEnPasarela, pasarelaDeSuscripcion, suscripcionViva, type Suscripciones } from "../plataforma/suscripciones";
 import type { Store } from "../store/store";
 import type { Org, Session, Suscripcion } from "../types";
 import { formatDateLong, santiagoDay } from "../util/chile";
@@ -56,6 +58,8 @@ export interface DepsCambios {
 }
 
 export interface DepsCierre {
+  /** Para el aviso `cuenta_cancelada` al embudo de venta (issue #82) */
+  store: Store;
   suscripciones: Pick<Suscripciones, "cerrarCancelacion">;
   avisos: Pick<Avisos, "emitir">;
   cobro: { readonly proveedor: ProveedorCobro };
@@ -63,12 +67,17 @@ export interface DepsCierre {
 
 /**
  * El adaptador al que se avisa un cambio de la suscripción; `null` = cobro manual, sin llamada externa. `GET account` lo
- * usa para decir si el plan se puede reanudar (`plataforma/cuenta.ts`)
+ * usa para decir si el plan se puede reanudar (`plataforma/cuenta.ts`). Con una suscripción viva (#92 · S1) es su
+ * pasarela (S2), aunque el último pago haya sido manual; desconocida, nadie. Sin suscripción viva, el `proveedor` del
+ * último pago, como antes
  */
 export function proveedorDe(cobro: { readonly proveedor: ProveedorCobro }, sus: Suscripcion): ProveedorCobro | null {
-  const id = sus.proveedor ?? "manual";
-  return id !== "manual" && cobro.proveedor.id === id ? cobro.proveedor : null;
+  const id = suscripcionViva(sus) ? pasarelaDeSuscripcion(sus) : (sus.proveedor ?? "manual");
+  return !!id && id !== "manual" && cobro.proveedor.id === id ? cobro.proveedor : null;
 }
+
+/** Una pasarela cobra la cuenta (RN-07 · #92 · S9): tiene una suscripción viva o el último pago fue de una pasarela */
+const cobraPorPasarela = (sus: Suscripcion) => suscripcionViva(sus) || (sus.proveedor ?? "manual") !== "manual";
 
 // ───────────── reglas del estado: se miran antes del proveedor y otra vez dentro del `update` ─────────────
 function exigirEnCurso(x: Suscripcion): void {
@@ -105,7 +114,7 @@ export async function cambiarPlan(deps: DepsCambios, s: Session, input: { planId
   reglaCambio(sus);
   await exigirMiembrosParaPlan(deps.store, orgId, plan);
   // una pasarela no cobra un plan sin precio: ese plan se coordina a mano (RN-07); con cobro manual se permite
-  if ((sus.proveedor ?? "manual") !== "manual" && !plan.precioMensual) throw new HttpError(409, PLAN_A_CONVENIR);
+  if (cobraPorPasarela(sus) && !plan.precioMensual) throw new HttpError(409, PLAN_A_CONVENIR);
   await proveedorDe(deps.cobro, sus)?.cambiarPlan(sus, plan);
   await deps.suscripciones.fijarPlanProximo(orgId, plan.id, reglaCambio);
 }
@@ -135,6 +144,7 @@ export async function reanudarPlan(deps: DepsCambios, s: Session, ahora: Date = 
  * queda cancelada; su error sube y la cuenta queda igual, sin aviso), después `suspendida (cancelacion)` y el
  * `cuenta_suspendida` a los admins con período = el `periodoFin` cerrado. Si la pasarela ya informó cancelada la
  * suscripción pagada (`suscripcionExternaCancelada` igual a `suscripcionExterna`, #63 RF-23), no se le pide de nuevo.
+ * Una empresa que llegó desde el embudo de venta le avisa `cuenta_cancelada` (issue #82 · P2), sin esperarlo.
  * `false` si la cuenta ya no estaba para cerrar.
  */
 export async function cerrarCancelacionVencida(deps: DepsCierre, org: Org, sus: Suscripcion, ahora: Date): Promise<boolean> {
@@ -142,6 +152,7 @@ export async function cerrarCancelacionVencida(deps: DepsCierre, org: Org, sus: 
   if (proveedor?.cerrarCancelacion) await proveedor.cerrarCancelacion(sus);
   const cerrada = await deps.suscripciones.cerrarCancelacion(org.id, ahora);
   if (!cerrada) return false;
+  void avisarConversion(deps.store, org.id, "cuenta_cancelada");
   await deps.avisos.emitir("cuenta_suspendida", { orgId: org.id, periodo: cerrada.periodoFin, empresa: org.name, motivo: MOTIVO_CANCELACION, enlace: enlaceApp(PANTALLA_PLAN) });
   return true;
 }

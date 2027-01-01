@@ -1,0 +1,73 @@
+{
+  "version": 3,
+  "issue": 92,
+  "agente": "revisor-riesgo",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-29T22:00:00Z",
+  "paso": "riesgo",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Contrato de riesgo", "util": "si" },
+      { "ruta": ".fabrica/tareas/92/01-spec.md", "seccion": "§6 Riesgos y supuestos", "util": "si" },
+      { "ruta": ".fabrica/tareas/92/03-construccion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/92/06-aprobacion.json", "seccion": "descartes", "util": "si" },
+      { "ruta": "factory.config.json", "seccion": "riesgo.reglas_proyecto", "util": "si" },
+      { "ruta": "capabase_core/src/plataforma/suscripciones.ts", "seccion": "pagoConfirmado", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-riesgo-01",
+      "tipo": "regla_aplicada",
+      "resumen": "riesgo.reglas_proyecto de cobro/**, plataforma/** y avisos/** dejó #92 en alto sin depender del juicio; el juicio solo lo confirmó",
+      "firma": "factory/riesgo-reglas-proyecto-cobro",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "comando": "node scripts/fabrica/riesgo.mjs origin/dev HEAD", "extracto": "\"nivel\": \"alto\", \"auto_merge\": false; 8 motivos en avisos/**, cobro/** y plataforma/**" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "ya cubierto por riesgo.reglas_proyecto en factory.config.json",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-riesgo-02",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Un campo nuevo en `interface Suscripcion` de capabase_core/src/types.ts es un dato persistido de la máquina de estados y el script no lo marca por sí solo",
+      "sintoma": "#92 agrega `Suscripcion.proveedorSuscripcion` (marca guardada en `suscripciones`); riesgo.mjs no lista types.ts y el alto vino solo porque el mismo PR tocó plataforma/**",
+      "causa_raiz": "Las reglas por ruta no distinguen en types.ts los tipos persistidos (Suscripcion) de los de presentación (DetalleEmpresa)",
+      "prevencion": "Que el script suba a alto un cambio dentro de `export interface Suscripcion` de types.ts, aunque el PR no toque plataforma/**",
+      "firma": "factory/riesgo-tipo-persistido-suscripcion",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "capabase_core/src/types.ts", "linea": 1470, "extracto": "proveedorSuscripcion?: string;" }
+      ],
+      "destino_sugerido": "check_ci",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "riesgo.reglas_proyecto con patrón de contenido: líneas agregadas o quitadas de capabase_core/src/types.ts dentro del bloque `export interface Suscripcion {` → alto, motivo «marca o estado nuevo de la suscripción (skill plataforma-datos)»",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-riesgo-03",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Un plazo que descansa en el comportamiento de la pasarela (DIAS_ESPERA_PASARELA, reintentos de Mercado Pago) es un cambio que el gate no puede verificar con fetch simulado",
+      "sintoma": "morosidad.ts abre mora a los 12 días tras periodoFin suponiendo que la pasarela termina sus reintentos en ese plazo; las pruebas solo simulan la búsqueda",
+      "causa_raiz": "El supuesto sobre la API externa no está marcado como POR_CONFIRMAR y las reglas por ruta no lo distinguen",
+      "prevencion": "Marcar alto una constante nueva de días o plazo en cobro/** cuyo comentario nombre a la pasarela o sus reintentos",
+      "firma": "factory/riesgo-plazo-supuesto-pasarela",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "capabase_core/src/cobro/morosidad.ts", "linea": 55, "extracto": "export const DIAS_ESPERA_PASARELA = 12;" }
+      ],
+      "destino_sugerido": "check_ci",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "regla de contenido en riesgo.mjs: línea agregada en capabase_core/src/cobro/** que case /export const DIAS_\\w+ = \\d+/ → alto, motivo «plazo de cobro nuevo que el gate no verifica contra la pasarela real»",
+      "severidad": "baja",
+      "confianza": "inferida"
+    }
+  ]
+}

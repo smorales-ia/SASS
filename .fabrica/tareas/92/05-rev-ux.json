@@ -1,0 +1,20 @@
+{
+  "revisor": "ux",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "capa_estructura_sass/src/plataforma/detalle-empresa.tsx",
+      "linea": 70,
+      "detalle": "El aviso de registrar pago es el literal del issue (C19) y no dice qué implica: el pago manual no detiene el cobro automático, así que la empresa puede pagar dos veces.",
+      "sugerencia": "Mejora opcional, requiere cambiar el literal en la spec y en la prueba: «Esta cuenta tiene un cobro automático activo. Registrar el pago no lo detiene.»"
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capa_estructura_sass/src/plataforma/detalle-empresa.tsx",
+      "linea": 69,
+      "detalle": "El aviso nuevo dice «pasarela» y los diálogos de la misma consola dicen «procesador de pagos»: dos nombres para lo mismo. La spec pide el literal del issue (§6, «Aviso»), por eso no bloquea.",
+      "sugerencia": "Unificar el término en una tarea aparte; si se cambia este: «El cobro automático sigue activo en el procesador de pagos. Suspender no lo detiene.»"
+    }
+  ]
+}

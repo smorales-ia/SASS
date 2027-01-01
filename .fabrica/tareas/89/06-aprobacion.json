@@ -1,0 +1,12 @@
+{
+  "decision": "listo",
+  "vuelta": 3,
+  "pendientes": [],
+  "descartes": [
+    {
+      "origen": "C11",
+      "hallazgo": "capausuario_nicho_juridico/lib/legal.ts:197 y :206 — el archivo no es idéntico al Anexo A: trae los dos textos del aviso al sitio de ventas de #82",
+      "razon": "La skill reglas-proyecto §Mensajes gana sobre la spec y exige que el texto legal diga lo que hace el código. capabase_core/src/embudo/conversion.ts:131 envía esos datos al sitio de ventas, y el test vigente de dev capausuario_nicho_juridico/lib/legal.test.ts («tarea 82 · C15») exige esa frase. Medido en HEAD 192427e: el comando de C11 muestra solo «196a197 >» y «204a206 >», dos líneas agregadas y ninguna `<`. El resto del archivo es literal al Anexo A. El redactor puede sumar esas dos líneas al Anexo A para que el comando salga sin salida."
+    }
+  ]
+}

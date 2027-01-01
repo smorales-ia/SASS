@@ -1,0 +1,55 @@
+{
+  "version": 3,
+  "issue": 90,
+  "agente": "revisor-riesgo",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-29T20:30:00Z",
+  "paso": "riesgo",
+  "vuelta": 3,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Contrato de riesgo", "util": "si" },
+      { "ruta": ".fabrica/tareas/90/01-spec.md", "seccion": "§6 Riesgos y supuestos", "util": "si" },
+      { "ruta": ".fabrica/tareas/90/03-construccion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/90/05-rev-seguridad.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/90/05-rev-codigo.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/90/06-aprobacion.json", "seccion": "descartes (vacío)", "util": "parcial" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-riesgo-01",
+      "tipo": "regla_aplicada",
+      "resumen": "El script ya marca alto cobro/** y engine/**: la baja que cancela suscripciones reales queda para el responsable sin subida por juicio.",
+      "firma": "factory/riesgo-cobro-engine-alto",
+      "alcance": "proyecto",
+      "evidencia": [
+        {
+          "comando": "node scripts/fabrica/riesgo.mjs origin/dev HEAD",
+          "extracto": "\"nivel\": \"alto\" · capabase_core/src/cobro/baja.ts (cobro/**) · capabase_core/src/engine/capabase.ts (engine/**)"
+        }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Ya cubierto por riesgo.reglas_proyecto (capabase_core/src/cobro/** y capabase_core/src/engine/** en alto).",
+      "severidad": "alta",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-riesgo-02",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "Baja con cobro manual y suscripción de pasarela viva no cancela la pasarela; además falta saber qué responde un segundo DELETE de Lemon Squeezy.",
+      "firma": "api/baja-cobro-pasarela-pendiente",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "capabase_core/src/cobro/baja.ts", "linea": 25 },
+        { "ruta": ".fabrica/tareas/90/01-spec.md", "linea": 366 }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "inferida"
+    }
+  ]
+}

@@ -1,0 +1,64 @@
+{
+  "version": 3,
+  "issue": 46,
+  "agente": "probador-rojo",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-29T17:06:00Z",
+  "paso": "pruebas",
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "util": "si" },
+      { "ruta": "CLAUDE.md", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/46/01-spec.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/46/contexto.md", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "probador-rojo-01",
+      "tipo": "leccion",
+      "resumen": "node_modules presente pero atrasado: typecheck falla en el jurídico por un paquete declarado y no instalado; `test -d node_modules` no lo detecta",
+      "firma": "entorno/node-modules-atrasado",
+      "alcance": "factory",
+      "reglas_relacionadas": [],
+      "evidencia": [
+        { "comando": "pnpm typecheck", "extracto": "capausuario_nicho_juridico typecheck: instrumentation.ts(1,25): error TS2307: Cannot find module '@sentry/nextjs' or its corresponding type declarations." },
+        { "comando": "test -d node_modules/@sentry/nextjs (en capausuario_nicho_juridico)", "extracto": "no instalado; package.json:18 declara \"@sentry/nextjs\": \"11.29.0\"" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "correr `pnpm install --frozen-lockfile` antes del typecheck aunque node_modules exista",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "probador-rojo-02",
+      "tipo": "leccion",
+      "resumen": "En una tarea de tipo test el candado impide copiar src a una carpeta temporal para comprobar que el guardia nuevo se pone rojo",
+      "firma": "factory/probador-sin-mutacion",
+      "alcance": "factory",
+      "evidencia": [
+        { "comando": "cp -r capabase_core/src capabase_core/test <carpeta temporal>", "extracto": "Bloqueado por el candado de probador-rojo (.claude/hooks/candado.mjs): «capabase_core/src» es una carpeta con archivos que probador-rojo no puede escribir: nombra los archivos exactos." }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "probador-rojo-03",
+      "tipo": "leccion",
+      "resumen": "typescript 7 no expone createSourceFile: una prueba que lee código fuente no puede apoyarse en su árbol sintáctico",
+      "firma": "tests/typescript-sin-api-js",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "comando": "node -e 'const ts=require(\"typescript\");console.log(ts.version, typeof ts.createSourceFile)' (en capabase_core)", "extracto": "7.0.2 undefined" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

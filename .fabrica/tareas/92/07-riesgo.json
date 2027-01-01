@@ -1,0 +1,41 @@
+{
+  "nivel": "alto",
+  "motivos": [
+    "script: capabase_core/src/avisos/catalogo.ts — alto — correos reales a personas de todos los SaaS: un envío no se deshace (capabase_core/src/avisos/**)",
+    "script: capabase_core/src/avisos/textos.ts — alto — correos reales a personas de todos los SaaS: un envío no se deshace (capabase_core/src/avisos/**)",
+    "script: capabase_core/src/cobro/baja.ts — alto — cobro y notificaciones de pago de todos los SaaS (capabase_core/src/cobro/**)",
+    "script: capabase_core/src/cobro/cambios.ts — alto — cobro y notificaciones de pago de todos los SaaS (capabase_core/src/cobro/**)",
+    "script: capabase_core/src/cobro/contratar.ts — alto — cobro y notificaciones de pago de todos los SaaS (capabase_core/src/cobro/**)",
+    "script: capabase_core/src/cobro/morosidad.ts — alto — cobro y notificaciones de pago de todos los SaaS (capabase_core/src/cobro/**)",
+    "script: capabase_core/src/plataforma/consola.ts — alto — operadores, planes, límites y estado de cuenta de todos los SaaS (capabase_core/src/plataforma/**)",
+    "script: capabase_core/src/plataforma/suscripciones.ts — alto — operadores, planes, límites y estado de cuenta de todos los SaaS (capabase_core/src/plataforma/**)",
+    "juicio: capabase_core/src/cobro/baja.ts — alto — confirma el nivel del script, sin subirlo (ya es el máximo): la baja borra los datos de la empresa (irreversible) y ahora, con una suscripción viva pagada a mano después, cancela antes en la pasarela real con `anular`/`cancelar`; una cancelación en Mercado Pago no se deshace desde aquí",
+    "juicio: capabase_core/src/cobro/cambios.ts — alto — `proveedorDe` pasa a elegir la pasarela por `pasarelaDeSuscripcion`: cancelar, reanudar, cambiar de plan y el cierre de la cancelación hacen ahora `PUT /preapproval/{id}` reales (paused, authorized, canceled, monto nuevo) en cuentas en las que hoy no llamaban a nadie (escritura externa en producción)",
+    "juicio: capabase_core/src/cobro/morosidad.ts — alto — transición nueva en la máquina de estados (skill plataforma-datos §Estados): `activa` → `pago_pendiente` para la cuenta por pasarela con `periodoFin` vencido hace más de `DIAS_ESPERA_PASARELA` = 12 días, con `pago_fallido` a los admins y `operador_cobro_vencido` a los operadores, en la tarea diaria de todos los nichos. El plazo descansa en un supuesto sobre los reintentos de la pasarela que el gate (fetch simulado) no puede verificar",
+    "juicio: capabase_core/src/types.ts — alto — marca nueva persistida `Suscripcion.proveedorSuscripcion` en la colección `suscripciones`; la escribe `pagoConfirmado` y la borra el pago manual que suelta la pagada cancelada (dicho en su comentario, como pide plataforma-datos). El script no cubre `types.ts`; el nivel ya es alto por `plataforma/**`",
+    "juicio: capabase_core/src/cobro/contratar.ts — alto — 409 nuevo para `suspendida (operador)` antes de anular e `iniciar`: corta un camino de cobro; cubierto por C1, C2 y la inversión de `cobro-manual.test.ts` (RO-99)",
+    "juicio: capa_estructura_sass/src/plataforma/detalle-empresa.tsx — bajo — solo dos avisos literales en el `advertencia` de `DialogoAccion`, condicionados a `cobroAutomatico`; cubiertos por C19 y C20",
+    "juicio: 06-aprobacion.json — sin subida — `descartes` vacío y ningún hallazgo `alta` abierto (los cuatro revisores aprobaron con solo `baja`)",
+    "juicio: pruebas y gate — sin subida — la lógica nueva tiene prueba (C1–C26 en capabase_core/test/ y capa_estructura_sass); entre el sha del gate (5f539d8) y HEAD no cambió ningún archivo fuera de .fabrica/"
+  ],
+  "auto_merge": false,
+  "script": {
+    "nivel": "alto",
+    "auto_merge": false,
+    "motivos": [
+      { "archivo": "capabase_core/src/avisos/catalogo.ts", "nivel": "alto", "regla": "correos reales a personas de todos los SaaS: un envío no se deshace (capabase_core/src/avisos/**)" },
+      { "archivo": "capabase_core/src/avisos/textos.ts", "nivel": "alto", "regla": "correos reales a personas de todos los SaaS: un envío no se deshace (capabase_core/src/avisos/**)" },
+      { "archivo": "capabase_core/src/cobro/baja.ts", "nivel": "alto", "regla": "cobro y notificaciones de pago de todos los SaaS (capabase_core/src/cobro/**)" },
+      { "archivo": "capabase_core/src/cobro/cambios.ts", "nivel": "alto", "regla": "cobro y notificaciones de pago de todos los SaaS (capabase_core/src/cobro/**)" },
+      { "archivo": "capabase_core/src/cobro/contratar.ts", "nivel": "alto", "regla": "cobro y notificaciones de pago de todos los SaaS (capabase_core/src/cobro/**)" },
+      { "archivo": "capabase_core/src/cobro/morosidad.ts", "nivel": "alto", "regla": "cobro y notificaciones de pago de todos los SaaS (capabase_core/src/cobro/**)" },
+      { "archivo": "capabase_core/src/plataforma/consola.ts", "nivel": "alto", "regla": "operadores, planes, límites y estado de cuenta de todos los SaaS (capabase_core/src/plataforma/**)" },
+      { "archivo": "capabase_core/src/plataforma/suscripciones.ts", "nivel": "alto", "regla": "operadores, planes, límites y estado de cuenta de todos los SaaS (capabase_core/src/plataforma/**)" }
+    ],
+    "lineas": 170,
+    "lineas_fabrica": 1307,
+    "lineas_tests": 833,
+    "archivos": 41,
+    "confirmacion": null
+  }
+}

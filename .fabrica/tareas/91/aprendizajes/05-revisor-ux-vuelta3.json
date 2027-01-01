@@ -1,0 +1,33 @@
+{
+  "version": 3,
+  "issue": 91,
+  "agente": "revisor-ux",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-29T20:23:26Z",
+  "paso": "revision",
+  "vuelta": 3,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/91/01-spec.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/91/03-construccion.md", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-ux-01",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "El aviso de un pago de empresa inexistente remite a la consola, donde no hay empresa ni cobro que revisar (P1 de la spec).",
+      "firma": "spec/aviso-pago-sin-empresa",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "capabase_core/src/cobro/aplicar.ts", "linea": 121 }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "inferida"
+    }
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "nivel": "bajo",
+  "motivos": [
+    "juicio: capabase_core/test/topes-cuerpo.test.ts — bajo — solo un test (112 líneas, describe «#46» C1..C4) que lee handler.ts con fs.readFile en modo lectura; sin cambios en capabase_core/src/engine|auth|api, sin escrituras a una base real (MemoryStore y LocalStorage en carpeta temporal), sin red, sin secretos (secreto de prueba fijo ya existente), sin configuración de despliegue",
+    "juicio: .fabrica/tareas/46/** — bajo — informes de la tarea; lo que cambió después del sha del gate (f18f7bf) es solo la carpeta de la tarea",
+    "juicio: 06-aprobacion.json — bajo — descartes vacíos y ningún hallazgo alta de los revisores (seguridad y código: solo baja), nada que suba un nivel; no hay lógica nueva fuera de tests"
+  ],
+  "auto_merge": true,
+  "script": {
+    "nivel": "bajo",
+    "auto_merge": true,
+    "motivos": [],
+    "lineas": 0,
+    "lineas_fabrica": 975,
+    "lineas_tests": 112,
+    "archivos": 20,
+    "confirmacion": null
+  }
+}

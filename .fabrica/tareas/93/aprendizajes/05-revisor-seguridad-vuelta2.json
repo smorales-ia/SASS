@@ -1,0 +1,89 @@
+{
+  "version": 3,
+  "issue": 93,
+  "agente": "revisor-seguridad",
+  "modelo": "claude-fable-5-1",
+  "fecha": "2026-12-30T00:05:00Z",
+  "paso": "revision",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Escala de severidad · Vueltas · Contrato de riesgo (#409)", "util": "si" },
+      { "ruta": "CLAUDE.md", "seccion": "Reglas de oro", "util": "si" },
+      { "ruta": ".fabrica/tareas/93/01-spec.md", "seccion": "§3 Alcance · §6 Riesgo de seguridad · S1–S6", "util": "si" },
+      { "ruta": ".fabrica/tareas/93/03-construccion.md", "seccion": "Pendientes del aprobador (vuelta 2) · Desvíos", "util": "si" },
+      { "ruta": ".fabrica/tareas/93/06-aprobacion.json", "seccion": "pendientes[5] (rev-seguridad)", "util": "si" },
+      { "ruta": ".fabrica/tareas/93/05-rev-seguridad.json", "seccion": "vuelta 1", "util": "si" },
+      { "ruta": "docs/brain/reglas/capa-servidor.md", "seccion": "RO-110 · RO-118", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-005-doppler-secretos.md", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-004-ambientes-dev-qa-prd.md", "util": "parcial" },
+      { "ruta": ".fabrica/brain/decisiones/DF-001-airtable-cerebro-make-transporte.md", "util": "no" },
+      { "ruta": "factory.config.json", "seccion": "riesgo.reglas_proyecto · herramientas.secretos", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-seguridad-01",
+      "tipo": "regla_aplicada",
+      "resumen": "El pendiente de seguridad de la vuelta 1 se confirmó en disco, no por el informe del constructor: try/catch en personIssues con log fijo y sin cuerpo",
+      "sintoma": "03-construccion.md decía que el pendiente 6 estaba atendido; se leyó `personIssues` entero (capabase.ts:2616-2636) y se comprobó que el catch devuelve `[]`, que el log no lleva bytes ni el mensaje del error y que `matrixDocx` sigue fallando por su camino sin crear salida.",
+      "solucion": "Verificación por lectura del bloque y de los cuatro llamadores (`revalidate`, fin de la lectura, `reviewFields`, `approve`).",
+      "prevencion": "Un revisor en vuelta 2 lee el bloque que el pendiente nombra y sus llamadores antes de cerrar el hallazgo; el informe del constructor orienta, el disco decide (FA-111).",
+      "firma": "metodo/pendiente-verificado-en-disco",
+      "alcance": "factory",
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 2622 },
+        { "ruta": ".fabrica/tareas/93/06-aprobacion.json", "linea": 10 }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -n 'etiquetasDeLaElegida' capabase_core/src/engine/capabase.ts muestra la llamada dentro de un `try {`.",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-02",
+      "tipo": "leccion",
+      "resumen": "Un fallo capturado que se traga el error entero deja un log que no distingue sus dos causas (archivo ausente vs Word ilegible)",
+      "sintoma": "`catch {` sin variable en personIssues: el `console.error` solo dice que no se pudieron leer las etiquetas; en el hosting no se sabrá si falta el archivo en el almacenamiento o si el Word tiene etiquetas mal escritas.",
+      "causa_raiz": "El pendiente del aprobador pidió «sin bytes ni cuerpo» y el constructor lo leyó como «sin nada del error»; el resto del archivo ya tiene la forma `e instanceof Error ? e.message : \"error inesperado\"`.",
+      "solucion": "Sumar al texto fijo el `e.message` saneado, como en capabase.ts:3054; el mensaje de `etiquetasDeWord` no lleva contenido del documento.",
+      "prevencion": "Cuando un pendiente pida un log «sin cuerpo», el constructor conserva la clase o el mensaje del error (la señal que distingue las causas, FA-04) y omite solo el payload, los bytes y los datos personales.",
+      "firma": "api/log-sin-causa",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-110"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 2624, "extracto": "} catch {" },
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 3054 }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -n 'catch {' capabase_core/src/engine/capabase.ts seguido de un console.error sin `e`.",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-03",
+      "tipo": "regla_aplicada",
+      "resumen": "Antes de revisar la vuelta 2 se comprobó que el código no cambió entre el sha del gate y HEAD (#409): solo .fabrica/",
+      "sintoma": "04-gate.json trae sha 538bdcc y HEAD es 7465915; sin esa comprobación el veredicto podría apoyarse en un gate que probó otro código.",
+      "solucion": "`git diff 538bdcc..HEAD --stat -- . ':(exclude).fabrica'` vacío.",
+      "prevencion": "Cada revisor compara el sha del gate con HEAD excluyendo .fabrica/ antes de leer el diff; si hay diferencia, lo anota como hallazgo medio (el gate no lo probó así).",
+      "firma": "factory/gate-sha-vs-head",
+      "alcance": "factory",
+      "fuga": false,
+      "evidencia": [
+        { "comando": "git diff 538bdcc..HEAD --stat -- . ':(exclude).fabrica'", "extracto": "(vacío)" },
+        { "ruta": ".fabrica/tareas/93/04-gate.json", "linea": 3 }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "El comando anterior en el agente revisor antes del diff.",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

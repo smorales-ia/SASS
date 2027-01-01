@@ -2,7 +2,8 @@
  * Contratar un plan: `POST account/subscribe { planId }` (Spec RF-20 · RF-19 · RF-06 · RF-13 · respuestas RF-19 · P5,
  * RF-20 · P1–P3, RF-21 · P4). Las comprobaciones van en un orden fijo y ninguna deja efectos si falla: rol admin (el motor,
  * antes de llamar aquí) → correo confirmado → plan → datos de facturación → plan ya contratado → miembros → proveedor y
- * aviso. Con la cuenta en prueba o suspendida se contrata (sin la regla de solo lectura). Con la cuenta `activa` o
+ * aviso. Con la cuenta en prueba o suspendida se contrata (sin la regla de solo lectura), salvo la `suspendida (operador)`:
+ * 409 tras los datos de facturación, sin efectos (#92 · S3). Con la cuenta `activa` o
  * `pago_pendiente` no se contrata (409), salvo que la pasarela ya haya cancelado la suscripción pagada: en `pago_pendiente`
  * se contrata de inmediato y en `activa` desde `periodoFin`, con un 409 antes que dice desde qué día (#65 RF-23).
  *
@@ -13,7 +14,10 @@
  * y la respuesta es lo que da su `iniciar`,
  * sin el id de la suscripción de la pasarela. Si el proveedor elegido (`app.cobro.proveedor`) sabe anular, antes de
  * `iniciar` se anulan con él las suscripciones anteriores que quedarían vivas (#63 RF-21), también cuando el plan va por
- * `manual` (#65 RF-21). Solo después de que `iniciar` responde se anota el intento
+ * `manual` (#65 RF-21). Con la cuenta `suspendida (impago)`, la suscripción viva aún no anulada se elige por
+ * `suscripcionViva` y `pasarelaDeSuscripcion` (#92 · S1–S2), no por el proveedor del último pago: un pago manual posterior
+ * no la suelta; si su pasarela no se conoce o no es la elegida (también con el elegido `manual`), 409 antes de toda
+ * llamada y sin efectos (#123). Solo después de que `iniciar` responde se anota el intento
  * (si la pasarela dio su id) y el plan pedido queda como `planProximo` (pasa a `planId` cuando se confirma el pago, en
  * `cobro/aplicar.ts`); con `manual`, además, se avisa a los operadores activos (`operador_pago_manual`): cada pedido
  * avisa, y un correo caído no cambia la respuesta.
@@ -24,7 +28,7 @@ import { exigirPerfilCompleto } from "../cuentas/facturacion";
 import { enlaceApp } from "../plataforma/acciones";
 import { exigirMiembrosParaPlan } from "../plataforma/limites";
 import { planPorId } from "../plataforma/planes";
-import { canceladaEnPasarela, puedeVolverAContratar, type Suscripciones } from "../plataforma/suscripciones";
+import { canceladaEnPasarela, pasarelaDeSuscripcion, puedeVolverAContratar, suscripcionViva, type Suscripciones } from "../plataforma/suscripciones";
 import type { Store } from "../store/store";
 import type { Org, Plan, Session, Suscripcion } from "../types";
 import { HttpError, newId } from "../util/misc";
@@ -32,6 +36,12 @@ import { canceladaHasta } from "./cambios";
 import { precioConIva } from "./iva";
 import { PROVEEDOR_CAIDO } from "./morosidad";
 import type { InicioCobro, ProveedorCobro } from "./proveedor";
+
+/** 409 de contratar con la cuenta `suspendida (operador)` (issue #92, literal) */
+export const SUSPENDIDA_POR_OPERADOR = "Tu cuenta está suspendida. Escríbenos para reactivarla.";
+
+/** 409 de contratar desde `suspendida (impago)` con una suscripción viva de pasarela desconocida o no elegida (issue #123, literal) */
+export const ANTERIOR_EN_REVISION = "Tu suscripción anterior necesita una revisión antes de contratar. Escríbenos para completarla.";
 
 export interface DepsContratar {
   store: Store;
@@ -53,6 +63,8 @@ export async function contratar(deps: DepsContratar, s: Session, input: { planId
   if (!plan || (!plan.visible && plan.id !== sus.planId)) throw new HttpError(400, "El plan no existe");
   // con una pasarela en dólares elegida (Lemon Squeezy), el perfil internacional (RF-44 · respuesta P2)
   await exigirPerfilCompleto(deps.store, orgId, { internacional: deps.proveedorElegido.moneda === "USD" });
+  // la suspensión del operador manda: sin anular, sin `iniciar`, sin intento, sin plan próximo y sin aviso (#92 · S3)
+  if (sus.estado === "suspendida" && sus.suspendidaPor === "operador") throw new HttpError(409, SUSPENDIDA_POR_OPERADOR);
   if ((sus.estado === "activa" || sus.estado === "pago_pendiente") && !puedeVolverAContratar(sus, new Date())) {
     // la pasarela canceló la pagada de una cuenta `activa`: se espera hasta `periodoFin` para no cobrar dos veces (#65 RF-23)
     if (sus.estado === "activa" && canceladaEnPasarela(sus)) throw new HttpError(409, canceladaHasta(sus.periodoFin));
@@ -65,8 +77,11 @@ export async function contratar(deps: DepsContratar, s: Session, input: { planId
   const proveedor = deps.proveedorPara(plan);
   // se anula con la pasarela elegida, aunque el plan vaya por `manual`: su enlace sin pagar no queda vivo (#65 RF-21)
   const elegido = deps.proveedorElegido;
+  // desde impago, la viva se anula solo con su pasarela: si no se sabe cuál es o no es la elegida, nada se toca (#123)
+  const viva = vivaPorAnular(sus);
+  if (viva && viva.pasarela !== elegido.id) throw new HttpError(409, ANTERIOR_EN_REVISION);
   const anular = elegido.anular?.bind(elegido);
-  if (anular) await anularAnteriores(deps, sus, elegido.id, anular);
+  if (anular) await anularAnteriores(deps, sus, elegido.id, anular, viva?.id);
   const inicio = await proveedor.iniciar(org, plan);
   if (inicio.tipo === "redirigir" && inicio.idExterno) {
     // el monto del intento es el total con IVA, el mismo que el adaptador pidió a la pasarela (RF-57); una pasarela en
@@ -88,19 +103,28 @@ export async function contratar(deps: DepsContratar, s: Session, input: { planId
 }
 
 /**
- * Anula en la pasarela elegida, antes de crear otra suscripción con cualquier plan (#63 RF-21 · respuesta RF-21 · P1 ·
- * #65 RF-21): cada intento sin pagar de este proveedor (sin `anulado` ni `pagado`, y que no es la suscripción pagada) y, con la cuenta `suspendida (impago)`, la
- * suscripción pagada de este proveedor (aunque no tenga intento anotado). Cada anulación queda marcada al cumplirse; si
- * una falla, 502 de proveedor caído y no se crea la nueva.
+ * Con la cuenta `suspendida (impago)` (respuesta RF-21 · P1 de #63), la suscripción que quedaría cobrando: viva (#92 · S1,
+ * no informada cancelada por la pasarela) y sin un intento de su pasarela que ya la anuló (#123 · S3); con su pasarela
+ * (#92 · S2, `undefined` si no se conoce). Fuera de ese estado, o sin ella, `undefined`.
  */
-async function anularAnteriores(deps: DepsContratar, sus: Suscripcion, proveedorId: string, anular: (suscripcionExterna: string) => Promise<void>): Promise<void> {
+function vivaPorAnular(sus: Suscripcion): { id: string; pasarela: string | undefined } | undefined {
+  const id = sus.suscripcionExterna;
+  if (sus.estado !== "suspendida" || sus.suspendidaPor !== "impago" || !id || !suscripcionViva(sus)) return undefined;
+  const pasarela = pasarelaDeSuscripcion(sus);
+  const yaAnulada = (sus.intentos ?? []).some((i) => i.proveedor === pasarela && i.suscripcionExterna === id && i.anulado);
+  return yaAnulada ? undefined : { id, pasarela };
+}
+
+/**
+ * Anula en la pasarela elegida, antes de crear otra suscripción con cualquier plan (#63 RF-21 · respuesta RF-21 · P1 ·
+ * #65 RF-21): la suscripción viva de `vivaPorAnular` (su pasarela ya es esta: `contratar` lo comprobó) y cada intento sin
+ * pagar de este proveedor (sin `anulado` ni `pagado`, y que no es la suscripción guardada). Cada anulación queda marcada
+ * al cumplirse; si una falla, 502 de proveedor caído y no se crea la nueva.
+ */
+async function anularAnteriores(deps: DepsContratar, sus: Suscripcion, proveedorId: string, anular: (suscripcionExterna: string) => Promise<void>, viva: string | undefined): Promise<void> {
   const intentos = sus.intentos ?? [];
-  const pendientes: string[] = [];
+  const pendientes: string[] = viva ? [viva] : [];
   const pagada = sus.suscripcionExterna;
-  if (sus.estado === "suspendida" && sus.suspendidaPor === "impago" && pagada && sus.proveedor === proveedorId) {
-    const suyo = intentos.find((i) => i.proveedor === proveedorId && i.suscripcionExterna === pagada);
-    if (!suyo?.anulado) pendientes.push(pagada);
-  }
   for (const i of intentos) {
     if (i.proveedor === proveedorId && !i.anulado && !i.pagado && i.suscripcionExterna !== pagada) pendientes.push(i.suscripcionExterna);
   }

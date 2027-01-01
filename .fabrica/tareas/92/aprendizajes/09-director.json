@@ -1,0 +1,31 @@
+{
+  "version": 3,
+  "issue": 92,
+  "agente": "director",
+  "modelo": "claude-opus-5-5",
+  "sesion": "cse_019NUukBZnrBBGAjoArkfsgd",
+  "fecha": "2026-12-29T22:30:00Z",
+  "paso": "pr",
+  "operacion": {
+    "minutos": 95,
+    "relanzados": [],
+    "bloqueos_guardia": []
+  },
+  "lecturas": { "archivos": [], "no_encontrado": [] },
+  "items": [
+    {
+      "id": "director-01",
+      "tipo": "leccion",
+      "resumen": "Al retomar una espera, «respuestas» puede dar RESPEC antes de la mezcla con dev, y el redactor-spec reescribe la spec sobre la base vieja. Se escribió sin ver baja.ts de #90, que ya estaba en dev. Conviene mezclar dev antes de relanzar redactor-spec en un RESPEC.",
+      "firma": "reanudar/respec-antes-de-mezcla",
+      "alcance": "factory",
+      "reglas_relacionadas": ["DF-047", "DF-063"],
+      "fuga": false,
+      "evidencia": [{ "comando": "node scripts/fabrica/mezcla.mjs 92", "extracto": "ERROR: el árbol tiene cambios sin commit: commitea antes de mezclar" }],
+      "destino_sugerido": "skill",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    }
+  ]
+}

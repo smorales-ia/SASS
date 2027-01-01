@@ -1,0 +1,27 @@
+{
+  "revisor": "codigo",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/test/lector-local.test.ts",
+      "linea": 58,
+      "detalle": "El arreglo de la vuelta 2 (cita de planilla con el tramo completo, heuristic.ts:108) no tiene prueba en el repo: C1 solo afirma el valor. El constructor la corrió fuera del repo. El código está bien: la cita coincide con `cells.join(\" | \")` de readers/index.ts.",
+      "sugerencia": "No cambiar en esta vuelta (el archivo es del candado). Dejar en «Pendientes» del PR un caso de planilla con celda de signos que afirme `quoteInText(texto, found.quote) === true`."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/engine/capabase.ts",
+      "linea": 3230,
+      "detalle": "La lectura del cierre pasa a `extractFields` solo los campos del cierre, así R2 y R3 no ven los rótulos de los demás campos. Ya descartado por el aprobador en la vuelta 1 (fuera del alcance SÍ).",
+      "sugerencia": "Sin cambio. Mantener en «Pendientes» del PR."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/ai/heuristic.ts",
+      "linea": 138,
+      "detalle": "R3 deja vacío todo valor que empieza con un alias de otro campo, también los cortos del pack jurídico («Lote», «Sitio», «Unidad»). Es conforme a la spec (S3) y ya fue descartado en la vuelta 1.",
+      "sugerencia": "Sin cambio. Mantener en «Pendientes» del PR."
+    }
+  ]
+}

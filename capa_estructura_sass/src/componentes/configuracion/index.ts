@@ -10,3 +10,4 @@ export { SeccionSegundoFactor, type SeccionSegundoFactorProps } from "./seccion-
 export { SeccionAvisos, type FilaAviso, type SeccionAvisosProps } from "./seccion-avisos";
 export { rotuloAviso, type ValoresRotulo } from "./etiquetas-avisos";
 export { SeccionPrivacidad, type SeccionPrivacidadProps } from "./seccion-privacidad";
+export { SeccionTusDatos, type SeccionTusDatosProps } from "./seccion-tus-datos";

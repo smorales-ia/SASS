@@ -1,0 +1,43 @@
+{
+  "version": 3,
+  "issue": 93,
+  "agente": "revisor-codigo",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-29T23:15:00Z",
+  "paso": "revision",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "util": "si" },
+      { "ruta": "CLAUDE.md", "util": "parcial" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-codigo-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Conservar el borrador tras un error de guardado exige bloquear la aprobación y no decir «Cambios guardados»",
+      "firma": "ui/borrador-rechazado-no-bloquea",
+      "alcance": "proyecto",
+      "evidencia": [{ "ruta": "capausuario_nicho_juridico/app/(app)/operaciones/[id]/revision/page.tsx", "linea": 271 }],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "inferida"
+    },
+    {
+      "id": "revisor-codigo-02",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Una nota calculada sobre un valor leído debe quitarse cuando la persona cambia el valor",
+      "firma": "ui/nota-de-lectura-obsoleta",
+      "alcance": "proyecto",
+      "evidencia": [{ "ruta": "capabase_core/src/engine/capabase.ts", "linea": 2985 }],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Prueba: corregir un longtext leído de más de 30.000 y comprobar que la note ya no trae el aviso de largo",
+      "severidad": "media",
+      "confianza": "inferida"
+    }
+  ]
+}
