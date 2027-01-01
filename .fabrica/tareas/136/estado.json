@@ -2,7 +2,7 @@
   "id": "136",
   "titulo": "[lección a código] Que agregar una ruta o un correo no rompa pruebas viejas que cuentan a mano",
   "rama": "fabrica/136-rutas-correos-pruebas-viejas",
-  "etapa": "pr",
+  "etapa": "cerrada",
   "vueltas": 2,
   "riesgo": "bajo",
   "bloqueo": null,
@@ -90,6 +90,12 @@
       "etapa": "auditoria",
       "resultado": "PASA",
       "fecha": "2027-01-01T22:10:28.400Z",
+      "sesion": "cse_012gisQMuo3Xd4tDX4XKXuQL"
+    },
+    {
+      "etapa": "pr",
+      "resultado": "https://github.com/smorales-ia/SASS/pull/149",
+      "fecha": "2027-01-01T22:12:35.943Z",
       "sesion": "cse_012gisQMuo3Xd4tDX4XKXuQL"
     }
   ],
