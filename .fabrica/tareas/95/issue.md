@@ -6,7 +6,7 @@
 
 - **Etiquetas:** bug, fabrica
 - **Puso la etiqueta `fabrica`:** smorales-ia
-- **Recibido:** 2026-12-29T18:00:24Z
+- **Recibido:** 2027-01-01T16:23:08Z
 
 ## Cuerpo (literal, sin resumir ni corregir; solo sin RUT, correos ni teléfonos)
 
@@ -46,4 +46,13 @@ Montos con `sumDecimals` y `equalDecimals`. Datos ficticios y matrices generadas
 ## Notas
 
 Comparte `lib/pack.ts` con el issue hermano de datos que faltan: este va primero. Lo que no esté dicho se resuelve con el supuesto más simple, escrito en la spec, sin dejar preguntas que bloqueen.
+
+
+## Agregado el 29-dic-2026 (tras entrar #93 a `dev`, pendiente P2 de su PR)
+
+El aviso de persona que falta en la matriz (`personIssues`, `capabase_core/src/engine/capabase.ts`) se calcula al guardar un dato. Si la persona del estudio sube la matriz corregida, «Aprobar y generar» sigue deshabilitado hasta que guarda algo.
+
+- Al abrir la revisión, lo que depende de la matriz se calcula con la vigente de ese momento: el aviso de persona y los datos que la matriz usa o no usa.
+- **C8.** Dada una operación con fiador detenida porque la matriz no trae su etiqueta, cuando se sube una matriz que sí la trae y se vuelve a abrir la revisión, entonces el aviso ya no está y se puede aprobar sin guardar ningún dato.
+- **C9.** Dado el caso inverso (la matriz vigente nueva ya no trae la etiqueta), cuando se abre la revisión, entonces el aviso aparece y no se puede aprobar.
 ```
