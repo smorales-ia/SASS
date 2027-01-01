@@ -1,0 +1,18 @@
+{
+  "id": "134",
+  "titulo": "[decisión] ¿Llevamos a la Especificación lo que respondiste en las tandas #18, #22 y #27?",
+  "rama": "fabrica/134-especificacion-respuestas-tandas",
+  "etapa": "recepcion",
+  "vueltas": 0,
+  "riesgo": null,
+  "bloqueo": null,
+  "espera": null,
+  "historial": [
+    {
+      "etapa": "recepcion",
+      "resultado": "iniciada",
+      "fecha": "2027-01-01T17:56:11.204Z",
+      "sesion": "cse_012gisQNa3ukpgdadVUR9UqY"
+    }
+  ]
+}
