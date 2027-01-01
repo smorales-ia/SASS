@@ -1,0 +1,40 @@
+{
+  "version": 3,
+  "issue": 152,
+  "agente": "probador-rojo",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2027-01-01T22:35:00Z",
+  "paso": "pruebas",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".fabrica/tareas/152/06-aprobacion.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/152/03-construccion.md", "seccion": "Tests que creo mal", "util": "si" },
+      { "ruta": "capabase_core/test/cotejo-tope.test.ts", "seccion": "D12_CON_RUT", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "probador-rojo-01",
+      "tipo": "error_gate",
+      "resumen": "Un dato de prueba pegado a una letra de relleno no calza en el cotejo (RF-68): el rojo inicial por otra aserción ocultó el error.",
+      "sintoma": "Gate rojo en C3: cliente.rut unreadable en vez de match.",
+      "causa_raiz": "D12_CON_RUT se armó con padEnd(99, 'y'). En rojo, el caso fallaba antes (12 llamadas), así que las aserciones posteriores nunca se ejecutaron contra el documento.",
+      "solucion": "Rellenar con espacios; las aserciones no cambian.",
+      "prevencion": "En un documento de prueba del cotejo, separar cada dato de su relleno y comprobar con el lector local las aserciones que el primer fallo no alcanza.",
+      "firma": "tests/dato-pegado-al-relleno-no-calza",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-68"],
+      "evidencia": [
+        { "comando": "pnpm exec vitest run test/cotejo-tope.test.ts (en capabase_core)", "extracto": "Test Files 1 passed (1) · Tests 8 passed (8)" }
+      ],
+      "costo": { "vueltas_aprobador": 1 },
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "pnpm exec vitest run test/cotejo-tope.test.ts en capabase_core: 8/8",
+      "severidad": "media",
+      "confianza": "medida"
+    }
+  ]
+}

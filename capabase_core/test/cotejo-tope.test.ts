@@ -33,8 +33,8 @@ const relleno = (n: number) => `${"x".repeat(99)}\n`.repeat(n);
 const FINAL_CON_PRECIO = "y".repeat(100 - PRECIO_ESCRITO.length) + PRECIO_ESCRITO;
 /** 720.000 caracteres en 12 partes; el precio va solo al final */
 const D12 = relleno(7199) + FINAL_CON_PRECIO;
-/** Como D12, con el RUT en la primera línea */
-const D12_CON_RUT = `${RUT_ESCRITO.padEnd(99, "y")}\n` + relleno(7198) + FINAL_CON_PRECIO;
+/** Como D12, con el RUT en la primera línea, seguido de espacios: una letra pegada lo dejaría incompleto (RF-68) */
+const D12_CON_RUT = `${RUT_ESCRITO.padEnd(99, " ")}\n` + relleno(7198) + FINAL_CON_PRECIO;
 
 // ───────────── motor ─────────────
 
