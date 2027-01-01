@@ -13,6 +13,7 @@ import { promises as fs } from "node:fs";
 import { Capabase, LocalGateway, LocalStorage, MemoryStore, createHandlers } from "../src/server";
 import type { Correo } from "../src/avisos/correo";
 import type { Pack } from "../src/types";
+import { correoCon } from "./ayudantes/correos";
 
 const T0 = Date.parse("2026-12-01T12:00:00.000Z");
 const DIA = 86_400_000;
@@ -201,10 +202,10 @@ afterEach(async () => {
 describe("INT-1 · integración de la bienvenida (bloques 4 y 5)", () => {
   it("C11 · la muestra no cuenta como trabajo generado y el recordatorio lleva a la bienvenida", async () => {
     const { store, A, C, onb1, onb2, onbC, muestra, corrida } = await hastaC11();
-    const deAna = correos.filter((c) => c.para === "ana@prueba.test");
-    expect(deAna[0].asunto).toBe("Confirma tu correo");
-    expect(deAna[1].asunto).toBe("Tu cuenta en Producto Prueba está lista");
-    expect(deAna[1].html).toContain(HREF_BIENVENIDA);
+    // cada correo de Ana por su asunto y destinatario, no por su posición (RO-99)
+    expect(correoCon(correos, { asunto: "Confirma tu correo", para: "ana@prueba.test" }).asunto).toBe("Confirma tu correo");
+    const bienvenida = correoCon(correos, { asunto: "Tu cuenta en Producto Prueba está lista", para: "ana@prueba.test" });
+    expect(bienvenida.html).toContain(HREF_BIENVENIDA);
 
     for (const onb of [onb1, onb2]) {
       expect(paso(onb, "empresa").hecho).toBe(true);

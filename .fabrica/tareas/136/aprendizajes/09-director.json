@@ -1,0 +1,45 @@
+{
+  "version": 3,
+  "issue": 136,
+  "agente": "director",
+  "modelo": "claude-opus-5-5",
+  "sesion": "cse_012gisQMuo3Xd4tDX4XKXuQL",
+  "fecha": "2027-01-01T22:11:09Z",
+  "paso": "pr",
+  "operacion": {
+    "minutos": 80,
+    "relanzados": [],
+    "bloqueos_guardia": []
+  },
+  "lecturas": { "archivos": [], "no_encontrado": [] },
+  "items": [
+    {
+      "id": "director-01",
+      "tipo": "leccion",
+      "resumen": "El grep de C6 de la spec era más estrecho que la definición de «leer por posición» (no veía find por destinatario ni lista[length-1]); costó una vuelta del aprobador.",
+      "firma": "spec/grep-criterio-mas-estrecho-que-definicion",
+      "alcance": "factory",
+      "reglas_relacionadas": ["RO-99"],
+      "fuga": true,
+      "evidencia": [{ "comando": "06-aprobacion.json vuelta 1", "extracto": "otra_vuelta: 3 lecturas .find((m) => m.para === …) que el grep de C6 no detecta" }],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "director-02",
+      "tipo": "leccion",
+      "resumen": "El issue del bibliotecario proponía crear una regla (RO-99) que ya existía; la recepción y la spec lo detectaron y la tarea se reorientó a cumplirla.",
+      "firma": "bibliotecario/regla-ya-existe",
+      "alcance": "factory",
+      "reglas_relacionadas": ["RO-99"],
+      "fuga": false,
+      "evidencia": [{ "comando": "00-recepcion.md", "extracto": "RO-99 vigente desde 2026-12-08 (docs/brain/reglas/tests.md:5)" }],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

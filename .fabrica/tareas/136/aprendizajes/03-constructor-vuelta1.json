@@ -1,0 +1,102 @@
+{
+  "version": 3,
+  "agente": "constructor",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2027-01-01T21:15:00Z",
+  "paso": "construccion",
+  "vuelta": 1,
+  "issue": 136,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "candado, carpeta de la tarea, FA-138", "util": "si" },
+      { "ruta": ".fabrica/tareas/136/01-spec.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/136/02-pruebas.md", "util": "si" },
+      { "ruta": "docs/brain/reglas/tests.md", "seccion": "RO-99 · RO-119", "util": "si" },
+      { "ruta": "docs/brain/reglas/comandos.md", "util": "parcial" },
+      { "ruta": "capabase_core/src/avisos/textos.ts", "seccion": "textoAviso, asuntos", "util": "si" },
+      { "ruta": "capabase_core/src/cuentas/invitaciones.ts", "seccion": "enviar (invitador y empresa del asunto)", "util": "si" },
+      { "ruta": "capabase_core/src/engine/envio.ts", "seccion": "asunto = nombre de la salida", "util": "si" },
+      { "ruta": "capabase_core/src/avisos/correo.ts", "seccion": "MensajeCorreo, cuerpo de Brevo y webhook", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿De dónde sale el asunto de un correo con variables (invitación, envío de documento) para buscarlo en una prueba?",
+        "donde_busco": ["docs/brain/reglas/tests.md", "capabase_core/src/avisos/catalogo.ts"],
+        "respuesta_hallada_en": "capabase_core/src/avisos/textos.ts (textoAviso) y capabase_core/src/engine/envio.ts:80"
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "constructor-01",
+      "tipo": "regla_aplicada",
+      "resumen": "RO-99: cada correo leído por posición en 19 archivos pasó a buscarse por asunto y destinatario con un ayudante único.",
+      "solucion": "capabase_core/test/ayudantes/correos.ts (correoCon / correosCon); el índice solo dentro de correosCon, cuando el caso mide dos correos del mismo asunto y destinatario.",
+      "firma": "tests/correo-por-asunto",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-99"],
+      "fuga": false,
+      "evidencia": [
+        { "comando": "grep -rln 'ayudantes/correos' capabase_core/test | wc -l", "extracto": "19" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "el grep de C6 de .fabrica/tareas/136/01-spec.md sin salida",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-02",
+      "tipo": "regla_aplicada",
+      "resumen": "RO-119: el conteo de mutaciones de solo-lectura quedó atado a su tabla de peticiones en vez de subir un número a mano.",
+      "firma": "tests/conteo-atado-a-tabla",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-119", "RO-99"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capabase_core/test/solo-lectura.test.ts", "extracto": "expect(claves.sort()).toEqual(Object.keys(tabla).sort()); expect(claves.length).toBeGreaterThan(0)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -nP 'claves\\)\\.toHaveLength\\(\\d+\\)|las \\d+ rutas' capabase_core/test/solo-lectura.test.ts sin salida",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-03",
+      "tipo": "leccion",
+      "resumen": "Un grep de criterio no ve todas las formas prohibidas: «el último» con m.llamadas[m.llamadas.length - 1] se escapaba del grep de C6.",
+      "sintoma": "invitaciones.test.ts leía el último correo y el grep de C6 no lo listaba.",
+      "causa_raiz": "El patrón del criterio solo cubre .length en enviar.mock.calls, no en otras listas de correos.",
+      "prevencion": "Al reescribir lecturas por posición, además del grep del criterio, buscar '\\.length - 1\\]' y '.at(-1)' en los archivos tocados.",
+      "firma": "tests/grep-criterio-incompleto",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-99"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capabase_core/test/invitaciones.test.ts", "linea": 125, "extracto": "token: tokenDe(m.llamadas[m.llamadas.length - 1])" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": "docs/brain/reglas/tests.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -rnP '\\w+\\[\\w+\\.length - 1\\]' capabase_core/test fuera de resultados de correosCon",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-04",
+      "tipo": "regla_aplicada",
+      "resumen": "FA-138: node_modules se comprobó antes del primer vitest; la suite del núcleo corrió completa en verde (1610 casos).",
+      "firma": "entorno/instalar-antes-de-vitest",
+      "alcance": "factory",
+      "fuga": false,
+      "evidencia": [
+        { "comando": "pnpm --filter @capabase/core test", "extracto": "Test Files  139 passed (139) · Tests  1610 passed (1610)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

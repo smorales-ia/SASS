@@ -1,0 +1,42 @@
+{
+  "version": 3,
+  "agente": "revisor-codigo",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2027-01-01T22:00:00Z",
+  "paso": "revision",
+  "vuelta": 1,
+  "issue": 136,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "severidad, carpeta de la tarea", "util": "si" },
+      { "ruta": ".fabrica/tareas/136/01-spec.md", "util": "si" },
+      { "ruta": "docs/brain/reglas/tests.md", "seccion": "RO-99 · RO-119", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-codigo-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "RO-99: quedan lecturas del primer correo filtrando solo por destinatario (`find` por `para`) y el grep del criterio no las ve.",
+      "sintoma": "verificacion.test.ts líneas 197 y 308 leen `llamadas.find((m) => m.para === ...)` con el criterio C6 en verde.",
+      "causa_raiz": "El grep de C6 solo busca índices numéricos y `.length`; no cubre `find` por destinatario, desestructuración ni `slice`.",
+      "solucion": "Buscar por asunto y destinatario con `correoCon` o `confirmacionDe`.",
+      "prevencion": "En un criterio de este tipo, buscar también `find((m) => m.para`, `const [a, b] = ...llamadas` y `llamadas.slice(`.",
+      "firma": "tests/correo-solo-por-destinatario",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-99"],
+      "fuga": true,
+      "evidencia": [
+        { "ruta": "capabase_core/test/verificacion.test.ts", "linea": 197, "extracto": "tokenDe(estado.llamadas.find((m) => m.para === email)!.texto)" },
+        { "ruta": "capabase_core/test/verificacion.test.ts", "linea": 308, "extracto": "const msg = estado.llamadas.find((m) => m.para === \"dario@example.com\")!;" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": "docs/brain/reglas/tests.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -rnP 'llamadas\\.find\\(\\(\\w\\) => \\w\\.para ===' capabase_core/test sin salida",
+      "severidad": "media",
+      "confianza": "medida"
+    }
+  ]
+}

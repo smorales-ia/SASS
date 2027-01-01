@@ -15,6 +15,7 @@ import { Avisos } from "../src/avisos/avisos";
 import { catalogoAvisos } from "../src/avisos/catalogo";
 import { RUTAS } from "../src/api/rutas";
 import type { Pack } from "../src/types";
+import { correoCon } from "./ayudantes/correos";
 
 const EV = "evento_de_prueba";
 const CATALOGO_PRUEBA = {
@@ -450,9 +451,9 @@ describe("RF-25 · correo con HTML, botón y token", () => {
     const { store, avisos, estado } = await armar({ catalogo: catalogoAvisos as Record<string, unknown> });
     await emitirConToken(avisos);
     expect(estado.llamadas).toHaveLength(3);
-    expect(estado.llamadas[0].texto).toContain(ENLACES.verificar);
-    expect(estado.llamadas[1].texto).toContain(ENLACES.recuperar);
-    expect(estado.llamadas[2].texto).toContain(ENLACES.invitacion);
+    expect(correoCon(estado.llamadas, { asunto: "Confirma tu correo", para: "admin1@prueba.test" }).texto).toContain(ENLACES.verificar);
+    expect(correoCon(estado.llamadas, { asunto: "Crea una contraseña nueva", para: "admin1@prueba.test" }).texto).toContain(ENLACES.recuperar);
+    expect(correoCon(estado.llamadas, { asunto: "Admin Prueba te invitó a Empresa Prueba", para: "invitada@prueba.test" }).texto).toContain(ENLACES.invitacion);
     const regs = await todos(store);
     expect(regs).toHaveLength(3);
     for (const r of regs) {
@@ -497,7 +498,7 @@ describe("RF-25 · correo con HTML, botón y token", () => {
     const nuevas = estado.llamadas.slice(2);
     expect(nuevas.map((c) => c.para).sort()).toEqual(["admin1@prueba.test", "admin2@prueba.test"]);
     for (const n of nuevas) {
-      const original = primeras.find((p) => p.para === n.para)!;
+      const original = correoCon(primeras, { asunto: n.asunto, para: n.para });
       expect(n.html).toBe(original.html);
       expect(n.html).toContain("Producto Prueba");
       expect(botones(n.html)).toBe(1);
