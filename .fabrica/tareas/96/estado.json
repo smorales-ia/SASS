@@ -2,7 +2,7 @@
   "id": "96",
   "titulo": "Escritura: datos que faltan de mandatario, crédito, inmueble y proyecto",
   "rama": "fabrica/96-escritura-datos-faltan-mandatario",
-  "etapa": "auditoria",
+  "etapa": "pr",
   "vueltas": 2,
   "riesgo": "alto",
   "bloqueo": null,
@@ -156,6 +156,12 @@
       "etapa": "riesgo",
       "resultado": "alto",
       "fecha": "2027-01-01T17:58:16.445Z",
+      "sesion": "cse_012gisQQM5sAnjYBeHPgQMSi"
+    },
+    {
+      "etapa": "auditoria",
+      "resultado": "PASA",
+      "fecha": "2027-01-01T18:06:16.619Z",
       "sesion": "cse_012gisQQM5sAnjYBeHPgQMSi"
     }
   ],
