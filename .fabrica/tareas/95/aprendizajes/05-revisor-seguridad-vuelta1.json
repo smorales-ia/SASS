@@ -1,0 +1,60 @@
+{
+  "version": 3,
+  "issue": 95,
+  "agente": "revisor-seguridad",
+  "modelo": "claude-fable-5-1",
+  "fecha": "2027-01-01T17:20:00Z",
+  "paso": "revision",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Escala de severidad · Candado · Carpeta de una tarea", "util": "si" },
+      { "ruta": "CLAUDE.md", "seccion": "Reglas de oro", "util": "si" },
+      { "ruta": ".fabrica/tareas/95/01-spec.md", "seccion": "§3 Alcance · §4 Archivos · §6 S12", "util": "si" },
+      { "ruta": ".fabrica/tareas/95/03-construccion.md", "seccion": "Desvíos (GET jobs/:id no guarda)", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-005-doppler-secretos.md", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-004-ambientes-dev-qa-prd.md", "util": "parcial" },
+      { "ruta": ".fabrica/brain/decisiones/DF-001-airtable-cerebro-make-transporte.md", "util": "parcial" },
+      { "ruta": ".fabrica/brain/decisiones/DF-036-quien-lee-los-adjuntos.md", "util": "si" },
+      { "ruta": "docs/brain/reglas/capa-servidor.md", "seccion": "RO-118 · RO-110", "util": "si" },
+      { "ruta": "docs/brain/reglas/comandos.md", "seccion": "RO-86", "util": "si" },
+      { "ruta": "capabase_core/src/api/rutas.ts", "seccion": "fila GET jobs/:id", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-seguridad-01",
+      "tipo": "regla_aplicada",
+      "resumen": "Un método nuevo del motor detrás de una ruta existente (openJob en GET jobs/:id) se revisa por su primera llamada: getJob filtra por empresa y la fila de RUTAS ya existe",
+      "firma": "api/ruta-existente-metodo-nuevo",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-118"],
+      "evidencia": [
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 2696, "extracto": "const j = await this.getJob(s, id);" },
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 1655, "extracto": "if (!j || j.orgId !== s.org.id) throw new HttpError(404, ...)" },
+        { "ruta": "capabase_core/src/api/rutas.ts", "linea": 121, "extracto": "emp(\"GET\", \"jobs/:id\")" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -n 'async openJob' -A 2 capabase_core/src/engine/capabase.ts | grep getJob",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-02",
+      "tipo": "leccion",
+      "resumen": "Un .docx regenerado se revisa extrayendo el texto de word/document.xml de la versión base y de la nueva y comparándolos: así se ve que solo cambió lo que la spec nombra y que no entró un dato real",
+      "firma": "tests/docx-diff-texto",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "comando": "git show origin/dev:<ruta>.docx > viejo.docx; unzip -p viejo.docx word/document.xml | sed 's/<[^>]*>//g' > viejo.txt (igual con HEAD) y diff", "extracto": "solo cambian las tres frases «de nacionalidad {…nacionalidad}»; sin RUT ni correos en el texto" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "unzip -p capausuario_nicho_juridico/plantillas/escritura-compraventa-mutuo.docx word/document.xml | sed 's/<[^>]*>//g' | grep -c 'de nacionalidad {'",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

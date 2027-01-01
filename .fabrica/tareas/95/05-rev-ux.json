@@ -1,0 +1,34 @@
+{
+  "revisor": "ux",
+  "veredicto": "cambios",
+  "hallazgos": [
+    {
+      "severidad": "alta",
+      "archivo": "capausuario_nicho_juridico/app/(app)/operaciones/[id]/revision/page.tsx",
+      "linea": 398,
+      "detalle": "En la sección «Tu matriz no usa estos datos» la fila recibe el campo del pack tal cual (required: true). Un dato vacío que el núcleo ya no exige (deslindes, superficies) sigue con asterisco «obligatorio», marcado como inválido (aria-invalid) y con el texto «Dato obligatorio: si el documento no lo trae, complétalo tú. En la escritura un dato ausente sale como ______.» (components/review/field-row.tsx:123 y :259). El mensaje es falso, contradice el título de la sección y el botón Aprobar habilitado, y empuja a inventar el dato, que es lo que la tarea quiere evitar (spec §1, ADR-010).",
+      "sugerencia": "En page.tsx (ya está en §4) pasar a las filas de esa sección el campo sin la marca de obligatorio: field={group === \"fuera-de-matriz\" ? { ...f, required: false } : f}. Así desaparecen asterisco, estado inválido y texto, sin textos nuevos."
+    },
+    {
+      "severidad": "media",
+      "archivo": "capausuario_nicho_juridico/lib/field-values.ts",
+      "linea": 13,
+      "detalle": "toEditable llama a formatNumber sin keepZeros: el dividendo guardado «10.02566400» se ve «10,025664» en la revisión, bajo la etiqueta de un campo que promete todos sus decimales. Quien escribe «10,02566400» ve desaparecer los ceros junto a «Cambios guardados», mientras el Historial y el Word sí los muestran: la persona aprueba un texto distinto del que sale. Si luego edita la cifra mostrada, los ceros se pierden de verdad. El archivo no está en §4 (el constructor lo anotó como nota fuera de alcance).",
+      "sugerencia": "formatNumber(value, field.decimals, { keepZeros: field.type !== \"percent\" && !!field.keepDecimals }), sumando field-values.ts a §4 de la spec; si el aprobador lo deja fuera, que quede como pendiente del PR."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capausuario_nicho_juridico/app/(app)/operaciones/[id]/revision/page.tsx",
+      "linea": 266,
+      "detalle": "Si la matriz vigente cambia con la pantalla abierta, Aprobar responde 409 («Corrige: Falta …») pero la pantalla no vuelve a leer el trabajo: el dato sigue en «Tu matriz no usa estos datos», sin aviso en su fila.",
+      "sugerencia": "En el catch de approve, además de mostrar el mensaje, releer el trabajo (api.getJob(job.id).then(setJob)) para que avisos y secciones calcen."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capausuario_nicho_juridico/lib/pack.ts",
+      "linea": 41,
+      "detalle": "Fuera de su grupo, etiquetas como «Nacionalidad», «Tratamiento», «Estado civil» o «Profesión u oficio» del comprador pierden el contexto de persona dentro de «Tu matriz no usa estos datos».",
+      "sugerencia": "Completar la etiqueta: «Nacionalidad del comprador», «Tratamiento del comprador», «Estado civil del comprador», «Profesión u oficio del comprador» (revisando alias y pruebas que usen el rótulo)."
+    }
+  ]
+}

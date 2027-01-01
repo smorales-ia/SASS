@@ -1,0 +1,27 @@
+{
+  "revisor": "ui",
+  "veredicto": "cambios",
+  "hallazgos": [
+    {
+      "severidad": "alta",
+      "archivo": "capausuario_nicho_juridico/app/(app)/operaciones/[id]/revision/page.tsx",
+      "linea": 401,
+      "detalle": "Los datos de la sección «Tu matriz no usa estos datos» siguen presentados como obligatorios. FieldRow recibe la definición del pack con required: true y, con el dato vacío (deslindes, superficies), muestra el asterisco de obligatorio, marca el campo como inválido (aria-invalid, components/review/field-row.tsx:133 y 233) y escribe «Dato obligatorio: si el documento no lo trae, complétalo tú. En la escritura un dato ausente sale como ______.» (field-row.tsx:293). Con esa matriz el núcleo no lo exige y el dato no sale en la escritura: la pantalla empuja a inventar justo lo que la tarea quita (objetivo de la spec, ADR-010).",
+      "sugerencia": "En page.tsx, pasar a FieldRow la definición sin obligatoriedad para las filas fuera de la matriz (field={id === \"fuera-de-matriz\" ? { ...f, required: false } : f}). Se conservan la misma fila editable y la confirmación de criterio profesional, que salen de humanReview y requiresConfirmation."
+    },
+    {
+      "severidad": "alta",
+      "archivo": "capausuario_nicho_juridico/lib/field-values.ts",
+      "linea": 13,
+      "detalle": "toEditable formatea los montos sin keepZeros y el diff activa keepDecimals en los dos dividendos. La fila de revisión muestra «10,025664» cuando lo guardado y lo que sale en el Word es «10,02566400». Además, «Usar este valor» de un cruce de credito.dividendo (está en crossCheck) guarda valorParaGuardar = toSubmit(toEditable(...)) (lib/cruces.ts:72, components/review/cross-checks.tsx:79): se envía «10,025664», se pierden los ceros leídos y la escritura sale sin ellos. La opción del cruce sí los muestra (displayValue ya respeta keepDecimals).",
+      "sugerencia": "En toEditable, para money y number: formatNumber(value, field.decimals, { keepZeros: !!field.keepDecimals }), con una prueba de valorParaGuardar para el dividendo. lib/field-values.ts no está en la §4 de la spec: hay que sumarlo a la tabla (CE1)."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capausuario_nicho_juridico/app/(app)/operaciones/[id]/revision/page.tsx",
+      "linea": 167,
+      "detalle": "Al salir de su grupo, los datos del comprador pierden el contexto: «Nacionalidad», «Tratamiento», «Estado civil» o «Nombre del cónyuge» no dicen de quién son cuando quedan en «Tu matriz no usa estos datos» junto a datos de otras personas.",
+      "sugerencia": "Mostrar en esa sección el grupo de origen junto al rótulo, o agrupar dentro de ella por group."
+    }
+  ]
+}

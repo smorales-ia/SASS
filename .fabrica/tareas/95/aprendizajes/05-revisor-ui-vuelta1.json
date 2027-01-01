@@ -1,0 +1,46 @@
+{
+  "version": 3,
+  "issue": 95,
+  "agente": "revisor-ui",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2027-01-01T16:59:59Z",
+  "paso": "revision",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Escala de severidad", "util": "si" },
+      { "ruta": ".fabrica/tareas/95/01-spec.md", "seccion": "§3 y §4", "util": "si" },
+      { "ruta": ".fabrica/tareas/95/03-construccion.md", "seccion": "Notas fuera del alcance", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-ui-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Un campo que deja de ser obligatorio en el núcleo se seguía pintando obligatorio: la fila lee field.required del pack",
+      "firma": "ui/obligatorio-efectivo",
+      "alcance": "proyecto",
+      "evidencia": [{ "ruta": "capausuario_nicho_juridico/components/review/field-row.tsx", "linea": 133, "extracto": "const invalid = errors.length > 0 || !!rutError || !!saveError || (field.required && !draft.trim() && !!state);" }],
+      "destino_sugerido": "test",
+      "verificable_con_codigo": true,
+      "severidad": "alta",
+      "confianza": "inferida"
+    },
+    {
+      "id": "revisor-ui-02",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Una opción de formato del núcleo (keepDecimals) no llegó a toEditable de la app, que además alimenta lo que guarda un cruce",
+      "firma": "ui/formato-editable-montos",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "capausuario_nicho_juridico/lib/field-values.ts", "linea": 13, "extracto": "return formatNumber(value, field.decimals);" },
+        { "ruta": "capausuario_nicho_juridico/lib/cruces.ts", "linea": 72, "extracto": "return toSubmit(campo, toEditable(campo, valor));" }
+      ],
+      "destino_sugerido": "test",
+      "verificable_con_codigo": true,
+      "severidad": "alta",
+      "confianza": "inferida"
+    }
+  ]
+}

@@ -1,0 +1,55 @@
+{
+  "revisor": "codigo",
+  "veredicto": "cambios",
+  "hallazgos": [
+    {
+      "severidad": "media",
+      "archivo": "capausuario_nicho_juridico/lib/field-values.ts",
+      "linea": 13,
+      "detalle": "toEditable formatea sin keepZeros. Un dividendo guardado «10.02566400» se ve «10,025664» en la revisión (y el campo lo vuelve a mostrar sin ceros tras guardarlo), pero la ficha (displayValue) y el Word salen «10,02566400». La persona confirma un texto distinto del que va al documento (ADR-010) y el mismo valor queda con dos formatos. El constructor lo anotó como fuera de §4 y no lo aplicó.",
+      "sugerencia": "En el caso money y number usar formatNumber(value, field.decimals, { keepZeros: !!field.keepDecimals }); percent queda como está (PackField ya trae keepDecimals: el pack servido solo quita aliases y hint). Sumar capausuario_nicho_juridico/lib/field-values.ts a §4 de 01-spec.md (como se hizo con flujo-escritura.test.ts) y pedir al probador-rojo o dejar junto a lib/ un caso toEditable('10.02566400') === '10,02566400'."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/types.ts",
+      "linea": 1046,
+      "detalle": "El comentario de Job.unusedFields dice «sin matriz que corresponda, vacía», pero aplicarSinUso borra la clave (delete x.unusedFields).",
+      "sugerencia": "Cambiar a «sin matriz que corresponda, el campo no está»."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/engine/capabase.ts",
+      "linea": 3145,
+      "detalle": "La regla de cuándo un campo vacío pide confirmación queda escrita dos veces: en el bucle de reviewFields y en confirmacionesPorMatriz, que corre justo después y la vuelve a decidir para los campos activos y vacíos.",
+      "sugerencia": "Dejar en el bucle solo «inactivo: false» y «humanReview: true», y que el obligatorio vacío lo decida confirmacionesPorMatriz."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/engine/capabase.ts",
+      "linea": 2701,
+      "detalle": "openJob llama a vistaMatriz en cada GET jobs/:id en estado de revisión; con requiredPeople eso lee y descomprime el Word de la matriz, también en la consulta de cada 1,5 s mientras se lee o genera el cierre.",
+      "sugerencia": "Opcional: cachear las etiquetas por matriz (id y hash) o reutilizar la elegida para faltantes y etiquetas."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/engine/capabase.ts",
+      "linea": 2664,
+      "detalle": "Si no se lee el registro de la matriz, el error solo va a console.error (sin avisarError) y al aprobar todos los obligatorios vuelven a exigirse sin que nadie se entere de la causa. Sigue el mismo patrón que la lectura de etiquetas de #93.",
+      "sugerencia": "Después del console.error, avisarError(this.reportarError, e, { origen: ..., ruta: \"jobs/[id]\" }) con void y sin ids, con un origen de los que ya admite ReportarError."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/engine/capabase.ts",
+      "linea": 1505,
+      "detalle": "pendingConfirmations de la lista cuenta lo último guardado: tras cambiar la matriz puede diferir de lo que muestra la revisión (openJob no guarda). S12 lo permite y el constructor lo declaró como desvío.",
+      "sugerencia": "Sin cambio; dejarlo en los pendientes del PR."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/README.md",
+      "linea": 40,
+      "detalle": "El contrato del pack documentado no menciona keepDecimals, valueMap, ValidationRule.fields, Job.unusedFields ni la etiqueta <clave>_corto. No está en §4.",
+      "sugerencia": "Anotarlo como pendiente del PR, o sumar el README a §4 y agregar una línea por cada uno."
+    }
+  ]
+}
