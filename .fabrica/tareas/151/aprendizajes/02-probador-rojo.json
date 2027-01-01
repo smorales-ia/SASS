@@ -1,0 +1,34 @@
+{
+  "version": 3,
+  "issue": 151,
+  "agente": "probador-rojo",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2027-01-01T22:32:00Z",
+  "paso": "pruebas",
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/151/01-spec.md", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "probador-rojo-01",
+      "tipo": "leccion",
+      "resumen": "Con los textos literales en la spec, cotejarlos por programa contra el test descarta errores de transcripción antes del rojo",
+      "firma": "tests/literales-contra-spec",
+      "alcance": "factory",
+      "evidencia": [
+        {
+          "comando": "pnpm --filter capausuario_nicho_juridico exec vitest run lib/legal.test.ts",
+          "extracto": "Tests  7 failed | 3 passed (10). Los 7 literales del test están en 01-spec.md (comparación por programa: True x7)."
+        }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}
