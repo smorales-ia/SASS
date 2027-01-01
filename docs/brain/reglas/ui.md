@@ -14,3 +14,13 @@ Regla D y §Mensajes de la skill `reglas-proyecto`. Numeración: la de `comandos
   un valor no guardado (vuelta 1 del aprobador); su arreglo dejó «Confirmar» sin reintento y el error de un campo apagado
   bloqueando sin fila donde corregirlo (vuelta 2); en #67 y #93, una nota que no se quitaba al cambiar el valor.
   Desde 2026-12-30, #67 · #93.
+
+- **RO-125 · Un cambio del núcleo se sigue hasta cada lector de las apps:** cuando el núcleo cambia qué exige, cómo
+  formatea o qué cota o guardia pone a un campo o a una función (obligatorio efectivo, una opción de formato, un corte),
+  la spec busca con grep a cada llamador en el núcleo, los nichos y `capa_estructura_sass/` (p. ej. `formatNumber(`,
+  `parseNumber(`, `normalizeValue(`, `field.required`) y suma a §4, con un criterio, cada uno que muestra, reenvía o da
+  por hecho ese valor. La pantalla lee lo efectivo que da el núcleo (p. ej. `job.unusedFields`), no la definición del
+  pack. Síntoma: en #95 la fila de la revisión pintaba obligatorio un dato que el núcleo ya no exigía (leía
+  `field.required` del pack) y `toEditable` no recibió `keepDecimals`, así que un cruce guardaba el dividendo sin sus
+  ceros (vuelta 1 del aprobador); en #93, quitar el corte de `normalizeValue` dejaba sin cota a llamadores no listados;
+  en #67, `regenerate` quedó sin la guardia de en curso de los otros llamadores. Desde 2027-01-01, #67 · #93 · #95.
