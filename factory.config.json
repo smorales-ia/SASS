@@ -280,6 +280,18 @@
         "excepto_tests": true
       },
       {
+        "nivel": "alto",
+        "patron": "capabase_core/src/util/chile.ts",
+        "motivo": "RUT, montos y números canónicos de todos los SaaS: un error cambia cada monto que se guarda e imprime",
+        "excepto_tests": true
+      },
+      {
+        "nivel": "medio",
+        "patron": "capausuario_nicho_*/lib/pack.ts",
+        "motivo": "dominio del nicho: campos, obligatorios y el prepare de los datos que la plantilla fija imprime",
+        "excepto_tests": true
+      },
+      {
         "nivel": "medio",
         "patron": "capausuario_nicho_*/lib/legal.ts",
         "motivo": "términos y privacidad públicos del nicho: cada promesa a un cliente debe calzar con el código y obliga a aceptar de nuevo",
