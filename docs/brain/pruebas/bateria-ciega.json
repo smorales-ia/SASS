@@ -48,6 +48,6 @@
     { "id": "BC-41", "ambito": "proyecto", "pregunta": "Al volver a contratar un plan, ¿qué hace el núcleo con la suscripción que quedaría viva, y en qué archivo está esa regla?", "claves": ["contratar.ts", "anula"], "fuente_esperada": ["docs/brain/INDICE.md", "capabase_core/src/cobro/contratar.ts"] },
     { "id": "BC-42", "ambito": "proyecto", "pregunta": "¿En qué archivo está el lector local que lee los documentos sin IA, y qué hace cuando duda entre un dato y un rótulo?", "claves": ["heuristic.ts", "vacío"], "fuente_esperada": ["docs/brain/INDICE.md", "capabase_core/src/ai/heuristic.ts"] },
     { "id": "BC-43", "ambito": "proyecto", "pregunta": "¿Qué valores de secreto, clave y correo usan las pruebas del núcleo, para no confundirlos con un secreto real?", "claves": ["secreta123", "@prueba.test"], "fuente_esperada": ["docs/brain/INDICE.md"] },
-    { "id": "BC-44", "ambito": "factory", "pregunta": "¿Con qué comando se ve si una captura de aprendizajes de una tarea no cumple el esquema?", "claves": ["recolectar-senales.mjs", "capturas.invalidas"], "fuente_esperada": ["docs/brain/INDICE.md"] }
+    { "id": "BC-44", "ambito": "proyecto", "pregunta": "¿Con qué comando se ve si una captura de aprendizajes de una tarea no cumple el esquema?", "claves": ["recolectar-senales.mjs", "capturas.invalidas"], "fuente_esperada": ["docs/brain/INDICE.md"] }
   ]
 }
