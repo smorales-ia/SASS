@@ -1,0 +1,48 @@
+{
+  "revisor": "ux",
+  "veredicto": "cambios",
+  "hallazgos": [
+    {
+      "severidad": "media",
+      "archivo": "capausuario_nicho_juridico/app/(app)/mantenedores/page.tsx",
+      "linea": 121,
+      "detalle": "Al sumar banco alzante y apoderado a `requires` (opcionales), el estado vacío de esos dos mantenedores ahora dice «Agrega el primero para poder crear operaciones.». Es falso: se puede crear sin ellos. La condición no mira `required`.",
+      "sugerencia": "Filtrar lo opcional: `t.requires?.some((r) => r.catalog === def.id && r.required !== false)`. Así esos dos quedan sin esa descripción, como antes."
+    },
+    {
+      "severidad": "media",
+      "archivo": "capausuario_nicho_juridico/app/(app)/mantenedores/page.tsx",
+      "linea": 299,
+      "detalle": "Un campo `enum` opcional (tratamiento y estado civil del representante) no se puede vaciar una vez elegido. Si cambia el representante y no se conoce su dato, queda el del anterior y la escritura lo imprime.",
+      "sugerencia": "Cuando el campo no es `required`, agregar al Select un ítem «Sin elegir» (valor centinela que `set` convierte en texto vacío), como ya hacen los «Sin {rótulo}» de Nueva operación."
+    },
+    {
+      "severidad": "media",
+      "archivo": "capausuario_nicho_juridico/app/(app)/operaciones/lote/page.tsx",
+      "linea": 253,
+      "detalle": "El lote recorre `requires`, así que ahora muestra «Banco alzante» y «Apoderado» con «Elige …», como si fueran obligatorios, y sin opción «Sin …»: uno elegido por error no se puede quitar sin recargar y perder la lectura del lote. El archivo no está en §4 y la spec da el lote por sin cambios, pero el efecto lo produce esta rama.",
+      "sugerencia": "Ofrecer en el lote el ítem «Sin banco alzante» / «Sin apoderado» cuando `r.required === false` (hay que sumar el archivo a §4), o dejarlo como pendiente del PR con esta causa."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capausuario_nicho_juridico/app/(app)/operaciones/nueva/page.tsx",
+      "linea": 299,
+      "detalle": "Tras elegir «Sin banco alzante» o «Sin apoderado», el selector vuelve a mostrar «Elige banco alzante» / «Elige apoderado»: no se ve la elección y parece pendiente. Además, al elegir otro proyecto se vuelve a proponer un banco.",
+      "sugerencia": "Para lo opcional, usar como placeholder «Sin banco alzante» / «Sin apoderado»."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capausuario_nicho_juridico/app/(app)/operaciones/nueva/page.tsx",
+      "linea": 135,
+      "detalle": "El banco propuesto por un proyecto se conserva al cambiar de proyecto (a mano o al leer una ODE) y no se indica que fue una propuesta. Cumple S7, pero el banco elegido activa la cláusula de alzamiento.",
+      "sugerencia": "Texto de ayuda bajo el selector cuando el valor es propuesto: «Propuesto por el proyecto. Revísalo antes de crear la operación.»"
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capausuario_nicho_juridico/lib/pack.ts",
+      "linea": 234,
+      "detalle": "El rótulo «Mutuaria o vendedor que representa el apoderado» se puede leer como si la mutuaria representara al apoderado.",
+      "sugerencia": "«Entidad representada por el apoderado (mutuaria o vendedor)»."
+    }
+  ]
+}

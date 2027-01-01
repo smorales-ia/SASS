@@ -1,0 +1,41 @@
+{
+  "revisor": "ui",
+  "veredicto": "cambios",
+  "hallazgos": [
+    {
+      "severidad": "media",
+      "archivo": "capausuario_nicho_juridico/app/(app)/mantenedores/page.tsx",
+      "linea": 299,
+      "detalle": "El Select de un enum opcional no permite volver a dejarlo vacío (Radix no tiene opción sin valor). En Mutuarias, si cambia el representante y no se conoce su tratamiento o estado civil, quedan los de la persona anterior y la escritura concuerda «doña»/«casada» con quien no corresponde; antes de guardar se puede cancelar, después no hay forma de borrarlos. Los campos de texto vecinos sí se vacían. El constructor lo anotó como fuera de alcance, pero el control lo agrega este diff y el archivo está en §4. Verificado en el código, sin foto.",
+      "sugerencia": "Si el campo no es required, agregar un SelectItem con centinela (p. ej. «Sin dato») que guarde \"\", como SIN_ITEM en operaciones/nueva/page.tsx."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capausuario_nicho_juridico/app/(app)/operaciones/lote/page.tsx",
+      "linea": 248,
+      "detalle": "Sin cambio en el archivo, pero por el requires nuevo del pack el lote muestra ahora «Banco alzante» y «Apoderado» con el placeholder «Elige …», sin «Sin {rótulo}»: parecen obligatorios y, una vez elegidos, no se pueden quitar. El botón no los exige (grupoListo). La spec dice que el lote no cambia (§3 NO): decide el aprobador.",
+      "sugerencia": "En una tarea aparte (o si el aprobador amplía §4), repetir en el lote el patrón «Sin {rótulo}» para r.required === false."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capausuario_nicho_juridico/app/(app)/operaciones/nueva/page.tsx",
+      "linea": 135,
+      "detalle": "El banco propuesto por un proyecto se conserva al cambiar a otro proyecto que asocia un banco distinto o ninguno, porque el selector ya no está vacío; la persona puede no notarlo. Cumple el texto de la spec (S7).",
+      "sugerencia": "Recordar si el valor fue propuesto y no elegido a mano, y reemplazarlo al cambiar de proyecto."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capausuario_nicho_juridico/components/app/catalog-rows-field.tsx",
+      "linea": 55,
+      "detalle": "Las columnas number y money nuevas de la unidad (superficies y precios) usan un Input sin inputMode=\"decimal\": a 375 px sale el teclado de texto, a diferencia de los campos number del mismo formulario.",
+      "sugerencia": "inputMode={c.type === \"number\" || c.type === \"money\" ? \"decimal\" : undefined}."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capausuario_nicho_juridico/app/(app)/mantenedores/page.tsx",
+      "linea": 302,
+      "detalle": "El disparador mide 36 px (h-9), bajo los 44 px de toque a 375 px. Es igual a los Input vecinos y a field-row.tsx (patrón previo).",
+      "sugerencia": "Sin cambio en esta tarea; si se sube, hacerlo en todos los controles del formulario."
+    }
+  ]
+}

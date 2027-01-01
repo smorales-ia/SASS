@@ -1,0 +1,85 @@
+{
+  "version": 3,
+  "issue": 96,
+  "agente": "revisor-seguridad",
+  "modelo": "claude-fable-5-1",
+  "fecha": "2027-01-01T18:05:00Z",
+  "paso": "revision",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "FA que todo agente cumple · Escala de severidad", "util": "si" },
+      { "ruta": "CLAUDE.md", "seccion": "Reglas de oro", "util": "si" },
+      { "ruta": ".fabrica/tareas/96/01-spec.md", "seccion": "§3 Alcance · §6 Seguridad · C13", "util": "si" },
+      { "ruta": ".fabrica/tareas/96/03-construccion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/96/04-gate.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/96/contexto.md", "util": "parcial" },
+      { "ruta": ".fabrica/brain/decisiones/DF-005-doppler-secretos.md", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-004-ambientes-dev-qa-prd.md", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-001-airtable-cerebro-make-transporte.md", "util": "parcial" },
+      { "ruta": "docs/brain/reglas/comandos.md", "seccion": "RO-45 · RO-86", "util": "si" },
+      { "ruta": "factory.config.json", "seccion": "riesgo.reglas_proyecto · herramientas", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-seguridad-01",
+      "tipo": "regla_aplicada",
+      "resumen": "Un mantenedor opcional en `requires` pasa por la misma comprobación de empresa que uno obligatorio: `createJob` rechaza el id ajeno con 400 y no crea nada",
+      "firma": "api/aislamiento-empresa-selecciones",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-01", "RF-61"],
+      "evidencia": [
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 1711, "extracto": "if (!item || item.orgId !== s.org.id || item.catalogId !== req.catalog) throw new HttpError(400, `${req.label}: la opción elegida no existe`);" },
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 1378, "extracto": "if (!ref || ref.catalogId !== f.ref?.catalog) throw new HttpError(400, `${f.label}: la opción elegida no existe`);" },
+        { "ruta": "capausuario_nicho_juridico/tests/datos-escritura.test.ts", "linea": 561, "extracto": "await expect(crear(ajeno.id)).rejects.toMatchObject({ status: 400, message: \"Banco alzante: la opción elegida no existe\" });" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "El test C13 de `tests/datos-escritura.test.ts` ya lo mide (operación y `refs` del proyecto con un banco de otra empresa).",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-02",
+      "tipo": "hallazgo_revisor",
+      "resumen": "`blankOk` vacío gana sobre `required` y `humanReview` en el cálculo de `requiresConfirmation`; hoy ningún campo combina las marcas, pero el tipo no lo impide",
+      "sintoma": "`const vacioOpcional = !!f.blankOk && !st.value; st.requiresConfirmation = active && !vacioOpcional && (... || (!!f.required && !st.value))`: con `blankOk` y `required` juntos, un dato obligatorio vacío no pediría confirmación.",
+      "causa_raiz": "La spec define `blankOk` solo para campos opcionales y el constructor lo cumplió; el núcleo no lo hace explícito en el tipo ni en la condición.",
+      "prevencion": "Documentar en `FieldDef.blankOk` que no se combina con `required`/`humanReview`, o excluir `f.required` de `vacioOpcional`.",
+      "firma": "api/blankok-y-required",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["ADR-010"],
+      "evidencia": [
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 2937, "extracto": "const vacioOpcional = !!f.blankOk && !st.value;" },
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 2938, "extracto": "st.requiresConfirmation = active && !vacioOpcional && (!!f.humanReview || dudoso || !!largo || (!!f.required && !st.value));" },
+        { "comando": "grep -n 'blankOk: true' capausuario_nicho_juridico/lib/pack.ts | grep -c 'required: true'", "extracto": "0" }
+      ],
+      "destino_sugerido": "test",
+      "destino_ruta": "capabase_core/test/campos-respaldo.test.ts",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Un test del pack: ningún `FieldDef` con `blankOk: true` lleva `required: true` ni `humanReview: true`; o un test del núcleo con un campo `blankOk` + `required` vacío que espere `requiresConfirmation: true`.",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-03",
+      "tipo": "regla_aplicada",
+      "resumen": "Las pruebas nuevas leen solo `muestras/` y escriben en `MemoryStore` y una carpeta temporal; los RUT, correos y nombres son de prueba evidentes (RN-12, RO-86)",
+      "firma": "tests/datos-ficticios-y-base-en-memoria",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RN-12", "RO-86", "RO-45"],
+      "evidencia": [
+        { "ruta": "capausuario_nicho_juridico/tests/datos-escritura.test.ts", "linea": 17, "extracto": "const MUESTRAS = path.join(__dirname, \"..\", \"muestras\", \"Operación de ejemplo\");" },
+        { "ruta": "capausuario_nicho_juridico/tests/datos-escritura.test.ts", "linea": 149, "extracto": "store: new MemoryStore(), storage: new LocalStorage(path.join(tmp, \"files\")), gateway: new LocalGateway()" },
+        { "comando": "git diff origin/dev...HEAD --name-only | grep -Ei '\\.env|idea_base|\\.data/|\\.claude/|\\.github/'", "extracto": "(sin salida)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "`grep -rn 'idea_base' capausuario_nicho_juridico/tests capabase_core/test` debe seguir vacío.",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

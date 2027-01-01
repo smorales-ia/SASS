@@ -1,0 +1,48 @@
+{
+  "revisor": "codigo",
+  "veredicto": "cambios",
+  "hallazgos": [
+    {
+      "severidad": "media",
+      "archivo": "capausuario_nicho_juridico/lib/pack.ts",
+      "linea": 315,
+      "detalle": "SIN_EQUIVALENCIA no suma los campos nuevos que son nombres o identificadores, contra RF-82 y su S3 (.fabrica/tareas/67/01-spec-RF-82.md:515-530: se excluyen por clave los nombres de personas y entidades y los campos text que identifican una unidad, un registro o un trámite, también los que vienen de un mantenedor). Faltan inmueble.rolEstacionamiento, inmueble.rolBodega, inmueble.lamina, inmueble.piso, inmueble.torre, inmueble.manzana, credito.tablaNotaria, proyecto.representanteVendedor2, apoderado.nombre, apoderado.representa y alzante.representante. Los que se leen de los insumos (roles, lámina, piso, torre, manzana, notaría) ya pueden proponerse como equivalencia tras tres correcciones y, aceptada, cambiar sola el rol o la notaría en otra operación.",
+      "sugerencia": "Agregar esas 11 claves a SIN_EQUIVALENCIA en sus grupos (nombres de personas, nombres de entidades, identificadores). capausuario_nicho_juridico/tests/equivalencias.test.ts:15-23 fija la lista exacta (EXCLUIDOS, caso C15), así que la etapa 2 (probador-rojo) suma las mismas claves ahí en un commit test(...). Ese archivo no está en §4 de la spec 96: sumarlo a §4 y decirlo en el informe. mandatario.nacionalidad y mandatario.profesion se quedan fuera de la lista."
+    },
+    {
+      "severidad": "media",
+      "archivo": "capabase_core/src/engine/capabase.ts",
+      "linea": 3040,
+      "detalle": "blankOk solo se aplica al extraer (línea 2937). El recálculo de reviewFields pone requiresConfirmation = true a todo campo activo con humanReview, o required y sin valor, sin mirar blankOk. En un campo blankOk con humanReview o required, el vacío no pide confirmación al leer, pero sí después de guardar cualquier otro campo. Contradice el contrato documentado en types.ts y capabase_core/README.md («si queda sin valor, no pide confirmación»). El pack jurídico no combina hoy esas marcas, pero el núcleo es común a todos los nichos.",
+      "sugerencia": "En ese bucle: else if (f.blankOk && !st.value) st.requiresConfirmation = false; antes de la rama de humanReview/required (o un ayudante único de vacío opcional usado en las dos líneas). Sumar en capabase_core/test un caso (etapa 2, en un archivo de prueba de esta tarea) con un campo blankOk + humanReview vacío y un reviewFields sobre otro campo."
+    },
+    {
+      "severidad": "media",
+      "archivo": "capausuario_nicho_juridico/app/(app)/mantenedores/page.tsx",
+      "linea": 305,
+      "detalle": "El Select de un enum opcional no deja volver a vacío. Si se elige por error el tratamiento o el estado civil del representante de la mutuaria, ya no se puede quitar, y la escritura imprime «don/doña» y un estado civil que nadie confirmó como cierto en vez de ______ (ADR-010). Antes de la tarea no había campos enum en este editor.",
+      "sugerencia": "Cuando !f.required, agregar como primera opción un SelectItem con un centinela (p. ej. value=\"__sin_elegir__\", texto «Sin elegir») y en onValueChange convertirlo a \"\" (mismo patrón SIN_ITEM / SIN_FILA de operaciones/nueva/page.tsx). cleanCatalogData ya descarta el vacío."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capausuario_nicho_juridico/app/(app)/operaciones/nueva/page.tsx",
+      "linea": 107,
+      "detalle": "El banco alzante asociado solo se propone desde choose(). Cuando el proyecto lo elige la ODE (readOde), el selector del banco queda vacío aunque el proyecto lo tenga asociado (issue: «si el proyecto ya tiene asociado un banco alzante, se propone»). La spec dice «al elegir un proyecto».",
+      "sugerencia": "Sacar la propuesta de choose() a una función pura en lib/ que reciba las selecciones y aplicarla también sobre next.selections en readOde, sin pisar un banco ya elegido."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capausuario_nicho_juridico/app/(app)/operaciones/lote/page.tsx",
+      "linea": 251,
+      "detalle": "Efecto lateral de sumar requires opcionales: el lote muestra ahora «Banco alzante» y «Apoderado» por grupo, sin la opción «Sin …», así que una vez elegidos no se pueden quitar. La spec dice que el lote no cambia.",
+      "sugerencia": "No tocarlo en esta tarea (está fuera de §4). Anotarlo como pendiente del PR: ofrecer «Sin {rótulo}» en los selectores opcionales del lote."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capausuario_nicho_juridico/lib/pack.ts",
+      "linea": 217,
+      "detalle": "[\"Femenino\", \"Masculino\"] queda escrito cinco veces (dos nuevas en 132 y 217, y otra en 704), y la regla «sin tratamiento / doña / don» se suma a las de comprador y fiador (FA-55).",
+      "sugerencia": "Declarar export const TRATAMIENTOS junto a TIPOS_CEDULA y usarla en los cinco sitios."
+    }
+  ]
+}
