@@ -2,7 +2,7 @@
   "id": "152",
   "titulo": "Tope de llamadas en el cotejo con IA de documentos muy grandes (#108)",
   "rama": "fabrica/152-tope-llamadas-cotejo-ia",
-  "etapa": "aprobacion",
+  "etapa": "riesgo",
   "vueltas": 2,
   "riesgo": null,
   "bloqueo": null,
@@ -84,6 +84,12 @@
       "etapa": "revision",
       "resultado": "aprobado 2 · cambios 0 · bloqueante 0",
       "fecha": "2027-01-01T23:08:24.983Z",
+      "sesion": "cse_019NUuk777N2C4Zawtu1vjUe"
+    },
+    {
+      "etapa": "aprobacion",
+      "resultado": "listo",
+      "fecha": "2027-01-01T23:09:52.497Z",
       "sesion": "cse_019NUuk777N2C4Zawtu1vjUe"
     }
   ],
