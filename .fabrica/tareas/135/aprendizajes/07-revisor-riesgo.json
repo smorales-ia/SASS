@@ -1,0 +1,48 @@
+{
+  "version": 3,
+  "issue": 135,
+  "agente": "revisor-riesgo",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2027-01-01T21:20:00Z",
+  "paso": "riesgo",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Contrato de riesgo", "util": "si" },
+      { "ruta": "CLAUDE.md", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/135/01-spec.md", "seccion": "6. Riesgos y supuestos", "util": "si" },
+      { "ruta": ".fabrica/tareas/135/03-construccion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/135/06-aprobacion.json", "seccion": "descartes", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-riesgo-01",
+      "tipo": "regla_aplicada",
+      "resumen": "La regla del proyecto para capabase_core/src/store/** marcó alto un cambio de 2 líneas en el núcleo; el juicio no tuvo que subirlo",
+      "sintoma": "La recepción estimó el riesgo «ni alto ni medio»; la spec lo corrigió a alto y el script lo confirmó",
+      "causa_raiz": "La lista de la skill reglas-proyecto para el revisor-riesgo nombra engine, auth y api, no store; la cubre riesgo.reglas_proyecto de factory.config.json",
+      "firma": "factory/riesgo-nucleo-store",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-106"],
+      "evidencia": [
+        {
+          "comando": "node scripts/fabrica/riesgo.mjs origin/dev HEAD",
+          "extracto": "\"nivel\": \"alto\" · capabase_core/src/store/file-store.ts · capa que escribe la base de todos los SaaS (capabase_core/src/store/**)"
+        },
+        {
+          "ruta": ".fabrica/tareas/135/01-spec.md",
+          "linea": 116,
+          "extracto": "Nivel esperado: alto ... La recepción estimó «ni alto ni medio»: no miró esa regla del proyecto."
+        }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/reglas-proyecto/SKILL.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Ya la verifica riesgo.mjs con riesgo.reglas_proyecto; sumar capabase_core/src/store/** a la línea «revisor-riesgo» de la skill reglas-proyecto para que la recepción la lea igual",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

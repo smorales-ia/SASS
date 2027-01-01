@@ -1,0 +1,78 @@
+{
+  "version": 3,
+  "issue": 135,
+  "agente": "redactor-spec",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2027-01-01T21:10:00Z",
+  "paso": "spec",
+  "lecturas": {
+    "archivos": [
+      { "ruta": "docs/brain/reglas/capa-servidor.md", "seccion": "RO-106", "util": "si" },
+      { "ruta": "docs/brain/reglas/tests.md", "seccion": "RO-99", "util": "parcial" },
+      { "ruta": "docs/brain/INDICE.md", "seccion": "Valores de prueba del núcleo", "util": "parcial" },
+      { "ruta": "factory.config.json", "seccion": "riesgo.reglas_proyecto", "util": "si" },
+      { "ruta": "capabase_core/src/store/file-store.ts", "util": "si" },
+      { "ruta": "capabase_core/src/store/postgres-store.ts", "util": "si" },
+      { "ruta": "capabase_core/test/store-colecciones.test.ts", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Qué pruebas existentes dependen de que MemoryStore sobrescriba un id repetido (RO-99 pide listarlas al invertir un comportamiento)?",
+        "donde_busco": ["docs/brain/reglas/tests.md", "capabase_core/test/ (Grep de .insert(, 262 en 88 archivos)"],
+        "respuesta_hallada_en": "no se puede medir sin correr la suite; el redactor no tiene Bash: queda como supuesto S3 cerrado por C8"
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "redactor-spec-01",
+      "tipo": "dato_brain_falso",
+      "resumen": "RO-106 cita file-store.ts:143 para MemoryStore.insert; hoy la clase empieza en la 148 y el insert está en 164-167.",
+      "firma": "brain/puntero-linea-movido",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-106"],
+      "evidencia": [
+        { "ruta": "docs/brain/reglas/capa-servidor.md", "linea": 8 },
+        { "ruta": "capabase_core/src/store/file-store.ts", "linea": 164, "extracto": "insert: async (item) => { m.set(item.id, structuredClone(item));" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": "docs/brain/reglas/capa-servidor.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "citar la clase (`MemoryStore.insert`) en vez del número de línea; al cerrar RO-106 con store-contrato.test.ts, quitar «Hoy no».",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-02",
+      "tipo": "leccion",
+      "resumen": "La recepción estimó riesgo «ni alto ni medio» para src/store/**, pero riesgo.reglas_proyecto lo marca alto; el nivel se mide en la config, no solo en la skill.",
+      "firma": "factory/riesgo-reglas-proyecto-omitidas",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": "factory.config.json", "linea": 200, "extracto": "\"patron\": \"capabase_core/src/store/**\", nivel alto" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/agents/recepcion.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "que la recepción calcule el riesgo previsible con scripts/fabrica/riesgo.mjs sobre sus archivos probables en vez de estimarlo.",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-03",
+      "tipo": "regla_aplicada",
+      "resumen": "RO-99: al invertir lo que MemoryStore hace con un id repetido, la spec muestrea las pruebas que podrían fijar lo viejo y exige ambas suites en verde.",
+      "firma": "tests/invertir-comportamiento-pruebas-viejas",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-99", "RO-106"],
+      "evidencia": [
+        { "ruta": "docs/brain/reglas/tests.md", "linea": 13 },
+        { "ruta": "capabase_core/test/consola.test.ts", "linea": 60, "extracto": "if (!(await store.collection<any>(\"planes\").find()).length) — la siembra va guardada" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

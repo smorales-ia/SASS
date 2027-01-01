@@ -242,9 +242,10 @@ describe("RF-13 · solo lectura en cuenta suspendida", () => {
     const lista = RUTAS.filter((r) => r.sesion && !r.operador && r.metodo !== "GET" && GRUPOS.includes(r.patron.split("/")[0]) && !EXCEPTUADAS.includes(`${r.metodo} ${r.patron}`));
     const claves = lista.map((r) => `${r.metodo} ${r.patron}`);
     const tabla = peticiones(m, docx);
-    // la lista llamada incluye las 43 rutas (1 de #67 RF-81 · C19, 3 de #67 RF-82 · C12, 1 de #67 RF-76 · C8, 2 de #66 RF-73 · C22, 1 de #66 RF-72 · C5, 2 de #66 RF-69 · C23, 1 de #66 RF-70 · C22, 3 del cierre de #66 RF-71, 24 de RF-13, 2 de RF-58 · C8, 1 de RF-63 · C11, 1 de RF-64 y 1 de RF-66 · C7); una sin ids ni cuerpo hace fallar la prueba
+    // la lista llamada sale de RUTAS y es exactamente la de la tabla de peticiones: el conteo queda atado a esa tabla,
+    // sin un número escrito a mano (RO-99 · RO-119); una mutación sin ids ni cuerpo en la tabla hace fallar la prueba
     expect(claves.sort()).toEqual(Object.keys(tabla).sort());
-    expect(claves).toHaveLength(43);
+    expect(claves.length).toBeGreaterThan(0); // presencia: la comparación no es entre dos listas vacías
 
     const antes = await m.foto();
     const fallas: string[] = [];

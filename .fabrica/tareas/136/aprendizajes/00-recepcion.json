@@ -1,0 +1,48 @@
+{
+  "version": 3,
+  "agente": "recepcion",
+  "modelo": "claude-haiku-5-5",
+  "fecha": "2027-01-01T21:00:00Z",
+  "paso": "recepcion",
+  "issue": 136,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "FA, carpeta de la tarea, candado", "util": "si" },
+      { "ruta": "CLAUDE.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/136/issue.md", "util": "si" },
+      { "ruta": "docs/brain/INDICE.md", "seccion": "filas de tests y núcleo", "util": "si" },
+      { "ruta": "docs/brain/reglas/tests.md", "seccion": "RO-99", "util": "si" },
+      { "ruta": "capabase_core/src/api/rutas.ts", "seccion": "RUTAS", "util": "parcial" },
+      { "ruta": ".fabrica/aprendizajes.schema.json", "util": "si" },
+      { "ruta": "factory.config.json", "seccion": "commits, interfaces", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Qué archivos de capabase_core/test cuentan rutas con un número escrito a mano?",
+        "donde_busco": ["docs/brain/INDICE.md", "docs/brain/reglas/tests.md", "Grep de toHaveLength y length en capabase_core/test"],
+        "respuesta_hallada_en": "Grep de la recepción; la lista exacta queda para el redactor"
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "recepcion-01",
+      "tipo": "leccion",
+      "resumen": "El issue propone una regla RO-99 que ya existe desde 2026-12-08; el bibliotecario la pidió sin revisar el brain.",
+      "sintoma": "El pedido dice «Regla propuesta: RO-99» y RO-99 ya está en docs/brain/reglas/tests.md.",
+      "causa_raiz": "El barrido del bibliotecario no comprobó que la regla ya estuviera en el brain antes de proponerla.",
+      "prevencion": "Antes de proponer una RO nueva, buscar su número y su tema con Grep en docs/brain/reglas/.",
+      "firma": "brain/regla-ya-existe",
+      "alcance": "factory",
+      "reglas_relacionadas": ["RO-99"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "docs/brain/reglas/tests.md", "linea": 5, "extracto": "RO-99 · Un cambio que solo agrega no rompe pruebas viejas" }
+      ],
+      "destino_sugerido": "bateria",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

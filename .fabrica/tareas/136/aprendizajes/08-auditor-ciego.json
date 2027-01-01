@@ -1,0 +1,84 @@
+{
+  "version": 3,
+  "issue": 136,
+  "agente": "auditor-ciego",
+  "modelo": "claude-fable-5-1",
+  "fecha": "2027-01-01T22:12:00Z",
+  "paso": "auditoria",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "FA que todo agente cumple · Carril · Candado", "util": "si" },
+      { "ruta": "factory.config.json", "seccion": "repo.rama_integracion · gate.completo · gate.entorno", "util": "si" },
+      { "ruta": "docs/brain/reglas/tests.md", "seccion": "RO-99 · RO-119", "util": "si" },
+      { "ruta": ".fabrica/aprendizajes.schema.json", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "auditor-ciego-01",
+      "tipo": "regla_aplicada",
+      "resumen": "RO-99 y RO-119 medidas con los grep de la spec y la suite completa: cero lecturas por posición de correos y cero conteos de rutas a mano en capabase_core/test.",
+      "firma": "tests/correo-por-asunto-y-destinatario",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-99", "RO-119"],
+      "fuga": false,
+      "evidencia": [
+        { "comando": "grep -rnP '<patrón C6 de la spec>' capabase_core/test", "extracto": "(vacío, rc=1; antes 80 coincidencias en 19 archivos)" },
+        { "comando": "TZ=UTC pnpm --filter @capabase/core test", "extracto": "Test Files 139 passed (139) · Tests 1610 passed (1610)" },
+        { "ruta": "capabase_core/test/ayudantes/correos.ts", "linea": 21 }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "el grep de C6 y el de C7 de la spec 136, ambos vacíos",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "auditor-ciego-02",
+      "tipo": "leccion",
+      "resumen": "Un índice dentro del resultado de correosCon (mismo asunto y destinatario) cumple RO-99: el auditor lo comprueba revisando cada índice que queda en el diff, no solo con el grep de la spec.",
+      "sintoma": "Tras el cambio quedan índices [1], .at(-1) e [invitaciones.length - 1] en 7 archivos de prueba; el grep de C6 no los ve porque no son sobre la lista completa de envíos.",
+      "causa_raiz": "Un reenvío o un segundo arranque producen dos correos iguales en asunto y destinatario: ahí el orden es lo que el caso mide (S1 de la spec).",
+      "solucion": "Revisar uno a uno que cada índice restante cuelga de correosCon(...) y no de enviar.mock.calls, estado.llamadas ni una lista filtrada solo por destinatario.",
+      "prevencion": "Un barrido propio más amplio que el grep de la spec (mock\\.calls\\[\\d+\\]\\[0\\], \\.llamadas\\[\\d+\\], correos\\[\\d+\\]\\., \\.at\\(-1\\)) y clasificar cada coincidencia por la colección que lee.",
+      "firma": "tests/indice-dentro-de-correoscon",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-99"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capabase_core/test/invitaciones.test.ts", "linea": 128, "extracto": "token: tokenDe(mismas.at(-1)!) — mismas = correosCon(m.llamadas, { asunto, para: email })" },
+        { "ruta": "capabase_core/test/operadores.test.ts", "linea": 1032, "extracto": "invitaciones[invitaciones.length - 1] — invitaciones = altasA(m, …) = correosCon(…)" },
+        { "ruta": "capabase_core/test/avisos-textos.test.ts", "linea": 309, "extracto": "correos[0].asunto — registros de avisos filtrados por canal y acotados a toHaveLength(1): no es la lista de envíos, fuera del pedido" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -rnP '\\]\\[0\\]\\.(para|asunto|texto|html)|\\.llamadas\\[\\d+\\]' capabase_core/test --include='*.test.ts' debe seguir vacío para listas de correo",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "auditor-ciego-03",
+      "tipo": "leccion",
+      "resumen": "El hook de ceguera bloquea un grep -r sobre «.» aunque el cwd sea una subcarpeta sin .fabrica (capabase_core/test): lee «.» como la raíz del repo.",
+      "sintoma": "Bash: `cd capabase_core/test && for t in …; do grep -rlF \"$t\" .; done` → «Bloqueado por la ceguera del auditor: esa búsqueda recursiva abarca .fabrica/».",
+      "causa_raiz": "ceguera.mjs decide por la forma del comando (grep recursivo con ruta «.») sin resolver el cwd efectivo del `cd` previo.",
+      "solucion": "Usar la herramienta Grep con `path` acotado a la carpeta, o escribir la ruta absoluta de la carpeta en vez de «.».",
+      "prevencion": "Si el hook resolviera la ruta contra el `cd` del mismo comando, o la referencia del auditor dijera «nunca `grep -r … .`: siempre la carpeta explícita», el auditor no pierde una llamada.",
+      "firma": "factory/ceguera-grep-punto-en-subcarpeta",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "fuga": false,
+      "evidencia": [
+        { "comando": "cd /home/user/SASS/capabase_core/test && grep -rlF '<título>' .", "extracto": "PreToolUse:Bash hook error: Bloqueado por la ceguera del auditor (.claude/hooks/ceguera.mjs): esa búsqueda recursiva abarca .fabrica/ … Acótala a una carpeta" }
+      ],
+      "destino_sugerido": "hook",
+      "destino_ruta": ".claude/hooks/ceguera.mjs",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "un caso en el check del hook: `cd <sub> && grep -r x .` con <sub> sin .fabrica no se bloquea (o la referencia del auditor lo prohíbe explícitamente)",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

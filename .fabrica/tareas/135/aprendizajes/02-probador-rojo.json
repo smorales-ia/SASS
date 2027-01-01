@@ -1,0 +1,35 @@
+{
+  "version": 3,
+  "issue": 135,
+  "agente": "probador-rojo",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2027-01-01T00:00:00Z",
+  "paso": "pruebas",
+  "lecturas": {
+    "archivos": [
+      { "ruta": "docs/brain/reglas/capa-servidor.md", "seccion": "RO-106 (vía la spec)", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "probador-rojo-01",
+      "tipo": "regla_aplicada",
+      "resumen": "Contrato de RO-106 probado en los tres almacenes; solo MemoryStore falla con un id repetido",
+      "firma": "tests/contrato-de-almacenes",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-106"],
+      "evidencia": [
+        {
+          "comando": "cd capabase_core && pnpm exec vitest run test/store-contrato.test.ts",
+          "extracto": "Tests  3 failed | 15 passed (18). Fallan C2, C3 y C4 solo en MemoryStore; C2: expected null to be an instance of Error"
+        }
+      ],
+      "destino_sugerido": "test",
+      "destino_ruta": "capabase_core/test/store-contrato.test.ts",
+      "verificable_con_codigo": true,
+      "severidad": "media",
+      "confianza": "medida"
+    }
+  ]
+}

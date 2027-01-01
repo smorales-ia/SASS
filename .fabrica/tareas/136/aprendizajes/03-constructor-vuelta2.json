@@ -1,0 +1,89 @@
+{
+  "version": 3,
+  "agente": "constructor",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2027-01-01T21:40:00Z",
+  "paso": "construccion",
+  "vuelta": 2,
+  "issue": 136,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".fabrica/tareas/136/06-aprobacion.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/136/01-spec.md", "seccion": "§2 medición, §3 SÍ, §4", "util": "si" },
+      { "ruta": "capabase_core/src/avisos/textos.ts", "seccion": "invitacion (línea 41) y TEXTO_ALTA_OPERADOR (línea 163)", "util": "si" },
+      { "ruta": "capabase_core/test/operadores.test.ts", "seccion": "ASUNTO del alta (línea 30)", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "constructor-01",
+      "tipo": "regla_aplicada",
+      "resumen": "RO-99: un correo buscado solo por destinatario sobre toda la lista de envíos sigue siendo lectura por posición; pasó a correoCon con asunto y destinatario en verificacion, consola-catalogo y avisos-registro.",
+      "solucion": "correoCon(lista, { asunto, para }) con el asunto tal como sale con los datos del caso (plantilla de src/avisos/textos.ts + datos inventados del pack).",
+      "firma": "tests/correo-solo-por-destinatario",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-99"],
+      "fuga": false,
+      "evidencia": [
+        { "comando": "grep -rnP '\\.find\\(\\((m|c)\\) => (m|c)\\.para ===' capabase_core/test", "extracto": "(sin salida)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -rnP '\\.find\\(\\(?\\w+\\)? => \\w+\\.para ===' capabase_core/test, revisando que cada coincidencia esté sobre una lista ya filtrada por asunto",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-02",
+      "tipo": "leccion",
+      "resumen": "Tras atender un pendiente de forma, buscar la misma forma con un patrón más amplio en todos los archivos de §4: apareció una cuarta (avisos-registro.test.ts:501) que el grep del aprobador no veía.",
+      "sintoma": "El grep del pendiente solo cubría variables llamadas m o c; avisos-registro usaba p.",
+      "causa_raiz": "Los greps de verificación fijan nombres de variable.",
+      "prevencion": "Generalizar el nombre de la variable (\\w+) al buscar la forma y separar conteos (filter + toHaveLength) de lecturas.",
+      "firma": "tests/grep-pendiente-estrecho",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-99"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capabase_core/test/avisos-registro.test.ts", "linea": 501, "extracto": "const original = primeras.find((p) => p.para === n.para)!;" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-03",
+      "tipo": "regla_aplicada",
+      "resumen": "FA-128: facturacion.test.ts:344 tiene la misma forma pero está fuera de §4; se anotó en el informe y no se tocó (CE1).",
+      "firma": "alcance/fuera-de-tabla",
+      "alcance": "factory",
+      "reglas_relacionadas": ["FA-128"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capabase_core/test/facturacion.test.ts", "linea": 344, "extracto": ".find((x) => x.para === \"invitado@prueba.test\")" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-04",
+      "tipo": "regla_aplicada",
+      "resumen": "FA-111: el pendiente 3 citaba el asunto «que el archivo ya usa en C21», pero C21 usa otro correo; se contrastó con el disco y se tomó TEXTO_ALTA_OPERADOR.",
+      "firma": "informe/contrastar-con-disco",
+      "alcance": "factory",
+      "reglas_relacionadas": ["FA-111"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capabase_core/test/consola-catalogo.test.ts", "linea": 343, "extracto": "correoCon(enviados, { asunto: \"Tu cuenta quedó suspendida\", ... })" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}
