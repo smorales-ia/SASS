@@ -1,0 +1,24 @@
+{
+  "revisor": "seguridad",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/test/ayudantes/correos.ts",
+      "linea": 223,
+      "detalle": "Cuando `correoCon` no encuentra exactamente un correo, el mensaje del `Error` enumera el asunto y el destinatario de TODOS los correos enviados en el caso («…Enviados: «asunto» a para; …»). La spec (C2) solo exige nombrar el asunto y el destinatario buscados. Hoy es inocuo porque toda dirección en `capabase_core/test/` es de prueba (`@prueba.test`, `@example.com`, `@ejemplo.test`, RO-86; medido con grep sobre las líneas agregadas: 27 direcciones distintas, todas de dominios de prueba), pero el texto completo queda en el log de CI de cada prueba roja.",
+      "sugerencia": "Opcional: acotar el detalle a `hay N` más la lista de asuntos (sin destinatarios), o dejar la lista tal cual y anotar en el comentario de cabecera que la lista de envíos se imprime entera y por eso las pruebas solo usan datos inventados (RO-86)."
+    }
+  ],
+  "revisado": {
+    "diff": "git diff origin/dev...HEAD · 29 archivos de capabase_core/test/** (26 modificados, 3 creados), 0 en capabase_core/src, 0 fuera de test y .fabrica/tareas/136",
+    "gate": "04-gate.json sha 523e5bc; `git diff 523e5bc HEAD ':(exclude).fabrica'` vacío: el código revisado es el que el gate probó",
+    "secretos": "grep de claves, tokens, Bearer con valor, x-api-key, webhooks, PEM y `password=` sobre las líneas agregadas: sin coincidencias (solo el comentario «con su secreto en la ruta» que nombra el patrón `entrada/correo/:secreto`, no un valor). Los `vi.stubEnv` de los archivos tocados son previos y llevan valores falsos (`clave-falsa-de-prueba`, `token-falso-de-prueba`, `s`.repeat(40)). Ningún `.env*`, `.data/` ni `idea_base/` en el diff",
+    "datos": "ninguna prueba tocada llega a una base externa: MemoryStore, FileStore en carpeta temporal y PGlite en memoria (`aislamiento.test.ts:505`, `avisos-registro.test.ts:115`); sin `DATABASE_URL` ni IDs de base fijos. Sin RUT ni teléfonos en las líneas agregadas (los `12.345.678-5` y `11.111.111-1` son previos y son los RUT de prueba del proyecto)",
+    "guarda_de_rutas_publicas": "la constante única `PUBLICAS_PERMITIDAS` (21 rutas) es igual, como conjunto, a cada una de las 6 listas borradas (aislamiento, integracion-acceso-venta, integracion-cobro, integracion-cuentas, integracion-cierre5 y `antes` + 2 de integracion-cierre4); las 6 pruebas siguen comparando con igualdad exacta (`toEqual([...PUBLICAS_PERMITIDAS].sort())`) y `aislamiento.test.ts` C1 mantiene `publicasFueraDeLista(...) === []`. `integracion-consola.test.ts` C12 pasa de tres conteos a una igualdad exacta de conjunto (las `plataforma/` sin sesión = `plataforma/auth/*` + `POST plataforma/tareas`), más estricta que antes. `avisos-preferencias.test.ts` C1 y C14 siguen exigiendo `bloqueado === BLOQUEADOS.includes(e)` por item, `items == ITEMS_19` exacto y `apagables == APAGABLES` exacto: la regla «seguridad y cobro no se apagan» no se afloja",
+    "webhooks_y_firma": "`firma()` y la comprobación `sinFirma → 401` de `integracion-cobro.test.ts` no cambian; `POST cobro/:proveedor/notificacion` y `POST entrada/correo/:secreto` siguen en la lista pública exacta",
+    "factory": "sin cambios en .claude/, .github/, hooks, candado ni scripts/fabrica",
+    "adjuntos": "el pedido no trae adjuntos (sin `<T>/adjuntos/` ni `00-adjuntos.md`)",
+    "skills": "ningún choque entre la spec y las skills de proyecto"
+  }
+}

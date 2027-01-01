@@ -1,0 +1,55 @@
+{
+  "revisor": "codigo",
+  "veredicto": "cambios",
+  "hallazgos": [
+    {
+      "severidad": "media",
+      "archivo": "capabase_core/test/verificacion.test.ts",
+      "linea": 197,
+      "detalle": "RO-99 (docs/brain/reglas/tests.md) y spec §3 SÍ: `tokenDeQuien` toma `estado.llamadas.find((m) => m.para === email)`, es decir, el primer correo de esa persona filtrando solo por destinatario (la forma que spec §2 mide como lectura por posición). Carla y Beto reciben la confirmación y la bienvenida; un correo nuevo enviado antes haría que el token salga de otro correo. El grep de C6 no cubre esta forma.",
+      "sugerencia": "Usar el ayudante que el archivo ya tiene: `const tokenDeQuien = (email: string) => tokenDe(confirmacionDe(estado, email).texto);`."
+    },
+    {
+      "severidad": "media",
+      "archivo": "capabase_core/test/verificacion.test.ts",
+      "linea": 308,
+      "detalle": "RO-99 y spec §3 SÍ: `estado.llamadas.find((m) => m.para === \"dario@example.com\")` lee el primer correo a ese destinatario, sin asunto. Un correo nuevo a Dario antes de la invitación rompe el caso C12.",
+      "sugerencia": "`const msg = correoCon(estado.llamadas, { asunto: \"Carla te invitó a Empresa Prueba\", para: \"dario@example.com\" });` (`registrar` usa Carla y Empresa Prueba por omisión; confirmar el asunto corriendo el caso, `correoCon` lista los enviados si no coincide). Quitar el `expect(msg).toBeDefined()`."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/test/avisos-registro.test.ts",
+      "linea": 188,
+      "detalle": "`const [primera, reintento] = estado.llamadas;` (y `estado.llamadas.slice(2)` en la línea 498) siguen leyendo por posición en la lista completa de envíos de un archivo de §4. El caso emite un solo evento y afirma el largo antes, por eso el riesgo es chico.",
+      "sugerencia": "En la 188: `const [primera, reintento] = correosCon(estado.llamadas, { asunto, para: \"admin1@prueba.test\" });`, con `asunto` igual al literal del evento `EV` en `CATALOGO_PRUEBA` del mismo archivo. La 498 puede quedar (separa los envíos anteriores de los del reintento) con un comentario que lo diga."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/test/invitaciones.test.ts",
+      "linea": 128,
+      "detalle": "`tokenDe(mismas.at(-1)!)`: si el asunto o el destinatario no coinciden, falla con un TypeError sin nombrar lo buscado, y el asunto se deduce comparando la cookie con `m.B.cookie` (cualquier otra cookie se trata como de A).",
+      "sugerencia": "Antes de leer, `expect(mismas.length, `sin invitación a ${email}`).toBeGreaterThan(0);`."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/test/avisos-catalogo.test.ts",
+      "linea": 143,
+      "detalle": "`correoCon(..., { para: X }).para).toBe(X)` (también línea 155, avisos-preferencias.test.ts:263 y otros) es una aserción que no puede fallar: la que mide es `correoCon`, que lanza si no hay correo. Se lee como si comprobara algo aparte.",
+      "sugerencia": "Opcional: dejar la llamada como `expect(() => correoCon(...)).not.toThrow()`."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/test/ayudantes/correos.ts",
+      "linea": 13,
+      "detalle": "`ConAsuntoYPara` repite la misma forma que la interfaz `CorreoBuscado` declarada arriba.",
+      "sugerencia": "Borrar el alias y usar `T extends CorreoBuscado`."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/test/integracion-consola.test.ts",
+      "linea": 148,
+      "detalle": "Conforme a spec §3, C12 ya no fija cuántas rutas `plataforma/auth/` hay: una ruta de operador nueva bajo ese prefijo y sin sesión pasa sin que ninguna lista la nombre (PUBLICAS_PERMITIDAS excluye las de `operador`). Es lo pedido; queda anotado.",
+      "sugerencia": "Sin cambio en esta tarea. Si el responsable quiere la guarda, otro pedido puede sumar una lista única de rutas de operador sin sesión junto a PUBLICAS_PERMITIDAS."
+    }
+  ]
+}
