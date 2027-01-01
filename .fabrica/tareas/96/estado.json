@@ -2,7 +2,7 @@
   "id": "96",
   "titulo": "Escritura: datos que faltan de mandatario, crédito, inmueble y proyecto",
   "rama": "fabrica/96-escritura-datos-faltan-mandatario",
-  "etapa": "pr",
+  "etapa": "cerrada",
   "vueltas": 3,
   "riesgo": "alto",
   "bloqueo": null,
@@ -204,6 +204,12 @@
       "etapa": "auditoria",
       "resultado": "PASA",
       "fecha": "2027-01-01T18:34:17.041Z",
+      "sesion": "cse_012gisQQM5sAnjYBeHPgQMSi"
+    },
+    {
+      "etapa": "pr",
+      "resultado": "https://github.com/smorales-ia/SASS/pull/143",
+      "fecha": "2027-01-01T18:36:39.643Z",
       "sesion": "cse_012gisQQM5sAnjYBeHPgQMSi"
     }
   ],
