@@ -1,0 +1,63 @@
+{
+  "version": 3,
+  "agente": "constructor",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2027-01-01T17:40:00Z",
+  "paso": "construccion",
+  "issue": 96,
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Candado por agente, carril", "util": "si" },
+      { "ruta": ".fabrica/tareas/96/01-spec.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/96/02-pruebas.md", "seccion": "Notas para el constructor", "util": "si" },
+      { "ruta": "docs/brain/reglas/tests.md", "seccion": "RO-99", "util": "parcial" },
+      { "ruta": "capabase_core/src/ai/heuristic.ts", "seccion": "findField, R2 coveredByOther", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/scripts/generar-muestras.mjs", "seccion": "filas de la ODE y de la hoja resumen", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "constructor-01",
+      "tipo": "regla_aplicada",
+      "resumen": "Antes de sumar alias de lectura, revisé las muestras y la regla R2 del lector local, así ningún alias nuevo roba el dato de otro campo",
+      "solucion": "Alias largos y compuestos («Plazo Total», «Mes Primer Dividendo»). El rótulo más largo cubre al corto («Plazo», «Dividendo»), y quitar el alias suelto «Costo Total» deja el costo de un seguro fuera de credito.costoTotal",
+      "firma": "tests/alias-lector-local",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-99"],
+      "evidencia": [
+        { "ruta": "capabase_core/src/ai/heuristic.ts", "extracto": "R2 · ¿un rótulo más largo de otro campo contiene ese calce en la misma posición?" },
+        { "comando": "pnpm exec vitest run tests/datos-escritura.test.ts", "extracto": "Tests 14 passed (14)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-02",
+      "tipo": "regla_aplicada",
+      "resumen": "FA-125: una sola constante DEL_PROYECTO alimenta los campos de la escritura y los del mantenedor, así no se duplica la lista de 13 datos",
+      "firma": "metodo/reutilizar-antes-de-crear",
+      "alcance": "factory",
+      "evidencia": [{ "ruta": "capausuario_nicho_juridico/lib/pack.ts", "extracto": "const DEL_PROYECTO: Array<[string, string, string, \"text\" | \"rut\" | \"longtext\"]>" }],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-03",
+      "tipo": "regla_aplicada",
+      "resumen": "FA-135: el candado bloqueó git stash al comparar el formato con la base; lo resolví con git show a un temporal, sin reintentar el comando negado",
+      "firma": "comandos/candado-git-stash",
+      "alcance": "factory",
+      "evidencia": [{ "comando": "git stash", "extracto": "Bloqueado por el candado del constructor: «git stash» reescribe archivos en bloque" }],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

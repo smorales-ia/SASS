@@ -21,6 +21,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
@@ -295,6 +296,20 @@ function ItemForm({ def, item, readOnly, onClose, onSaved }: { def: CatalogDef; 
                 <Input id={id} type="date" value={data[f.key]} onChange={(e) => set(e.target.value)} disabled={readOnly} aria-invalid={!!problem || undefined} className="h-9" />
               ) : f.type === "longtext" ? (
                 <Textarea id={id} value={data[f.key]} onChange={(e) => set(e.target.value)} rows={4} disabled={readOnly} aria-invalid={!!problem || undefined} className="font-serif" />
+              ) : f.type === "enum" ? (
+                // #96: un campo con opciones se elige, como en la revisión de datos; elegir no llama al servidor
+                <Select value={data[f.key] || undefined} onValueChange={set} disabled={readOnly}>
+                  <SelectTrigger id={id} aria-invalid={!!problem || undefined} className="h-9 w-full data-[size=default]:h-9">
+                    <SelectValue placeholder="Elige una opción" />
+                  </SelectTrigger>
+                  <SelectContent position="popper">
+                    {(f.options ?? []).map((o) => (
+                      <SelectItem key={o} value={o}>
+                        {o}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               ) : (
                 <Input
                   id={id}

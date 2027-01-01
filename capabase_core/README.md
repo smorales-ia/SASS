@@ -33,7 +33,10 @@ export const { GET, POST, PATCH, PUT, DELETE } = handlers;
   JSON y se guardan en `data` como texto JSON completo (RF-61).
 - `fromCatalog: { catalog, field, readIfMissing? }`: con `readIfMissing: true`, si el ítem elegido no trae el dato, el
   campo se lee de los insumos como uno común; sin él, nunca se lee. `field` puede apuntar a una columna de la fila
-  elegida, `"<campo rows>.<columna>"`.
+  elegida, `"<campo rows>.<columna>"`, y ser una lista de claves: vale la primera que tenga valor en el ítem elegido
+  (p. ej. `["unidades.superficie", "superficie"]`: la columna de la fila y, si falta, el campo del ítem).
+- `blankOk: true` en un campo: si queda sin valor, no pide confirmación (sale `______` en el documento); con valor se
+  confirma como cualquier otro (nivel bajo, `humanReview`, `required`). Sin `blankOk`, un vacío leído pide confirmación.
 - `POST jobs` acepta `selectionRows: { "<catálogo>.<campo rows>": "<valor de la primera columna>" }`: la fila elegida
   del ítem elegido (p. ej. la unidad de un proyecto); se guarda en `Job.selectionRows` y al leer sus columnas entran a
   la copia del ítem. Un valor que el ítem no tiene responde 400.

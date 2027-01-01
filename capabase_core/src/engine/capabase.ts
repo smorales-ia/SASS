@@ -2894,7 +2894,8 @@ export class Capabase {
         continue;
       }
       let state: FieldState = { value: null, origin: "heuristic", confidence: 0, requiresConfirmation: false, confirmed: false, history: [] };
-      const delMantenedor = f.fromCatalog ? snapshots[f.fromCatalog.catalog]?.[f.fromCatalog.field] : undefined;
+      // `field` con varias claves: la primera que tenga valor en el ítem elegido (la fila y, si falta, el ítem)
+      const delMantenedor = f.fromCatalog ? ([] as string[]).concat(f.fromCatalog.field).map((k) => snapshots[f.fromCatalog!.catalog]?.[k]).find((v) => !!v) : undefined;
       if (f.fromCatalog && (delMantenedor || !f.fromCatalog.readIfMissing)) {
         if (delMantenedor) state = { ...state, value: normalizeValue(f, delMantenedor), origin: "catalog", confidence: 1, sourceName: `Mantenedor: ${this.catalogDef(f.fromCatalog.catalog).singular}` };
       } else if (aiValues) {
@@ -2932,7 +2933,9 @@ export class Capabase {
       // #93 · S2: un texto leído o del mantenedor que se pasa de su máximo queda entero, con su aviso y por confirmar
       const largo = st.origin !== "user" ? overLength(f, st.value) : null;
       if (largo) st.note = st.note ? `${tooLongReadNote(largo)} ${st.note}` : tooLongReadNote(largo);
-      st.requiresConfirmation = active && (!!f.humanReview || dudoso || !!largo || (!!f.required && !st.value));
+      // `blankOk`: un vacío opcional no pide confirmación; con valor, se confirma como cualquier otro
+      const vacioOpcional = !!f.blankOk && !st.value;
+      st.requiresConfirmation = active && !vacioOpcional && (!!f.humanReview || dudoso || !!largo || (!!f.required && !st.value));
       const p = prev[f.key];
       st.confirmed = st.origin === "user" ? !!p?.confirmed : !!(p?.confirmed && p.value === st.value);
     }
