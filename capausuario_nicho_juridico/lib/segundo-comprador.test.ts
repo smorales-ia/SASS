@@ -237,7 +237,7 @@ describe("RF-59 · segundo comprador", () => {
     const { app, s, job } = await conSegundo();
     const texto = await md(app, s, await aprobar(app, s, job.id));
     const comparecencia = parrafo(texto, "ante mí");
-    for (const t of [`doña ${PRIMERO}**, chilena, soltera, empleada`, `don ${SEGUNDO}`, "chileno, soltero, profesor", RUT_SEGUNDO, "domiciliado en Calle Inventada 123, comuna de Rancagua"]) {
+    for (const t of [`doña ${PRIMERO}**, de nacionalidad chilena, soltera, empleada`, `don ${SEGUNDO}`, "de nacionalidad chilena, soltero, profesor",RUT_SEGUNDO, "domiciliado en Calle Inventada 123, comuna de Rancagua"]) {
       expect(comparecencia).toContain(t);
     }
     expect(texto.slice(0, texto.indexOf("ante mí"))).toContain(SEGUNDO);

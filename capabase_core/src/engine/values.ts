@@ -5,12 +5,13 @@ import { normalizeText } from "../util/text";
 /** Lleva un valor crudo leído de un documento a su forma canónica según el tipo de campo. */
 export function normalizeValue(field: FieldDef, raw: unknown): FieldValue {
   if (raw === null || raw === undefined) return null;
-  const s = String(raw).trim();
-  if (!s || /^(n\/?a|-+|—|null|undefined|sin dato)$/i.test(s)) return null;
+  const leido = String(raw).trim();
+  if (!leido || /^(n\/?a|-+|—|null|undefined|sin dato)$/i.test(leido)) return null;
+  const s = fixedEquivalent(field, leido);
   switch (field.type) {
     case "number":
     case "money":
-      return parseNumber(s);
+      return parseNumber(s, { keepZeros: !!field.keepDecimals });
     case "percent": {
       const n = parseNumber(s);
       if (n === null) return null;
@@ -46,6 +47,14 @@ export function normalizeValue(field: FieldDef, raw: unknown): FieldValue {
     default:
       return s;
   }
+}
+
+/** Tarea #95: el valor de `valueMap` cuya clave es igual al texto (sin mayúsculas, tildes ni espacios de los bordes); si no hay, el texto */
+function fixedEquivalent(field: FieldDef, s: string): string {
+  if (!field.valueMap) return s;
+  const n = normalizeText(s);
+  const par = Object.entries(field.valueMap).find(([clave]) => normalizeText(clave) === n);
+  return par ? par[1] : s;
 }
 
 /** Máximo de caracteres de un `longtext` (#93) */
@@ -143,7 +152,7 @@ export function displayValue(field: FieldDef | undefined, value: FieldValue): st
   switch (field.type) {
     case "number":
     case "money":
-      return formatNumber(value, field.decimals);
+      return formatNumber(value, field.decimals, { keepZeros: !!field.keepDecimals });
     case "percent":
       return `${formatNumber(value, field.decimals)}%`;
     case "date":

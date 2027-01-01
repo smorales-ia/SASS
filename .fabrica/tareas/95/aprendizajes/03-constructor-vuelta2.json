@@ -1,0 +1,72 @@
+{
+  "version": 3,
+  "issue": 95,
+  "agente": "constructor",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2027-01-01T17:15:00Z",
+  "paso": "construccion",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/95/06-aprobacion.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/95/05-rev-ui.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/95/contexto.md", "util": "parcial" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "constructor-01",
+      "tipo": "motivo_vuelta_aprobador",
+      "resumen": "Una opción nueva del núcleo para el valor guardado (keepDecimals) no llegó al formateador de la pantalla (toEditable), que también alimenta «Usar este valor» de un cruce.",
+      "firma": "ui/opcion-del-campo-en-el-formateador-de-pantalla",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["ADR-010"],
+      "sintoma": "la revisión mostraba «10,025664» y el cruce guardaba el dividendo sin sus ceros",
+      "causa_raiz": "toEditable llamaba a formatNumber sin keepZeros; lib/cruces.ts valorParaGuardar = toSubmit(toEditable(...))",
+      "solucion": "formatNumber(value, field.decimals, { keepZeros: !!field.keepDecimals }) para money y number, con prueba en lib/field-values.test.ts",
+      "prevencion": "Al agregar una opción a FieldDef, grep de cada llamada a formatNumber/displayValue en los nichos y sumar sus archivos a §4 de la spec",
+      "evidencia": [
+        { "ruta": "capausuario_nicho_juridico/lib/cruces.ts", "linea": 71, "extracto": "export function valorParaGuardar(campo: PackField, valor: string): string | null {" },
+        { "comando": "pnpm exec vitest run lib/field-values.test.ts", "extracto": "Tests  4 passed (4)" }
+      ],
+      "costo": { "vueltas_aprobador": 1 },
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -rn \"formatNumber(\" capausuario_nicho_*/lib capausuario_nicho_*/components",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-02",
+      "tipo": "regla_aplicada",
+      "resumen": "Candado: el test nuevo va en un archivo propio (lib/field-values.test.ts) y no se tocó ninguno de los tests listados en 02-pruebas.md; el filtro de C24 sigue vacío.",
+      "firma": "tests/test-extra-en-archivo-propio",
+      "alcance": "factory",
+      "reglas_relacionadas": ["RO-99"],
+      "evidencia": [
+        { "comando": "git diff origin/dev -- 'capabase_core/test' 'capausuario_nicho_juridico/tests' 'capausuario_nicho_juridico/lib/*.test.ts' | grep -E '^-[^-]' | grep -v chilen", "extracto": "(sin salida)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-03",
+      "tipo": "regla_aplicada",
+      "resumen": "Sin textos nuevos en la pantalla: quitar la obligatoriedad fuera de la matriz reutiliza la lógica que FieldRow ya tiene para required, en vez de escribir otro mensaje.",
+      "firma": "ui/reutilizar-fila-existente",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["ADR-010"],
+      "evidencia": [
+        { "ruta": "capausuario_nicho_juridico/app/(app)/operaciones/[id]/revision/page.tsx", "linea": 398, "extracto": "field={group === \"fuera-de-matriz\" ? { ...f, required: false } : f}" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

@@ -41,10 +41,10 @@ const children = [
   p(
     "En la comuna de ______, a ______, ante mí, {notario.nombre}, Notario Público, comparecen: ",
     b("{comprador.don} {comprador.nombre}"),
-    ", {comprador.nacionalidad}, {comprador.estadoCivilTexto}, {comprador.profesion}, {comprador.cedulaTexto} número {comprador.rut}, {comprador.domiciliado} en {comprador.domicilio}{#comprador.comuna}, comuna de {comprador.comuna}{/comprador.comuna}",
+    ", de nacionalidad {comprador.nacionalidad}, {comprador.estadoCivilTexto}, {comprador.profesion}, {comprador.cedulaTexto} número {comprador.rut}, {comprador.domiciliado} en {comprador.domicilio}{#comprador.comuna}, comuna de {comprador.comuna}{/comprador.comuna}",
     "{#comprador2.tiene}; y ",
     b("{comprador2.don} {comprador2.nombre}"),
-    ", {comprador2.nacionalidad}, {comprador2.estadoCivilTexto}, {comprador2.profesion}, {comprador2.cedulaTexto} número {comprador2.rut}, {comprador2.domiciliado} en {comprador2.domicilio}{#comprador2.comuna}, comuna de {comprador2.comuna}{/comprador2.comuna}{/comprador2.tiene}",
+    ", de nacionalidad {comprador2.nacionalidad}, {comprador2.estadoCivilTexto}, {comprador2.profesion}, {comprador2.cedulaTexto} número {comprador2.rut}, {comprador2.domiciliado} en {comprador2.domicilio}{#comprador2.comuna}, comuna de {comprador2.comuna}{/comprador2.comuna}{/comprador2.tiene}",
     ", en adelante también “la parte compradora” o “la deudora”; ",
     b("{vendedor.nombre}"),
     ", rol único tributario número {vendedor.rut}, representada por don(ña) {proyecto.representanteVendedor}, cédula nacional de identidad número {proyecto.representanteVendedorRut}, en adelante “la parte vendedora”; y ",
@@ -57,7 +57,7 @@ const children = [
   p("Comparece además don(ña) {comprador2.conyuge}, {comprador2.conyugeCedulaTexto} número {comprador2.conyugeRut}, cónyuge de {comprador2.elComprador}, quien autoriza expresamente la presente compraventa, mutuo e hipoteca en los términos de la ley."),
   solo("{/comprador2.compareceConyuge}"),
   solo("{/comprador2.tiene}"),
-  p("{#fiador.tiene}Comparece también, en calidad de fiador y codeudor solidario, {fiador.don} {fiador.nombre}, {fiador.nacionalidad}, {fiador.estadoCivilTexto}, {fiador.profesion}, {fiador.cedulaTexto} número {fiador.rut}, {fiador.domiciliado} en {fiador.domicilio}.{/fiador.tiene}"),
+  p("{#fiador.tiene}Comparece también, en calidad de fiador y codeudor solidario, {fiador.don} {fiador.nombre}, de nacionalidad {fiador.nacionalidad}, {fiador.estadoCivilTexto}, {fiador.profesion}, {fiador.cedulaTexto} número {fiador.rut}, {fiador.domiciliado} en {fiador.domicilio}.{/fiador.tiene}"),
 
   clause("antecedentes", "ANTECEDENTES DEL INMUEBLE", "{proyecto.antecedentes} El proyecto se denomina {proyecto.nombre} y se emplaza en la comuna de {inmueble.comuna}."),
   clause(

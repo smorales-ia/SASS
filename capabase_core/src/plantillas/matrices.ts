@@ -247,6 +247,12 @@ export class Matrices {
 
   /** La vigente del ítem principal y del opcional del trabajo o, si no hay, la del principal sin opcional (RN-10) */
   async elegir(job: Pick<Job, "orgId" | "selections">, t: OutputTemplate): Promise<MatrizElegida | null> {
+    const m = await this.registroElegido(job, t);
+    return m ? { data: await this.deps.storage.get(m.path), ref: { id: m.id, version: m.version, hash: m.hash } } : null;
+  }
+
+  /** El registro de la matriz que `elegir` da para el trabajo, sin leer sus bytes; sin matriz que corresponda, `null` */
+  private async registroElegido(job: Pick<Job, "orgId" | "selections">, t: OutputTemplate): Promise<RegistroMatriz | null> {
     const by = t.matrixBy;
     const principal = by ? job.selections[by.catalog] : undefined;
     if (!by || !principal) return null;
@@ -256,9 +262,18 @@ export class Matrices {
     if (opcional && by.optionalCatalog) claves.unshift(combinacion(t, { [by.catalog]: principal, [by.optionalCatalog]: opcional }));
     for (const clave of claves) {
       const m = vigentes.find((x) => combinacion(t, x.selections) === clave);
-      if (m) return { data: await this.deps.storage.get(m.path), ref: { id: m.id, version: m.version, hash: m.hash } };
+      if (m) return m;
     }
     return null;
+  }
+
+  /**
+   * Tarea #95: las claves de la plantilla que no usa la matriz que `elegir` da para el trabajo (su `missingTags`, guardado
+   * al subirla, RF-58), sin leer sus bytes; sin matriz que corresponda, `null`
+   */
+  async faltantesDeLaElegida(job: Pick<Job, "orgId" | "selections">, t: OutputTemplate): Promise<string[] | null> {
+    const m = await this.registroElegido(job, t);
+    return m ? (m.missingTags ?? []) : null;
   }
 
   /**

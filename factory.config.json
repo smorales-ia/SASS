@@ -274,6 +274,12 @@
         "excepto_tests": true
       },
       {
+        "nivel": "alto",
+        "patron": "capabase_core/src/ai/**",
+        "motivo": "lector local y lectura con IA de todos los SaaS: cambia qué dato se lee de cada documento",
+        "excepto_tests": true
+      },
+      {
         "nivel": "medio",
         "patron": "capausuario_nicho_*/lib/legal.ts",
         "motivo": "términos y privacidad públicos del nicho: cada promesa a un cliente debe calzar con el código y obliga a aceptar de nuevo",
