@@ -12,6 +12,7 @@ import { Avisos } from "../src/avisos/avisos";
 import { catalogoAvisos as catalogoTipado } from "../src/avisos/catalogo";
 import { RUTAS } from "../src/api/rutas";
 import type { Pack } from "../src/types";
+import { correoCon } from "./ayudantes/correos";
 
 const catalogoAvisos = catalogoTipado as unknown as Record<string, { destinatarios: string; canales: string[]; apagable: boolean }>;
 
@@ -127,8 +128,9 @@ describe("RF-27 · preferencias de avisos", () => {
       expect(i.bloqueado, i.evento).toBe(BLOQUEADOS.includes(i.evento));
       expect(i.bloqueado, i.evento).toBe(!catalogoAvisos[i.evento].apagable);
     }
-    expect(items.filter((i) => i.bloqueado)).toHaveLength(13);
-    expect(items.filter((i) => !i.bloqueado)).toHaveLength(11); // #67 RF-80, resumen_noche
+    // sin cuentas a mano (RO-99): cada item ya se compara con BLOQUEADOS arriba; aquí, que haya de los dos grupos
+    expect(items.some((i) => i.bloqueado)).toBe(true);
+    expect(items.some((i) => !i.bloqueado)).toBe(true); // #67 RF-80, resumen_noche
     // C14 de #66 RF-74: llega por omisión y cada admin puede apagarlo
     expect(items.find((i) => i.evento === "resumen_mensual")).toEqual({ evento: "resumen_mensual", correo: true, bloqueado: false });
     expect(items.some((i) => i.evento === "operador_pago_manual")).toBe(false);
@@ -230,7 +232,8 @@ describe("RF-27 · preferencias de avisos", () => {
   });
 
   it("C14 · apagable de cada evento según la regla única", () => {
-    expect(Object.keys(catalogoAvisos)).toHaveLength(29); // #92, operador_cobro_vencido; #67 RF-80, resumen_noche; #67 RF-78, carpeta_vigilada; #67 RF-77, carpeta_vencida; #66 RF-74, resumen_mensual; #63 suma operador_pago_sin_plan y operador_pago_devuelto; #64, los 3 del segundo factor y el de respaldo; #66, vencimiento_proximo
+    // sin el total a mano (RO-99): la regla se comprueba evento por evento y contra APAGABLES; esta presencia evita un barrido vacío
+    expect(Object.keys(catalogoAvisos)).toContain("operador_cobro_vencido"); // #92
     for (const e of Object.keys(catalogoAvisos)) expect(catalogoAvisos[e].apagable, e).toBe(APAGABLES.includes(e));
     expect(Object.keys(catalogoAvisos).filter((e) => catalogoAvisos[e].apagable).sort()).toEqual([...APAGABLES].sort());
   });
@@ -256,7 +259,8 @@ describe("RF-27 · emitir respeta la preferencia", () => {
     expect(regs.filter((r) => r.canal === "app").map((r) => r.uid).sort()).toEqual(["usr_admin1", "usr_admin2"]);
     expect(regs.filter((r) => r.canal === "correo").map((r) => r.uid)).toEqual(["usr_admin2"]);
     expect(enviar).toHaveBeenCalledTimes(1);
-    expect(enviar.mock.calls[0][0].para).toBe("admin2@prueba.test");
+    const enviados = enviar.mock.calls.map((c) => c[0]);
+    expect(correoCon(enviados, { asunto: "Usaste el 80 % de tu plan este mes", para: "admin2@prueba.test" }).para).toBe("admin2@prueba.test");
   });
 
   it("C8 · un evento que no se apaga sale igual por correo", async () => {

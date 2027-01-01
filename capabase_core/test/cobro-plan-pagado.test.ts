@@ -14,6 +14,7 @@ import { textoAviso } from "../src/avisos/textos";
 import type { Pack } from "../src/types";
 import type { ProveedorCobro } from "../src/cobro/proveedor";
 import { entrarComoOperador } from "./ayudantes/operador";
+import { correoCon } from "./ayudantes/correos";
 
 type Reg = Record<string, any>;
 type Ent = { id: string } & Record<string, any>;
@@ -215,7 +216,8 @@ describe("#63 RF-18 · el plan que se pagó", () => {
     await aplicar(w, [evento]);
     await esperaReal(60);
     expect(w.enviar).toHaveBeenCalledTimes(1);
-    const m = w.enviar.mock.calls[0][0] as { para: string; asunto: string; texto: string };
+    const enviados = w.enviar.mock.calls.map((c) => c[0] as { para: string; asunto: string; texto: string });
+    const m = correoCon(enviados, { asunto: "Pago sin plan asociado", para: "op1@ejemplo.test" });
     expect(m.para).toBe("op1@ejemplo.test");
     expect(m.asunto).toBe("Pago sin plan asociado");
     expect(m.texto.startsWith(`Empresa Prueba pagó $49.000 y el pago no corresponde a ningún plan pedido. Revísalo en la consola: ${APP}/plataforma`)).toBe(true);

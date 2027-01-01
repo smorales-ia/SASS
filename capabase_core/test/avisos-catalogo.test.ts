@@ -11,6 +11,7 @@ import { Avisos } from "../src/avisos/avisos";
 import { catalogoAvisos as catalogoTipado } from "../src/avisos/catalogo";
 import { TEXTOS_AVISOS as textosTipado } from "../src/avisos/textos";
 import type { Pack } from "../src/types";
+import { correoCon } from "./ayudantes/correos";
 
 type Entrada = { destinatarios: string; canales: string[]; apagable: boolean; asunto: string; cuerpo: string };
 const catalogoAvisos = catalogoTipado as unknown as Record<string, Entrada>;
@@ -139,7 +140,7 @@ describe("RF-29 · catálogo de eventos", () => {
       expect(r.cuerpo).not.toContain("{producto}");
     }
     expect(enviar).toHaveBeenCalledTimes(1);
-    expect(enviar.mock.calls[0][0].para).toBe("editor1@prueba.test");
+    expect(correoCon(enviar.mock.calls.map((c) => c[0]), { asunto: "Tu contraseña cambió", para: "editor1@prueba.test" }).para).toBe("editor1@prueba.test");
     expect(regs.some((r) => r.uid === "usr_admin1")).toBe(false);
   });
 
@@ -151,7 +152,7 @@ describe("RF-29 · catálogo de eventos", () => {
     expect(regs[0].canal).toBe("correo");
     expect(regs[0].uid).toBeUndefined();
     expect(enviar).toHaveBeenCalledTimes(1);
-    expect(enviar.mock.calls[0][0].para).toBe("invitada@prueba.test");
+    expect(correoCon(enviar.mock.calls.map((c) => c[0]), { asunto: "Admin Prueba te invitó a Empresa Prueba", para: "invitada@prueba.test" }).para).toBe("invitada@prueba.test");
   });
 
   it("C10 · un uid de otra empresa no recibe el aviso", async () => {

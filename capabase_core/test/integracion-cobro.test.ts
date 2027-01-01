@@ -22,6 +22,7 @@ import { POR_CONFIRMAR_MP } from "../src/cobro/mercadopago";
 import type { Correo } from "../src/avisos/correo";
 import type { Pack } from "../src/types";
 import { entrarComoOperador } from "./ayudantes/operador";
+import { PUBLICAS_PERMITIDAS } from "./ayudantes/rutas-publicas";
 
 const T0 = Date.parse("2026-12-01T12:00:00.000Z");
 const T1 = "2026-12-05T15:00:00.000Z";
@@ -623,31 +624,7 @@ describe("INT-1 · integración del cobro (bloques 1 a 4)", () => {
     const ana = await sesion(w, "ana");
     const clave = (r: { metodo: string; patron: string }) => `${r.metodo} ${r.patron}`;
     const publicas = RUTAS.filter((r) => !r.sesion && !r.operador).map(clave).sort();
-    expect(publicas).toEqual(
-      [
-        "GET health",
-        "GET pack",
-        "POST auth/login",
-        "POST auth/register",
-        "POST auth/logout",
-        "POST auth/verify",
-        "POST auth/forgot",
-        "POST auth/reset",
-        "GET auth/invitation/:token",
-        "POST auth/invitation/:token/accept",
-        "GET plans",
-        "POST cobro/:proveedor/notificacion",
-        "GET cobro/:proveedor/vuelta",
-        "POST cobro/:proveedor/vuelta",
-        "POST auth/login/totp",
-        "GET auth/google",
-        "GET auth/google/vuelta",
-        "POST auth/google/cuenta",
-        "POST contacto",
-        "POST entrada/correo/:secreto",
-        "GET seguimiento/:token",
-      ].sort(),
-    );
+    expect(publicas).toEqual([...PUBLICAS_PERMITIDAS].sort());
     const conSesion = RUTAS.filter((r) => r.sesion && !r.operador).map(clave);
     for (const k of [
       "GET account/billing-profile",

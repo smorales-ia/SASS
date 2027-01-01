@@ -15,6 +15,7 @@ import { Document, Packer, Paragraph, TextRun } from "docx";
 import { Capabase, FileStore, LocalGateway, LocalStorage, PostgresStore, createHandlers, sessionCookieName, type Store } from "../src/server";
 import { hashPassword } from "../src/auth/auth";
 import type { Pack, Session } from "../src/types";
+import { PUBLICAS_PERMITIDAS } from "./ayudantes/rutas-publicas";
 
 // ───────────── tipos y utilidades de la prueba ─────────────
 interface RutaT {
@@ -463,20 +464,7 @@ async function fotoDeA(m: Mundo): Promise<unknown> {
 }
 
 // ───────────── la matriz, con los dos stores ─────────────
-const PUBLICAS_PERMITIDAS = [
-  "GET health", "GET pack", "POST auth/login", "POST auth/register", "POST auth/logout",
-  "POST auth/verify", "POST auth/forgot", "POST auth/reset", "GET auth/invitation/:token", "POST auth/invitation/:token/accept",
-  "GET plans",
-  "POST cobro/:proveedor/notificacion", "GET cobro/:proveedor/vuelta", "POST cobro/:proveedor/vuelta",
-  // segundo factor (RF-51) e ingreso con Google (RF-50)
-  "POST auth/login/totp", "GET auth/google", "GET auth/google/vuelta", "POST auth/google/cuenta",
-  // contacto (RF-54)
-  "POST contacto",
-  // #66 RF-69: aviso del proveedor de correo, con su secreto en la ruta
-  "POST entrada/correo/:secreto",
-  // #66 RF-73: vista pública de un enlace de seguimiento (solo lee)
-  "GET seguimiento/:token",
-];
+// `PUBLICAS_PERMITIDAS` vive en `ayudantes/rutas-publicas.ts`: una ruta pública nueva se agrega allí, una sola vez (RO-99)
 
 const CON_SESION = [
   "GET auth/me", "PATCH auth/profile", "GET stats", "GET team", "POST team", "POST team/:id/reset-link", "POST team/invitations/:id/resend", "DELETE team/invitations/:id", "POST auth/verify/resend", "PATCH team/:id", "DELETE team/:id",

@@ -1,0 +1,42 @@
+{
+  "version": 3,
+  "issue": 135,
+  "agente": "revisor-codigo",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2027-01-01T21:15:00Z",
+  "paso": "revision",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "util": "si" },
+      { "ruta": "docs/brain/reglas/capa-servidor.md", "seccion": "RO-106", "util": "si" },
+      { "ruta": "docs/brain/reglas/tests.md", "seccion": "RO-99", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/135/01-spec.md", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-codigo-01",
+      "tipo": "regla_aplicada",
+      "resumen": "RO-106 se cumple: MemoryStore rechaza el id repetido como los otros dos almacenes y una prueba de contrato corre los tres",
+      "firma": "tests/contrato-de-almacenes",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-106"],
+      "evidencia": [
+        {
+          "ruta": "capabase_core/src/store/file-store.ts",
+          "linea": 166,
+          "comando": "git diff -U0 origin/dev...HEAD -- capabase_core/src/store/file-store.ts",
+          "extracto": "@@ -164,0 +165,2 @@ export class MemoryStore implements Store {"
+        }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": "docs/brain/reglas/capa-servidor.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "capabase_core/test/store-contrato.test.ts",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

@@ -12,6 +12,7 @@ import { RUTAS } from "../src/api/rutas";
 import { exigirCorreoVerificado } from "../src/cuentas/verificacion";
 import { HttpError } from "../src/util/misc";
 import type { Pack } from "../src/types";
+import { correoCon, correosCon } from "./ayudantes/correos";
 
 const T = Date.parse("2026-12-01T12:00:00.000Z");
 const MIN = 60_000;
@@ -92,6 +93,9 @@ async function esperarMensajes(estado: { llamadas: Mensaje[] }, n: number) {
   expect(estado.llamadas.length).toBeGreaterThanOrEqual(n);
 }
 
+/** El correo «Confirma tu correo» de una persona (Carla por omisión): por asunto y destinatario, no por posición (RO-99) */
+const confirmacionDe = (estado: { llamadas: Mensaje[] }, para = "carla@example.com") => correoCon(estado.llamadas, { asunto: "Confirma tu correo", para });
+
 async function registrar(h: Handlers, nombre = "Carla", email = "carla@example.com", orgName = "Empresa Prueba", password = "secreta789") {
   const res = await llamar(h, "POST", "auth/register", { body: { orgName, name: nombre, email, password } });
   return { res, cookie: cookieDe(res) };
@@ -121,11 +125,12 @@ describe("RF-06 · verificación de correo", () => {
     await esperarMensajes(estado, 2);
     await new Promise((r) => setTimeout(r, 50));
     expect(estado.llamadas).toHaveLength(2);
-    const m = estado.llamadas[0];
+    const m = confirmacionDe(estado);
     expect(m.para).toBe("carla@example.com");
     expect(m.asunto).toBe("Confirma tu correo");
-    expect(estado.llamadas[1].para).toBe("carla@example.com");
-    expect(estado.llamadas[1].asunto).toBe("Tu cuenta en Producto Prueba está lista");
+    const bienvenida = correoCon(estado.llamadas, { asunto: "Tu cuenta en Producto Prueba está lista", para: "carla@example.com" });
+    expect(bienvenida.para).toBe("carla@example.com");
+    expect(bienvenida.asunto).toBe("Tu cuenta en Producto Prueba está lista");
     expect(m.texto).toContain(`Hola Carla. Para confirmar tu correo en Producto Prueba, usa este enlace: ${BASE}`);
     expect(m.texto).toContain("Vence en 24 horas.");
     const info = await me(h, cookie);
@@ -172,7 +177,7 @@ describe("RF-06 · verificación de correo", () => {
     const { h, estado } = await armar();
     const { cookie } = await registrar(h);
     await esperarMensajes(estado, 1);
-    const token = tokenDe(estado.llamadas[0].texto);
+    const token = tokenDe(confirmacionDe(estado).texto);
     enT(T + HORA);
     const res = await llamar(h, "POST", "auth/verify", { body: { token } });
     expect(res.status).toBe(200);
@@ -189,7 +194,7 @@ describe("RF-06 · verificación de correo", () => {
     // sin cierre por inactividad (RF-52): las cookies del registro se usan 24 horas después
     const orgs = app.store.collection<any>("orgs");
     for (const o of await orgs.find()) await orgs.update(o.id, (x) => void (x.settings = { ...x.settings, inactividadMinutos: 0 }));
-    const tokenDeQuien = (email: string) => tokenDe(estado.llamadas.find((m) => m.para === email)!.texto);
+    const tokenDeQuien = (email: string) => tokenDe(confirmacionDe(estado, email).texto);
     const tc = tokenDeQuien("carla@example.com");
     const tb = tokenDeQuien("beto@example.com");
     enT(T + 24 * HORA - MIN);
@@ -206,7 +211,7 @@ describe("RF-06 · verificación de correo", () => {
     const { app, h, estado } = await armar();
     await registrar(h);
     await esperarMensajes(estado, 1);
-    const token = tokenDe(estado.llamadas[0].texto);
+    const token = tokenDe(confirmacionDe(estado).texto);
     enT(T + HORA);
     expect((await llamar(h, "POST", "auth/verify", { body: { token } })).status).toBe(200);
     const antes = await app.store.collection<any>("users").find();
@@ -226,15 +231,17 @@ describe("RF-06 · verificación de correo", () => {
     const { h, estado } = await armar();
     const { cookie } = await registrar(h);
     await esperarMensajes(estado, 2); // el enlace de confirmación y la bienvenida
-    const primero = tokenDe(estado.llamadas[0].texto);
+    const primero = tokenDe(confirmacionDe(estado).texto);
     enT(T + 61 * SEG);
     const res = await llamar(h, "POST", "auth/verify/resend", { cookie });
     expect(res.status).toBe(200);
     await esperarMensajes(estado, 3);
     expect(estado.llamadas).toHaveLength(3);
-    expect(estado.llamadas[2].para).toBe("carla@example.com");
-    expect(estado.llamadas[2].asunto).toBe("Confirma tu correo");
-    const nuevo = tokenDe(estado.llamadas[2].texto);
+    // el primer enlace y el reenviado: mismo asunto y destinatario, el segundo es el nuevo
+    const reenviado = correosCon(estado.llamadas, { asunto: "Confirma tu correo", para: "carla@example.com" })[1]!;
+    expect(reenviado.para).toBe("carla@example.com");
+    expect(reenviado.asunto).toBe("Confirma tu correo");
+    const nuevo = tokenDe(reenviado.texto);
     expect(nuevo).not.toBe(primero);
     expect((await llamar(h, "POST", "auth/verify", { body: { token: nuevo } })).status).toBe(200);
     expect((await me(h, cookie)).json.user.correoVerificado).toBe(true);
@@ -294,12 +301,11 @@ describe("RF-06 · verificación de correo", () => {
     const { cookie } = await registrar(h);
     await esperarMensajes(estado, 1);
     enT(T + MIN);
-    await llamar(h, "POST", "auth/verify", { body: { token: tokenDe(estado.llamadas[0].texto) } });
+    await llamar(h, "POST", "auth/verify", { body: { token: tokenDe(confirmacionDe(estado).texto) } });
     const inv = await llamar(h, "POST", "team", { cookie, body: { email: "dario@example.com", role: "admin" } });
     expect(inv.status).toBe(201);
     await esperarMensajes(estado, 2);
-    const msg = estado.llamadas.find((m) => m.para === "dario@example.com")!;
-    expect(msg).toBeDefined();
+    const msg = correoCon(estado.llamadas, { asunto: "Carla te invitó a Empresa Prueba", para: "dario@example.com" });
     const t = tokenDe(msg.texto, "/acceso/invitacion?t=");
     const acepta = await llamar(h, "POST", `auth/invitation/${t}/accept`, { body: { name: "Dario", password: "secreta456" } });
     expect(acepta.status).toBe(201);
@@ -357,7 +363,7 @@ describe("RF-06 · verificación de correo", () => {
     const { app, h, estado } = await armar();
     await registrar(h);
     await esperarMensajes(estado, 1);
-    const token = tokenDe(estado.llamadas[0].texto);
+    const token = tokenDe(confirmacionDe(estado).texto);
     await new Promise((r) => setTimeout(r, 50));
     const avisos = await app.store.collection<any>("avisos").find();
     // gemelo de presencia: el aviso existe
@@ -371,7 +377,7 @@ describe("RF-06 · verificación de correo", () => {
     const { h, estado } = await armar();
     await registrar(h);
     await esperarMensajes(estado, 1);
-    const m = estado.llamadas[0];
+    const m = confirmacionDe(estado);
     const token = tokenDe(m.texto);
     expect(m.html).toContain("Confirmar mi correo");
     expect(m.html).toContain("Producto Prueba");

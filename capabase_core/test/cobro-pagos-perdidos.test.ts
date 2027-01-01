@@ -13,6 +13,7 @@ import { cobros } from "../src/cobro/morosidad";
 import type { EventoCobro, ProveedorCobro } from "../src/cobro/proveedor";
 import type { Pack } from "../src/types";
 import { entrarComoOperador } from "./ayudantes/operador";
+import { correoCon } from "./ayudantes/correos";
 
 type Reg = Record<string, any>;
 type Ent = { id: string } & Record<string, any>;
@@ -412,8 +413,9 @@ describe("#91 · empresa inexistente", () => {
       const enviados = () => w.enviar.mock.calls.map((c) => c[0] as { para: string; asunto: string; texto: string });
       const aOp1 = enviados().filter((m) => m.para === "op1@ejemplo.test");
       expect(aOp1).toHaveLength(1);
-      expect(aOp1[0].asunto).toBe("Pago sin plan asociado");
-      expect(aOp1[0].texto.startsWith("______ pagó $49.000 y el pago no corresponde a ningún plan pedido.")).toBe(true);
+      const sinPlan = correoCon(aOp1, { asunto: "Pago sin plan asociado", para: "op1@ejemplo.test" });
+      expect(sinPlan.asunto).toBe("Pago sin plan asociado");
+      expect(sinPlan.texto.startsWith("______ pagó $49.000 y el pago no corresponde a ningún plan pedido.")).toBe(true);
       expect(enviados().filter((m) => m.para === "op2@ejemplo.test")).toHaveLength(0);
 
       // un rechazo de la empresa inexistente no envía nada

@@ -11,6 +11,7 @@ import type { Correo } from "../src/avisos/correo";
 import { hashPassword } from "../src/auth/auth";
 import type { Pack } from "../src/types";
 import { entrarComoOperador } from "./ayudantes/operador";
+import { correoCon } from "./ayudantes/correos";
 
 const T = Date.parse("2026-12-01T12:00:00.000Z");
 const D = 86_400_000;
@@ -338,7 +339,8 @@ describe("RF-16 · catálogo, cobros, avisos y bitácora de plataforma", () => {
     const ok = await peticion(w, "POST", `plataforma/notifications/${base.id}/retry`, {});
     expect(ok.status).toBe(200);
     expect(w.enviar).toHaveBeenCalledTimes(1);
-    const msg = w.enviar.mock.calls[0][0] as { para: string; asunto: string; texto: string; html: string };
+    const enviados = w.enviar.mock.calls.map((c) => c[0] as { para: string; asunto: string; texto: string; html: string });
+    const msg = correoCon(enviados, { asunto: "Tu cuenta quedó suspendida", para: "admin-a@prueba.test" });
     expect(msg.para).toBe("admin-a@prueba.test");
     expect(msg.asunto).toBe("Tu cuenta quedó suspendida");
     expect(msg.texto).toBe(registro.cuerpo);
@@ -399,7 +401,7 @@ describe("RF-16 · catálogo, cobros, avisos y bitácora de plataforma", () => {
     expect(await bitPlat(w)).toEqual([]);
     const invitar = await peticion(w, "POST", "plataforma/operators", { email: "quique@prueba.test" });
     expect(invitar.status).toBe(201);
-    const msg = w.enviar.mock.calls.map((c) => c[0] as { para: string; texto: string }).find((c) => c.para === "quique@prueba.test")!;
+    const msg = correoCon(w.enviar.mock.calls.map((c) => c[0] as { para: string; asunto: string; texto: string }), { asunto: "Tu acceso a la consola de Producto Prueba", para: "quique@prueba.test" });
     const enlace = msg.texto.match(/autenticación en (.+?)\. Vence/)?.[1];
     expect(enlace, msg.texto).toBeTruthy();
     expect((await peticion(w, "POST", "plataforma/operators", { email: "quique@" })).status).toBe(400);

@@ -23,6 +23,8 @@ import type { Correo } from "../src/avisos/correo";
 import { TAREAS } from "../src/tareas/tareas";
 import type { Pack } from "../src/types";
 import { entrarComoOperador } from "./ayudantes/operador";
+import { PUBLICAS_PERMITIDAS } from "./ayudantes/rutas-publicas";
+import { correoCon } from "./ayudantes/correos";
 import { APP_URL, CARPETA, type Sim, simuladorCarpeta, variablesCarpeta } from "./carpeta-contrato.test";
 
 type Reg = Record<string, any>;
@@ -771,7 +773,10 @@ describe("#67 INT-1 · documentos", { timeout: 90_000 }, () => {
     m.enviar.mockClear();
     await m.ok("POST", `jobs/${a}/send`, { cookie: await m.entrar(m.U.email), body: envio });
     expect(m.enviar).toHaveBeenCalledTimes(1);
-    const msg = m.enviar.mock.calls[0]![0] as { adjuntos: Array<{ nombre: string; contenido: Buffer }> };
+    type ConAdjuntos = { para: string; asunto: string; adjuntos: Array<{ nombre: string; contenido: Buffer }> };
+    const enviados = m.enviar.mock.calls.map((c) => c[0] as ConAdjuntos);
+    // El asunto del envío es el nombre de la salida y va al correo del contacto (`src/engine/envio.ts`)
+    const msg = correoCon(enviados, { asunto: g.outputs[0].name, para: "uno@destino.test" });
     expect(msg.adjuntos[0].nombre).toBe(`${g.outputs[0].name}.docx`);
     // `GeneratedOutput.hash` es el sha256 del texto del Word, no de sus bytes (`generateOne` · `envio-documento.test.ts`)
     const adjunto = blocksToText(await docxToBlocks(msg.adjuntos[0].contenido));
@@ -842,18 +847,6 @@ describe("#67 INT-1 · documentos", { timeout: 90_000 }, () => {
   });
 });
 
-/** Las 21 rutas públicas de `origin/dev` (`aislamiento.test.ts`), copiadas literal */
-const PUBLICAS_PERMITIDAS = [
-  "GET health", "GET pack", "POST auth/login", "POST auth/register", "POST auth/logout",
-  "POST auth/verify", "POST auth/forgot", "POST auth/reset", "GET auth/invitation/:token", "POST auth/invitation/:token/accept",
-  "GET plans",
-  "POST cobro/:proveedor/notificacion", "GET cobro/:proveedor/vuelta", "POST cobro/:proveedor/vuelta",
-  "POST auth/login/totp", "GET auth/google", "GET auth/google/vuelta", "POST auth/google/cuenta",
-  "POST contacto",
-  "POST entrada/correo/:secreto",
-  "GET seguimiento/:token",
-];
-
 describe("#67 INT-1 · coherencia", () => {
   it("C23 · rutas, tareas y avisos finales de la tanda", () => {
     const clave = (r: { metodo: string; patron: string }) => `${r.metodo} ${r.patron}`;
@@ -871,7 +864,7 @@ describe("#67 INT-1 · coherencia", () => {
     expect(TAREAS.map((t) => t.nombre)).toEqual(["purga", "cobros", "prueba", "morosidad", "cuota", "bienvenida", "avisos", "limpieza", "respaldo", "vencimientos", "resumen_mensual", "noche"]);
     expect(TAREAS.find((t) => t.nombre === "noche")?.frecuencia).toBe("horaria");
 
-    expect(Object.keys(catalogoAvisos)).toHaveLength(29); // #92, operador_cobro_vencido
+    expect(Object.keys(catalogoAvisos)).toContain("operador_cobro_vencido"); // #92; presencia, no el total (RO-99)
     expect(catalogoAvisos).toMatchObject({
       carpeta_vencida: { asunto: "El acceso a tu carpeta venció", apagable: true },
       carpeta_vigilada: { asunto: "Llegaron archivos a la carpeta de entrada", apagable: true },
