@@ -1,0 +1,38 @@
+{
+  "nivel": "alto",
+  "motivos": [
+    "script: capabase_core/src/ai/gateway.ts — alto — lector local y lectura con IA de todos los SaaS: cambia qué dato se lee de cada documento (capabase_core/src/ai/**)",
+    "script: capabase_core/src/ai/lectura.ts — alto — lector local y lectura con IA de todos los SaaS: cambia qué dato se lee de cada documento (capabase_core/src/ai/**)",
+    "script: capabase_core/src/engine/capabase.ts — alto — motor común: un cambio afecta a todos los SaaS (capabase_core/src/engine/**)",
+    "juicio: capabase_core/src/engine/capabase.ts — alto — coincide con el script, sin subida: compareRead cambia cuántas partes coteja la IA y qué datos pasan al lector local en todos los nichos, también en el cotejo del cierre (skill reglas-proyecto §Qué mira cada agente: src/engine/** es alto)",
+    "juicio: capabase_core/src/types.ts — bajo — campo opcional localReader en el contrato del SDK; viaja en el CompareResult que el cotejo ya guarda con el patchJob de hoy, sin escritura nueva a la base",
+    "juicio: sin otros motivos — la lógica nueva tiene test (capabase_core/test/cotejo-tope.test.ts, C1..C8), el gate (sha 69bc678) probó el mismo código que HEAD (después solo cambió .fabrica/tareas/152/), sin descartes del aprobador, sin secretos, autenticación, rutas del handler ni configuración del despliegue"
+  ],
+  "auto_merge": false,
+  "script": {
+    "nivel": "alto",
+    "auto_merge": false,
+    "motivos": [
+      {
+        "archivo": "capabase_core/src/ai/gateway.ts",
+        "nivel": "alto",
+        "regla": "lector local y lectura con IA de todos los SaaS: cambia qué dato se lee de cada documento (capabase_core/src/ai/**)"
+      },
+      {
+        "archivo": "capabase_core/src/ai/lectura.ts",
+        "nivel": "alto",
+        "regla": "lector local y lectura con IA de todos los SaaS: cambia qué dato se lee de cada documento (capabase_core/src/ai/**)"
+      },
+      {
+        "archivo": "capabase_core/src/engine/capabase.ts",
+        "nivel": "alto",
+        "regla": "motor común: un cambio afecta a todos los SaaS (capabase_core/src/engine/**)"
+      }
+    ],
+    "lineas": 52,
+    "lineas_fabrica": 1125,
+    "lineas_tests": 227,
+    "archivos": 29,
+    "confirmacion": null
+  }
+}
