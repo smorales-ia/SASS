@@ -2,8 +2,8 @@
   "id": "96",
   "titulo": "Escritura: datos que faltan de mandatario, crédito, inmueble y proyecto",
   "rama": "fabrica/96-escritura-datos-faltan-mandatario",
-  "etapa": "pr",
-  "vueltas": 2,
+  "etapa": "construccion",
+  "vueltas": 3,
   "riesgo": "alto",
   "bloqueo": null,
   "espera": null,
@@ -163,7 +163,17 @@
       "resultado": "PASA",
       "fecha": "2027-01-01T18:06:16.619Z",
       "sesion": "cse_012gisQQM5sAnjYBeHPgQMSi"
+    },
+    {
+      "etapa": "pr",
+      "resultado": "conflicto con dev: capabase_core/src/engine/capabase.ts, capausuario_nicho_juridico/lib/pack.ts · vuelta 3",
+      "fecha": "2027-01-01T18:06:23.924Z",
+      "sesion": "cse_012gisQQM5sAnjYBeHPgQMSi"
     }
   ],
-  "issue_huella": "4ca1c5a35b0d4389"
+  "issue_huella": "4ca1c5a35b0d4389",
+  "conflicto_dev": [
+    "capabase_core/src/engine/capabase.ts",
+    "capausuario_nicho_juridico/lib/pack.ts"
+  ]
 }
