@@ -2,15 +2,15 @@
   "id": "151",
   "titulo": "Términos y privacidad: alinear baja y descarga con la app y ajustar plazos (seguimiento de #89)",
   "rama": "fabrica/151-terminos-privacidad-baja-descarga",
-  "etapa": "bloqueada",
+  "etapa": "recepcion",
   "vueltas": 0,
   "riesgo": null,
-  "bloqueo": {
-    "etapa": "recepcion",
-    "motivo": "recepcion: decisión de producto — definir «no disponible» (24 h seguidas por causa nuestra) o quitar la devolución proporcional (legal.ts:105), y el texto literal de la Ley 21.719 vigente desde el 1-dic-2026 (legal.ts:249), que el issue no trae",
-    "fecha": "2027-01-01T22:14:47.229Z"
+  "bloqueo": null,
+  "espera": {
+    "motivo": "relevo de sesión · desbloqueada: el responsable respondió en el texto del issue (## Respuestas): «no disponible» = más de 24 horas seguidas por causa nuestra; texto literal de la Ley 21.719; sin subir versión; sin USD; piso del tope en ______",
+    "desde": "2027-01-01T22:21:08.134Z",
+    "ultima": "2027-01-01T22:21:08.134Z"
   },
-  "espera": null,
   "historial": [
     {
       "etapa": "recepcion",
@@ -23,6 +23,23 @@
       "resultado": "BLOQUEADO: recepcion: decisión de producto — definir «no disponible» (24 h seguidas por causa nuestra) o quitar la devolución proporcional (legal.ts:105), y el texto literal de la Ley 21.719 vigente desde el 1-dic-2026 (legal.ts:249), que el issue no trae",
       "fecha": "2027-01-01T22:14:47.229Z",
       "sesion": "cse_012gisQNdVnCE9jrQZ8R69hz"
+    },
+    {
+      "etapa": "recepcion",
+      "resultado": "desbloqueada: el responsable respondió en el texto del issue (## Respuestas): «no disponible» = más de 24 horas seguidas por causa nuestra; texto literal de la Ley 21.719; sin subir versión; sin USD; piso del tope en ______",
+      "fecha": "2027-01-01T22:21:08.134Z",
+      "sesion": "cse_012gisQP6AQHjnBPm7xRKYgd"
+    }
+  ],
+  "desbloqueos": [
+    {
+      "fecha": "2027-01-01T22:21:08.134Z",
+      "arreglo": "el responsable respondió en el texto del issue (## Respuestas): «no disponible» = más de 24 horas seguidas por causa nuestra; texto literal de la Ley 21.719; sin subir versión; sin USD; piso del tope en ______",
+      "bloqueo": {
+        "etapa": "recepcion",
+        "motivo": "recepcion: decisión de producto — definir «no disponible» (24 h seguidas por causa nuestra) o quitar la devolución proporcional (legal.ts:105), y el texto literal de la Ley 21.719 vigente desde el 1-dic-2026 (legal.ts:249), que el issue no trae",
+        "fecha": "2027-01-01T22:14:47.229Z"
+      }
     }
   ]
 }
