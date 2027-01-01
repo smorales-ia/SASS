@@ -2,7 +2,7 @@
   "id": "108",
   "titulo": "Lectura con IA: no perder datos por respuestas cortadas ni documentos largos",
   "rama": "fabrica/108-lectura-ia-respuestas-cortadas",
-  "etapa": "revision",
+  "etapa": "aprobacion",
   "vueltas": 2,
   "riesgo": null,
   "bloqueo": null,
@@ -108,6 +108,12 @@
       "etapa": "gate",
       "resultado": "verde",
       "fecha": "2027-01-01T17:40:57.245Z",
+      "sesion": "cse_012gisQNkAP6rGw5wiz4rWRu"
+    },
+    {
+      "etapa": "revision",
+      "resultado": "aprobado 1 · cambios 1 · bloqueante 0",
+      "fecha": "2027-01-01T17:46:08.478Z",
       "sesion": "cse_012gisQNkAP6rGw5wiz4rWRu"
     }
   ],

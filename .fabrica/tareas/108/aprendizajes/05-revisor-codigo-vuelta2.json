@@ -1,0 +1,38 @@
+{
+  "version": 3,
+  "issue": 108,
+  "agente": "revisor-codigo",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2027-01-01T17:45:00Z",
+  "paso": "revision",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "util": "si" },
+      { "ruta": "CLAUDE.md", "util": "parcial" },
+      { "ruta": "docs/brain/reglas/capa-servidor.md", "util": "no" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-codigo-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Lo que agrega una vuelta de corrección queda sin prueba cuando la spec nombra un solo archivo de prueba y ese está en el candado",
+      "sintoma": "El corte por cancelación y la renovación de la toma pueden quitarse y la suite sigue en verde",
+      "causa_raiz": "El constructor no puede tocar el test del candado y un archivo nuevo rompe CE1; el pendiente del aprobador se verificaba con grep",
+      "prevencion": "Un pendiente que agrega comportamiento en una vuelta 2 dice quién escribe su prueba y en qué archivo",
+      "firma": "factory/vuelta-sin-prueba-nueva",
+      "alcance": "factory",
+      "fuga": false,
+      "evidencia": [
+        { "comando": "grep -rn \"beforeAsk\\|seguirEnCurso\\|CancelError\" capabase_core/test", "extracto": "sin salida" },
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 2806 }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}
