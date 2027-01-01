@@ -1,9 +1,6 @@
 {
-  "decision": "otra_vuelta",
-  "vuelta": 1,
-  "pendientes": [
-    "[rev-ui] capausuario_nicho_juridico/app/(app)/operaciones/[id]/revision/page.tsx:396 — en el map de secciones, a las filas de la sección «fuera-de-matriz» pasarles a FieldRow el campo sin obligatoriedad (field={group === \"fuera-de-matriz\" ? { ...f, required: false } : f}); así desaparecen el asterisco, el aria-invalid y el texto «Dato obligatorio: …» de components/review/field-row.tsx:123/206/259, sin textos nuevos y sin tocar humanReview ni requiresConfirmation (C5 sigue igual) — verifica: grep -n 'required: false' en page.tsx da una línea dentro del map de FieldRow; pnpm typecheck y pnpm --filter capausuario_nicho_juridico test en verde; C23 sigue imprimiendo 1 y 1",
-    "[rev-ui] capausuario_nicho_juridico/lib/field-values.ts:13 — en toEditable, para money y number usar formatNumber(value, field.decimals, { keepZeros: !!field.keepDecimals }) (percent queda igual); hoy el dividendo guardado «10.02566400» se muestra «10,025664» y «Usar este valor» de un cruce (lib/cruces.ts:72 valorParaGuardar = toSubmit(toEditable(…))) guarda el dividendo sin sus ceros, contra el alcance SÍ de keepDecimals («en el valor guardado») y ADR-010 (la persona confirma lo que sale). Sumar un test nuevo capausuario_nicho_juridico/lib/field-values.test.ts con toEditable(credito.dividendo del pack, \"10.02566400\") === \"10,02566400\" y valorParaGuardar(credito.dividendo, \"10.02566400\") que conserva «10,02566400», y un caso sin keepDecimals que sigue como hoy. Director: sumar a §4 de 01-spec.md las filas lib/field-values.ts (modificar) y lib/field-values.test.ts (crear) antes de relanzar al constructor, como se hizo con tests/flujo-escritura.test.ts — verifica: pnpm exec vitest run lib/field-values.test.ts en capausuario_nicho_juridico verde; node scripts/fabrica/alcance.mjs verificar 95 con CE1 OK; el filtro de C24 sigue sin imprimir nada"
-  ],
+  "decision": "listo",
+  "vuelta": 2,
+  "pendientes": [],
   "descartes": []
 }
