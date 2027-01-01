@@ -1,0 +1,14 @@
+{
+  "ok": false,
+  "sha": "8bc014139461d0564ea1db1f8c59e65d591a4fbf",
+  "pasos": [
+    { "nombre": "typecheck", "ok": true, "resumen": "4 de 5 paquetes con tsc --noEmit sin errores" },
+    { "nombre": "lint", "ok": true, "resumen": "0 errores, 7 avisos de no-unused-vars en tests del nicho juridico (deuda conocida)" },
+    { "nombre": "test", "ok": false, "resumen": "1614/1615 tests (TZ=UTC); falla C3 en capabase_core/test/cotejo-tope.test.ts:155: esperado cliente.rut match, recibido unreadable. pnpm -r se detuvo: los tests de los nichos no corrieron" },
+    { "nombre": "test:hooks", "ok": true, "resumen": "1025 pass, 0 fail, 27 skipped de 1052" },
+    { "nombre": "brain:check", "ok": true, "resumen": "0 errores, 200 avisos (no bloquean)" },
+    { "nombre": "spec:check", "ok": true, "resumen": "127 archivos revisados, 0 errores, 0 avisos" },
+    { "nombre": "build", "ok": true, "resumen": "build de capausuario_nicho_generico y capausuario_nicho_juridico sin error" }
+  ],
+  "fecha": "2027-01-01T22:32:25Z"
+}
