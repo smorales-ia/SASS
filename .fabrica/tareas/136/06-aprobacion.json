@@ -1,0 +1,10 @@
+{
+  "decision": "otra_vuelta",
+  "vuelta": 1,
+  "pendientes": [
+    "[rev-codigo] capabase_core/test/verificacion.test.ts:197 — `tokenDeQuien` lee el primer correo filtrando solo por destinatario (spec §2 lo cuenta como lectura por posición; §3 SÍ; RO-99): cambiarlo por el ayudante del mismo archivo, `const tokenDeQuien = (email: string) => tokenDe(confirmacionDe(estado, email).texto);` (línea 97) — verifica: `grep -nP '\\.find\\(\\((m|c)\\) => (m|c)\\.para ===' capabase_core/test/verificacion.test.ts` sin salida y `pnpm --filter @capabase/core exec vitest run test/verificacion.test.ts` en verde (caso «C6 · el enlace vence a las 24 horas»)",
+    "[rev-codigo] capabase_core/test/verificacion.test.ts:308 — el correo de invitación a dario@example.com se busca solo por destinatario: usar `correoCon(estado.llamadas, { asunto: <asunto de la invitación tal como sale con los datos del caso>, para: \"dario@example.com\" })` y quitar el `expect(msg).toBeDefined()` (si el asunto no coincide, `correoCon` lista los enviados) — verifica: el mismo `grep -nP` sin salida y el caso «C12 · quien acepta una invitación queda verificado» en verde",
+    "[rev-codigo] capabase_core/test/consola-catalogo.test.ts:404 — misma forma que los dos anteriores, en un archivo de §4: `w.enviar.mock.calls.map(...).find((c) => c.para === \"quique@prueba.test\")` lee el primer envío a ese destinatario sin asunto; pasarlo a `correoCon(w.enviar.mock.calls.map((c) => c[0]), { asunto: <asunto del alta de operador que el archivo ya usa en C21>, para: \"quique@prueba.test\" })` — verifica: `grep -nP '\\.find\\(\\((m|c)\\) => (m|c)\\.para ===' capabase_core/test/consola-catalogo.test.ts` sin salida y `pnpm --filter @capabase/core exec vitest run test/consola-catalogo.test.ts` en verde (caso «C24 · invitar y desactivar operadores queda en la bitácora»); después, el grep de C6 sigue sin salida y el comando de C8 sigue imprimiendo 0"
+  ],
+  "descartes": []
+}
