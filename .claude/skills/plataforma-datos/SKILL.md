@@ -17,8 +17,9 @@ Aún no tiene plataforma: ninguna ficha elegida corresponde a esta skill. Escrib
   (`cerrarPrueba`); pago confirmado → `activa` (`pagoConfirmado`, salvo `suspendida (operador)`); impago →
   `pago_pendiente` (`entrarEnMora`, la llama `cobro/morosidad.ts`) → `suspendida (impago)` (`suspenderPorImpago`);
   cancelación vencida → `suspendida (cancelacion)` (`cerrarCancelacion`); el operador suspende y reactiva.
-- `cancelarAlFinal`, `planProximo`, los intentos y `suscripcionExternaCancelada` son marcas, no estados: una spec que
-  agrega una dice qué transición la lee y qué la limpia (bitácora, tarea #63).
+- `cancelarAlFinal`, `planProximo`, los intentos, `suscripcionExternaCancelada` y `proveedorSuscripcion` (la pasarela
+  que cobra la suscripción: la escribe `pagoConfirmado` y se borra con `suscripcionExterna`, #92) son marcas, no
+  estados: una spec que agrega una dice qué transición la lee y qué la limpia (bitácora, tarea #63).
 - No hay tabla de auditoría propia: una tanda con clase «estados» mide el rastro en `eventos_cobro`
   (`cobro/aplicar.ts:95`), `tareas_corridas` (`tareas/tareas.ts:97`), `bitacora_plataforma`
   (`plataforma/bitacora.ts:39`) y los avisos.
