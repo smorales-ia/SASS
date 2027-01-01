@@ -2,7 +2,7 @@
   "id": "108",
   "titulo": "Lectura con IA: no perder datos por respuestas cortadas ni documentos largos",
   "rama": "fabrica/108-lectura-ia-respuestas-cortadas",
-  "etapa": "pr",
+  "etapa": "cerrada",
   "vueltas": 2,
   "riesgo": "alto",
   "bloqueo": null,
@@ -132,6 +132,12 @@
       "etapa": "auditoria",
       "resultado": "PASA",
       "fecha": "2027-01-01T17:55:35.547Z",
+      "sesion": "cse_012gisQNkAP6rGw5wiz4rWRu"
+    },
+    {
+      "etapa": "pr",
+      "resultado": "https://github.com/smorales-ia/SASS/pull/138",
+      "fecha": "2027-01-01T18:00:24.805Z",
       "sesion": "cse_012gisQNkAP6rGw5wiz4rWRu"
     }
   ],
