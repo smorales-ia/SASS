@@ -2,9 +2,9 @@
   "id": "48",
   "titulo": "[lección a código] Juntar en un solo lugar el cálculo del día en Santiago, copiado cuatro veces",
   "rama": "fabrica/48-calculo-dia-santiago-unico",
-  "etapa": "riesgo",
+  "etapa": "auditoria",
   "vueltas": 1,
-  "riesgo": null,
+  "riesgo": "bajo",
   "bloqueo": null,
   "espera": null,
   "historial": [
@@ -54,6 +54,12 @@
       "etapa": "aprobacion",
       "resultado": "listo",
       "fecha": "2027-01-01T17:59:24.482Z",
+      "sesion": "cse_012gisQNY3NFzxioFqnm4oUC"
+    },
+    {
+      "etapa": "riesgo",
+      "resultado": "bajo",
+      "fecha": "2027-01-01T18:00:08.516Z",
       "sesion": "cse_012gisQNY3NFzxioFqnm4oUC"
     }
   ],

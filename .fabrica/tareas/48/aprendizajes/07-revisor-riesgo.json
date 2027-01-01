@@ -1,0 +1,37 @@
+{
+  "version": 3,
+  "issue": 48,
+  "agente": "revisor-riesgo",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2027-01-01T18:05:00Z",
+  "paso": "riesgo",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Contrato de riesgo", "util": "si" },
+      { "ruta": ".fabrica/tareas/48/01-spec.md", "seccion": "§6 Riesgos y supuestos", "util": "si" },
+      { "ruta": ".fabrica/tareas/48/03-construccion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/48/06-aprobacion.json", "seccion": "descartes", "util": "si" },
+      { "ruta": ".fabrica/tareas/48/04-gate.json", "seccion": "sha", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-riesgo-01",
+      "tipo": "regla_aplicada",
+      "resumen": "Los tests cuentan aparte del límite de líneas (#410): una guardia de 161 líneas en capabase_core/test/ sale bajo sin juicio extra.",
+      "firma": "factory/riesgo-lineas-tests-aparte",
+      "evidencia": [
+        { "comando": "node scripts/fabrica/riesgo.mjs origin/dev HEAD", "extracto": "\"nivel\": \"bajo\", \"lineas\": 0, \"lineas_fabrica\": 799, \"lineas_tests\": 161" },
+        { "comando": "git diff --stat b3839b70c8bf0f782697a7bf0c447596be1bbff7 HEAD -- . ':(exclude).fabrica'", "extracto": "(vacío: nada de código cambió tras el gate)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "el script ya lo mide (lineas_tests separado de lineas)",
+      "severidad": "baja",
+      "confianza": "medida",
+      "alcance": "factory"
+    }
+  ]
+}
