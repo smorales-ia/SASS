@@ -1,0 +1,36 @@
+{
+  "version": 3,
+  "issue": 152,
+  "agente": "recepcion",
+  "modelo": "claude-haiku-5-5",
+  "fecha": "2027-01-01T22:30:00Z",
+  "paso": "recepcion",
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Carpeta de una tarea · Tanda · Candado por agente · Escala de severidad", "util": "si" },
+      { "ruta": ".fabrica/tareas/152/issue.md", "seccion": "Cuerpo", "util": "si" },
+      { "ruta": "CLAUDE.md", "util": "si" },
+      { "ruta": "docs/brain/INDICE.md", "seccion": "filas de lectura con IA, lector local, despliegue", "util": "si" },
+      { "ruta": "docs/brain/decisiones/ADR-013-gateway-ia-y-lector-local.md", "util": "si" },
+      { "ruta": "docs/brain/reglas/capa-servidor.md", "seccion": "RO-130", "util": "si" },
+      { "ruta": "docs/brain/spec-mapa.md", "seccion": "RF-68, RF-65, §1.14", "util": "si" },
+      { "ruta": "docs/brain/despliegue.md", "seccion": "tabla de variables LLM_*", "util": "si" },
+      { "ruta": "factory.config.json", "seccion": "commits e interfaces", "util": "si" },
+      { "ruta": "capabase_core/src/ai/gateway.ts", "seccion": "parseMaxTokens", "util": "si" },
+      { "ruta": "capabase_core/src/ai/lectura.ts", "util": "parcial" },
+      { "ruta": ".claude/skills/reglas-proyecto/SKILL.md", "seccion": "Estructura, Mensajes, Qué mira cada agente", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "Qué texto y en qué campo lleva el aviso de que el cotejo usó el lector local por el tamaño",
+        "donde_busco": ["docs/brain/INDICE.md (fila de lectura con IA)", "docs/brain/spec-mapa.md (RF-68)"]
+      },
+      {
+        "pregunta": "Dónde se cuenta el límite de 60.000 caracteres por parte (el issue cita ai/lectura.ts:8)",
+        "donde_busco": ["capabase_core/src/ai/lectura.ts", "Grep de 60000 en capabase_core/src"],
+        "respuesta_hallada_en": "no hallado con el número literal; la spec lo confirma con el código"
+      }
+    ]
+  },
+  "items": []
+}
