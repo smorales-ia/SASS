@@ -9,7 +9,7 @@ Cerebro propio del proyecto. El de la fábrica está aparte en `.fabrica/brain/`
 | Arquitectura y por qué de cada pieza | [ARQUITECTURA.md](../../ARQUITECTURA.md) |
 | Decisiones del proyecto (ADR) | [decisiones/README.md](decisiones/README.md) |
 | Reglas de comandos (RO) | [reglas/comandos.md](reglas/comandos.md) |
-| Reglas de la capa de servidor: sesión y rol por ruta, tope de cuerpo, contrato de los almacenes, rastro de lo irreversible en una pasarela, regex del núcleo con patrón del pack (RO) | [reglas/capa-servidor.md](reglas/capa-servidor.md) |
+| Reglas de la capa de servidor: sesión y rol por ruta, tope de cuerpo, contrato de los almacenes, rastro de lo irreversible en una pasarela, regex del núcleo con patrón del pack, una marca de confirmación vale en los tres sitios que la calculan (RO) | [reglas/capa-servidor.md](reglas/capa-servidor.md) |
 | Reglas de pruebas: un agregado no rompe pruebas viejas; una prueba que corre las diarias mueve el reloj al día siguiente (RO) | [reglas/tests.md](reglas/tests.md) |
 | Reglas de las pantallas: un guardado rechazado bloquea lo que lee el valor guardado sin quitar el reintento, y su error se va con su fila; un cambio del núcleo se sigue hasta cada lector de las apps (RO) | [reglas/ui.md](reglas/ui.md) |
 | Reglas de interfaz de este proyecto (Regla D de feedback al guardar, mensajes, stack y versiones prohibidas, móvil: todas las pantallas a 375 px en `stack-app` §Móvil): viven en las skills de proyecto y se leen como cualquier tema | [reglas-proyecto](../../.claude/skills/reglas-proyecto/SKILL.md) · [stack-app](../../.claude/skills/stack-app/SKILL.md) |
