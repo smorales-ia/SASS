@@ -21,7 +21,11 @@ Skill de proyecto de nombre fijo: si choca con la spec de una tarea, gana esta s
 - Montos: texto canónico con punto decimal y todas sus cifras; sumas con `sumDecimals`/`equalDecimals`, nunca `Number`.
 - La interfaz no nombra modelos ni proveedores de IA.
 - `idea_base/` tiene datos personales reales: no se lee para fixtures ni se copia al código; usar `muestras/` (RO-86).
-- Textos visibles en español sobrio sin signos de exclamación; código en inglés.
+- Textos visibles en español sobrio sin signos de exclamación. Nombres del código: en inglés dentro de
+  `capabase_core/src/{engine,store,storage,render,readers,ai,util,auth}` y en el contrato del SDK (`types.ts`,
+  `client-types.ts`); en español en las demás carpetas del núcleo y en los nichos. Un archivo nuevo sigue a su carpeta;
+  uno existente, a los nombres que ya tiene. Los términos chilenos o del negocio sin traducción exacta (rut, uf, matriz,
+  mutuaria, cotejo) quedan en español en cualquier carpeta. Nunca se renombra solo por idioma.
 
 ## Mensajes
 - Literales de la Spec (RN-06 y tablas de textos) o del núcleo; nunca inventados. Español de Chile, tuteo, segunda
