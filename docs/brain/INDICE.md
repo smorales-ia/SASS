@@ -17,7 +17,7 @@ Cerebro propio del proyecto. El de la fábrica está aparte en `.fabrica/brain/`
 | Etiquetas derivadas de una plantilla (de qué campos sale cada una, p. ej. la cédula en palabras): `OutputTemplate.derivedTags` (`capabase_core/src/types.ts:195`) y la tabla `ESCRITURA_DERIVED_TAGS` del jurídico | [lib/pack.ts](../../capausuario_nicho_juridico/lib/pack.ts) |
 | Reglas de la fábrica (FA: comandos, grep, guardia, carriles; no se editan aquí) | [.fabrica/brain/reglas.md](../../.fabrica/brain/reglas.md) |
 | Bitácora de aprendizajes (historia, no fuente de datos actuales) | [aprendizajes.md](../aprendizajes.md) |
-| Especificación (capítulos por interfaz) | [Especificación](../_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md) · mapa: [spec-mapa.md](spec-mapa.md) |
+| Especificación (capítulos por interfaz) | [Especificación](../_md/Fabrica_SaaS_documental_Especificacion_v0_3_1.md) · mapa: [spec-mapa.md](spec-mapa.md) |
 | Núcleo: API, pack, variables | [capabase_core/README.md](../../capabase_core/README.md) |
 | Núcleo por carpeta: estados de la cuenta (los cambia `src/plataforma/suscripciones.ts`; `cuenta.ts` solo los lee), planes, cobros de la consola (`src/plataforma/cobros.ts`), proveedores de cobro (`src/cobro/`), almacenes (`src/store/`), rutas (`src/api/rutas.ts`) | [capabase_core/src/](../../capabase_core/src/index.ts) |
 | Núcleo tras generar (tanda #66): etapas y visto bueno (`src/engine/stages.ts`, `respuesta.ts`), correo de entrada (`src/entrada/`), seguimiento público por token (`src/seguimiento/`), plazos (`src/plazos/`), informe mensual y exportar (`src/reportes/`), retención (`src/engine/retencion.ts`) | [capabase_core/src/](../../capabase_core/src/index.ts) |
