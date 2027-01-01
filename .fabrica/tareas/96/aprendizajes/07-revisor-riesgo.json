@@ -1,0 +1,58 @@
+{
+  "version": 3,
+  "issue": 96,
+  "agente": "revisor-riesgo",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2027-01-01T18:20:00Z",
+  "paso": "riesgo",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Contrato de riesgo", "util": "si" },
+      { "ruta": "factory.config.json", "seccion": "riesgo.reglas_proyecto", "util": "si" },
+      { "ruta": ".fabrica/tareas/96/01-spec.md", "seccion": "§6 Riesgos y supuestos", "util": "si" },
+      { "ruta": ".fabrica/tareas/96/06-aprobacion.json", "seccion": "descartes", "util": "si" },
+      { "ruta": ".fabrica/tareas/96/05-rev-seguridad.json", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-riesgo-01",
+      "tipo": "regla_aplicada",
+      "resumen": "La regla de proyecto capabase_core/src/engine/** dio alto por sí sola; el juicio no tuvo que subir nada y la spec ya lo anticipaba en §6.",
+      "firma": "factory/riesgo-motor-comun",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "comando": "node scripts/fabrica/riesgo.mjs origin/dev HEAD", "extracto": "\"nivel\": \"alto\" — capabase_core/src/engine/capabase.ts — motor común (capabase_core/src/engine/**)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Ya cubierta por riesgo.reglas_proyecto de factory.config.json.",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-riesgo-02",
+      "tipo": "hallazgo_revisor",
+      "resumen": "blankOk se evalúa antes que required y humanReview: un campo con las dos marcas queda vacío sin confirmación humana (ADR-010). Hoy ningún pack las combina; no sube el nivel.",
+      "sintoma": "vacioOpcional(f, value) corta el cálculo de requiresConfirmation en capabase.ts:2938 y :3040, y la prueba x.d de campos-respaldo.test.ts fija ese caso como contrato.",
+      "causa_raiz": "El tipo FieldDef no impide combinar blankOk con required o humanReview.",
+      "prevencion": "Una prueba del núcleo o del nicho que recorra los FieldDef de cada pack y falle si alguno combina blankOk con required o humanReview.",
+      "firma": "tests/blankok-sin-required",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["ADR-010"],
+      "evidencia": [
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 327 },
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 2938 },
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 3040 }
+      ],
+      "destino_sugerido": "test",
+      "destino_ruta": "capausuario_nicho_juridico/tests/datos-escritura.test.ts",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Test: pack.fields.filter(f => f.blankOk && (f.required || f.humanReview)) tiene largo 0. El script de riesgo no lo necesita: el archivo ya cae en engine/** (alto).",
+      "severidad": "media",
+      "confianza": "medida"
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "nivel": "alto",
+  "motivos": [
+    "script: capabase_core/src/engine/capabase.ts — alto — motor común: un cambio afecta a todos los SaaS (capabase_core/src/engine/**)",
+    "juicio: capabase_core/src/engine/capabase.ts — alto — confirma el nivel del script, sin subirlo (ya es el máximo): el nuevo vacioOpcional (:327) se evalúa antes que required y humanReview en las dos líneas que calculan requiresConfirmation (:2938 al leer y :3040 tras reviewFields). Es decir, cambia cuándo un dato pide confirmación humana (ADR-010) para todos los nichos; un FieldDef con blankOk y required a la vez queda vacío sin pedir confirmación, y la prueba x.d de campos-respaldo.test.ts fija ese comportamiento (rev-seguridad, baja). Hoy ningún campo del pack combina las dos marcas",
+    "juicio: capabase_core/src/types.ts — alto — contrato público del SDK de todos los nichos: fromCatalog.field pasa de string a string | string[] y se suma blankOk. El gate (typecheck de los 4 paquetes) lo cubre",
+    "juicio: capausuario_nicho_juridico/lib/pack.ts — medio — cambia el alias de credito.costoTotal: un documento que solo traiga el rótulo suelto «Costo Total» deja el dato vacío para que la persona lo complete (spec §6). Cambia el resultado de la lectura en producción, no escribe ni migra nada",
+    "juicio: capausuario_nicho_juridico/app/(app)/operaciones/nueva/page.tsx — bajo — una operación se crea sin banco alzante ni apoderado (selections parciales). El motor ya acepta un requires con required: false (capabase.ts:1709) y C22 lo prueba. No hay escrituras nuevas a la base fuera de las que hace una persona desde la app, ni rutas, roles, autenticación, despliegue o secretos",
+    "juicio: — — descartes del aprobador: dos, ambos de origen media y rebajados a baja en la vuelta 2 (SIN_EQUIVALENCIA y «Sin …» en el lote), con razón fuerte: fuera de §4 (CE1), van a Pendientes del PR. Ningún alta descartada. La lógica nueva tiene prueba (campos-respaldo.test.ts, datos-escritura.test.ts, lote.test.ts, catalog-fields.test.ts). Ningún archivo de código cambió después del sha del gate (3964a03)"
+  ],
+  "auto_merge": false,
+  "script": {
+    "nivel": "alto",
+    "auto_merge": false,
+    "motivos": [
+      {
+        "archivo": "capabase_core/src/engine/capabase.ts",
+        "nivel": "alto",
+        "regla": "motor común: un cambio afecta a todos los SaaS (capabase_core/src/engine/**)"
+      }
+    ],
+    "lineas": 273,
+    "lineas_fabrica": 2105,
+    "lineas_tests": 912,
+    "archivos": 49,
+    "confirmacion": null
+  }
+}
