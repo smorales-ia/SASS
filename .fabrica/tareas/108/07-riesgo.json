@@ -1,0 +1,28 @@
+{
+  "nivel": "alto",
+  "motivos": [
+    "script: capabase_core/src/engine/capabase.ts — alto — motor común: un cambio afecta a todos los SaaS (capabase_core/src/engine/**)",
+    "juicio: capabase_core/src/engine/capabase.ts — alto — sin subida (el script ya da alto); coincide con la skill reglas-proyecto §Qué mira cada agente (engine/** es alto) y con la spec §6 «nivel esperado alto»",
+    "juicio: capabase_core/src/engine/capabase.ts:2806 y capabase_core/src/ai/lectura.ts:141 — medio — lógica nueva sin prueba: el corte por cancelación y la renovación de la toma de la cola (seguirEnCurso, beforeAsk, la llamada en compareRead) no los cubre ningún test; quitarlos deja la suite en verde (hallazgo baja del revisor de código, anotado como pendiente del PR)",
+    "juicio: capabase_core/src/engine/capabase.ts:3893 — alto — el cotejo por partes hace una llamada pagada al nivel maxima por cada parte de 60.000 caracteres, sin tope, dentro de una petición de un editor autenticado (hasta ~437 llamadas con un .txt de 25 MB); costo externo que el gate no mide. El aprobador lo descartó como decisión de producto (hallazgo media, no alta: no sube por la regla de descartes); queda para que el responsable decida el tope antes del merge",
+    "juicio: capabase_core/src/ai/gateway.ts — medio — los documentos de más de 60.000 caracteres viajan enteros al proveedor de IA; la exigencia de cero retención solo se agrega con OpenRouter (aceptado en la spec §6 Riesgo · privacidad)",
+    "juicio: sin escrituras nuevas a la base, sin autenticación, sin configuración del despliegue ni secretos en el diff; el gate (sha 63a0117) probó el mismo código que HEAD (git diff --stat 63a0117..HEAD sin archivos fuera de .fabrica)"
+  ],
+  "auto_merge": false,
+  "script": {
+    "nivel": "alto",
+    "auto_merge": false,
+    "motivos": [
+      {
+        "archivo": "capabase_core/src/engine/capabase.ts",
+        "nivel": "alto",
+        "regla": "motor común: un cambio afecta a todos los SaaS (capabase_core/src/engine/**)"
+      }
+    ],
+    "lineas": 347,
+    "lineas_fabrica": 1531,
+    "lineas_tests": 416,
+    "archivos": 31,
+    "confirmacion": null
+  }
+}
