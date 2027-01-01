@@ -5,6 +5,8 @@ import { promises as fs } from "node:fs";
 import PizZip from "pizzip";
 import { Capabase, LocalGateway, LocalStorage, MemoryStore, createHandlers } from "../src/server";
 import type { AuditEntry, CatalogItem, Job, OrgAuditEvent, Pack, PublicUser, Session, User } from "../src/types";
+import { textoAviso } from "../src/avisos/textos";
+import { correoCon } from "./ayudantes/correos";
 
 /** Funciones de privacidad del núcleo (Ley 21.719): exportar, dar de baja y bitácora de la organización */
 
@@ -85,7 +87,8 @@ async function invitarYAceptar(app: Capabase, adminEmail: string, adminPassword:
   try {
     const invitacion = await app.invite(admin, input);
     for (let i = 0; i < 100 && enviar.mock.calls.length === 0; i++) await new Promise((r) => setTimeout(r, 10));
-    const token = enviar.mock.calls[enviar.mock.calls.length - 1][0].texto.match(ENLACE_INVITACION)![1];
+    const asunto = textoAviso("invitacion", { invitador: admin.user.name, empresa: admin.org.name }).asunto;
+    const token = correoCon(enviar.mock.calls.map((c) => c[0]), { asunto, para: input.email }).texto.match(ENLACE_INVITACION)![1];
     const res = await createHandlers(app).POST(
       new Request(`http://localhost/api/auth/invitation/${token}/accept`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: input.name ?? "", password }) }),
       { params: Promise.resolve({ path: ["auth", "invitation", token, "accept"] }) },
@@ -335,7 +338,8 @@ describe("API HTTP de privacidad", () => {
     expect(inv.status).toBe(201);
     expect(Object.keys(await inv.json()).sort()).toEqual(["email", "enviada", "id", "rol", "vence"]);
     for (let i = 0; i < 100 && enviar.mock.calls.length === 0; i++) await new Promise((r) => setTimeout(r, 10));
-    const invToken = enviar.mock.calls[enviar.mock.calls.length - 1][0].texto.match(ENLACE_INVITACION)![1];
+    const asunto = textoAviso("invitacion", { invitador: "Admin", empresa: "Estudio HTTP" }).asunto;
+    const invToken = correoCon(enviar.mock.calls.map((c) => c[0]), { asunto, para: "editor@http.cl" }).texto.match(ENLACE_INVITACION)![1];
     enviar.mockRestore();
     const aceptada = await call(h, "POST", `auth/invitation/${invToken}/accept`, { body: { name: "Editor", password: "secreta456" } });
     expect(aceptada.status).toBe(201);

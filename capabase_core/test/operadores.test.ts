@@ -14,6 +14,7 @@ import type { Correo } from "../src/avisos/correo";
 import { createToken, listTokens } from "../src/auth/tokens";
 import { RUTAS } from "../src/api/rutas";
 import type { Pack } from "../src/types";
+import { correoCon, correosCon } from "./ayudantes/correos";
 
 const T = Date.parse("2026-12-01T12:00:00.000Z");
 const MIN = 60_000;
@@ -147,7 +148,10 @@ const tokenDeTexto = (texto: string) => {
   expect(m, `sin enlace en: ${texto}`).not.toBeNull();
   return m![1];
 };
-const llamadasA = (m: Mundo, para: string) => m.enviar.mock.calls.map((c) => c[0] as { para: string; asunto: string; texto: string; html: string }).filter((x) => x.para === para);
+type Enviado = { para: string; asunto: string; texto: string; html: string };
+const enviadosPor = (enviar: { mock: { calls: unknown[][] } }) => enviar.mock.calls.map((c) => c[0] as Enviado);
+/** Los correos de alta de la consola a `para`, en el orden en que se enviaron: por asunto y destinatario (RO-99) */
+const altasA = (m: Mundo, para: string) => correosCon(enviadosPor(m.enviar), { asunto: ASUNTO, para });
 
 /** Alta de Op: GET y POST de `plataforma/auth/setup/<token>` a las 11:58 para que el primer ingreso (12:00) sea otro paso */
 async function altaConToken(m: Mundo, email: string, token: string, nombre = "Operador Prueba", password = CLAVE) {
@@ -212,7 +216,7 @@ describe("RF-14 · arranque", () => {
   it("C4 · al arrancar se envía el enlace de alta", async () => {
     const m = await nuevo();
     expect(m.enviar).toHaveBeenCalledTimes(1);
-    const arg = m.enviar.mock.calls[0][0] as { para: string; asunto: string; texto: string; html: string };
+    const arg = correoCon(enviadosPor(m.enviar), { asunto: ASUNTO, para: "op@example.com" });
     const token = tokenDeTexto(arg.texto);
     const enlace = `${BASE}${token}`;
     expect(arg.para).toBe("op@example.com");
@@ -282,7 +286,7 @@ describe("RF-14 · arranque", () => {
     const app = await construir(store, d.correo);
     await expect(app.whenReady()).resolves.toBeUndefined();
     expect(d.enviar).toHaveBeenCalledTimes(1);
-    const primero = tokenDeTexto((d.enviar.mock.calls[0][0] as { texto: string }).texto);
+    const primero = tokenDeTexto(correoCon(enviadosPor(d.enviar), { asunto: ASUNTO, para: "op@example.com" }).texto);
     const todo = err.mock.calls.map((a) => a.map(String).join(" ")).join("\n");
     expect(todo).not.toContain(primero);
     expect(todo).not.toContain("plataforma/alta?t=");
@@ -290,7 +294,8 @@ describe("RF-14 · arranque", () => {
     const app2 = await construir(store, d.correo);
     await app2.whenReady();
     expect(d.enviar).toHaveBeenCalledTimes(2);
-    const segundo = tokenDeTexto((d.enviar.mock.calls[1][0] as { texto: string }).texto);
+    // el envío fallido y el repetido van con el mismo asunto y destinatario: el segundo es el del nuevo arranque
+    const segundo = tokenDeTexto(correosCon(enviadosPor(d.enviar), { asunto: ASUNTO, para: "op@example.com" })[1]!.texto);
     expect(segundo).not.toBe(primero);
     expect(await store.collection<any>("avisos").find()).toHaveLength(0);
   });
@@ -562,16 +567,17 @@ describe("RF-14 · invitar, listar y desactivar", () => {
     m.enviar.mockClear();
     const r = await llamar(m.h, "POST", "plataforma/operators", { cookie, body: { email: "otro@example.com" } });
     expect(r.status).toBe(201);
-    const llamadas = llamadasA(m, "otro@example.com");
+    const llamadas = altasA(m, "otro@example.com");
     expect(llamadas).toHaveLength(1);
     expect(m.enviar).toHaveBeenCalledTimes(1);
-    const token = tokenDeTexto(llamadas[0].texto);
+    const alta = correoCon(enviadosPor(m.enviar), { asunto: ASUNTO, para: "otro@example.com" });
+    const token = tokenDeTexto(alta.texto);
     const altas = (await coleccion(m, "tokens")).filter((t) => t.tipo === "alta_operador" && t.email === "otro@example.com");
     expect(altas).toHaveLength(1);
-    expect(llamadas[0].asunto).toBe(ASUNTO);
-    expect(llamadas[0].texto).toContain(`${BASE}${token}`);
-    expect(llamadas[0].html).toContain("Producto Prueba");
-    expect(llamadas[0].html).toContain("Crear mi acceso");
+    expect(alta.asunto).toBe(ASUNTO);
+    expect(alta.texto).toContain(`${BASE}${token}`);
+    expect(alta.html).toContain("Producto Prueba");
+    expect(alta.html).toContain("Crear mi acceso");
     const cuerpo = await r.text();
     expect(Object.keys(JSON.parse(cuerpo))).not.toContain("enlace");
     expect(cuerpo).not.toContain(token);
@@ -596,7 +602,7 @@ describe("RF-14 · invitar, listar y desactivar", () => {
     await crearOperador(m, "op@example.com");
     const cookie = await entrarComoOp(m, "op@example.com");
     for (let i = 0; i < 2; i++) expect((await llamar(m.h, "POST", "plataforma/operators", { cookie, body: { email: "otro@example.com" } })).status).toBe(201);
-    const llamadas = llamadasA(m, "otro@example.com");
+    const llamadas = altasA(m, "otro@example.com");
     expect(llamadas).toHaveLength(2);
     const [t1, t2] = llamadas.map((c) => tokenDeTexto(c.texto));
     const viejo = await llamar(m.h, "GET", `plataforma/auth/setup/${t1}`);
@@ -655,7 +661,7 @@ describe("RF-14 · invitar, listar y desactivar", () => {
 
     // vuelve a ser invitado y completa el alta: reusa su registro y sube su versión de alta
     expect((await llamar(m.h, "POST", "plataforma/operators", { cookie: cookieOp, body: { email: "otro@example.com" } })).status).toBe(201);
-    const invitaciones = llamadasA(m, "otro@example.com");
+    const invitaciones = altasA(m, "otro@example.com");
     await altaConToken(m, "otro@example.com", tokenDeTexto(invitaciones[invitaciones.length - 1].texto), "Otro Operador");
     const regs = (await coleccion(m, "operadores")).filter((o) => o.email === "otro@example.com");
     expect(regs).toHaveLength(1);
@@ -728,7 +734,7 @@ describe("RF-14 · invitar, listar y desactivar", () => {
     const r = await llamar(m.h, "POST", "plataforma/operators", { cookie, body: { email: "otro@example.com" } });
     expect(r.status).toBe(502);
     expect((await jsonDe(r)).error).toBe(M7);
-    const primero = tokenDeTexto(llamadasA(m, "otro@example.com")[0].texto);
+    const primero = tokenDeTexto(altasA(m, "otro@example.com")[0]!.texto);
     expect(await r.text()).not.toContain(primero);
     expect(await listTokens(m.store, { tipo: "alta_operador", email: "otro@example.com" })).toEqual([]);
     expect(await coleccion(m, "avisos")).toHaveLength(0);
@@ -739,7 +745,7 @@ describe("RF-14 · invitar, listar y desactivar", () => {
 
     const r2 = await llamar(m.h, "POST", "plataforma/operators", { cookie, body: { email: "otro@example.com" } });
     expect(r2.status).toBe(201);
-    const segundo = tokenDeTexto(llamadasA(m, "otro@example.com")[1].texto);
+    const segundo = tokenDeTexto(altasA(m, "otro@example.com")[1]!.texto);
     expect(segundo).not.toBe(primero);
     const viejo = await llamar(m.h, "GET", `plataforma/auth/setup/${primero}`);
     expect(viejo.status).toBe(410);

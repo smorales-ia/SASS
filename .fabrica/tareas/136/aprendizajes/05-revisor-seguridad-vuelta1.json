@@ -1,0 +1,87 @@
+{
+  "version": 3,
+  "issue": 136,
+  "agente": "revisor-seguridad",
+  "modelo": "claude-fable-5-1",
+  "fecha": "2027-01-01T21:40:00Z",
+  "paso": "revision",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Escala de severidad · Carpeta de una tarea · FA", "util": "si" },
+      { "ruta": "CLAUDE.md", "seccion": "Reglas de oro", "util": "si" },
+      { "ruta": ".fabrica/tareas/136/01-spec.md", "seccion": "§3 Alcance · §4 Archivos · C1–C9", "util": "si" },
+      { "ruta": ".fabrica/tareas/136/03-construccion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/136/04-gate.json", "seccion": "sha", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-005-doppler-secretos.md", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-004-ambientes-dev-qa-prd.md", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-001-airtable-cerebro-make-transporte.md", "util": "parcial" },
+      { "ruta": "docs/brain/reglas/tests.md", "seccion": "RO-99 · RO-119", "util": "si" },
+      { "ruta": "docs/brain/reglas/capa-servidor.md", "seccion": "RO-118", "util": "parcial" },
+      { "ruta": "capabase_core/src/avisos/correo.ts", "seccion": "MensajeCorreo", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-seguridad-01",
+      "tipo": "regla_aplicada",
+      "resumen": "Centralizar la lista de rutas públicas en una constante de prueba no afloja la guarda si cada prueba sigue con igualdad exacta: se mide comparando el conjunto nuevo con cada lista borrada",
+      "solucion": "La constante `PUBLICAS_PERMITIDAS` (21 rutas) se cotejó como conjunto contra las 6 listas borradas del diff; las 6 pruebas conservan `toEqual([...PUBLICAS_PERMITIDAS].sort())` y `aislamiento` C1 conserva `publicasFueraDeLista(...) === []`.",
+      "prevencion": "Cuando una tarea mueva una lista de seguridad (rutas públicas, eventos no apagables) a una sola constante, el revisor de seguridad compara el conjunto nuevo con cada copia borrada y confirma que la aserción sigue siendo de igualdad exacta, no `arrayContaining`.",
+      "firma": "tests/lista-publica-constante-unica",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-99", "RO-118"],
+      "evidencia": [
+        { "ruta": "capabase_core/test/ayudantes/rutas-publicas.ts", "linea": 6 },
+        { "ruta": "capabase_core/test/aislamiento.test.ts", "linea": 561 },
+        { "comando": "git diff origin/dev...HEAD -- capabase_core/test/integracion-acceso-venta.test.ts | grep -P '^-' | grep -oP '\"(GET|POST|PATCH|PUT|DELETE) [a-z/:_-]+\"' | sort | md5sum", "extracto": "acceso-venta, cobro y cierre4+2: mismo hash que la constante (IGUAL); aislamiento, cuentas y cierre5 cotejadas ruta por ruta sobre el diff: 21 = 21" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -rln '\"GET health\"' capabase_core/test → solo ayudantes/rutas-publicas.ts; grep -rn 'toEqual(\\[...PUBLICAS_PERMITIDAS\\].sort())' capabase_core/test → 6 archivos",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-02",
+      "tipo": "leccion",
+      "resumen": "El candado del revisor bloquea un Bash que nombra rutas de test aunque el comando solo las lea, si además contiene algo que parece escritura (redirección, heredoc, `node -e`)",
+      "sintoma": "Dos comandos de comparación de listas fueron bloqueados: uno redirigía la salida al scratchpad (`> $S/borrada-$f.txt`) y otro, sin redirección, incluía `node --input-type=module -e` y `md5sum` en `$(...)`; el mensaje fue «ese comando escribe archivos y lo nombra».",
+      "causa_raiz": "El candado (FA-135) lee la ruta de test nombrada en el comando y cualquier señal de escritura como un intento de escribir fuera de `<T>/`; no distingue que la redirección iba al scratchpad ni que `node -e` solo leía.",
+      "solucion": "Comparar en cabeza con lo ya leído (Read del diff y del archivo nuevo) o medir con comandos de una sola tubería a stdout, sin `$(...)`, sin `node -e` y sin redirección.",
+      "prevencion": "Para cotejar dos listas desde un revisor: Read/Grep los dos lados y comparar sin escribir archivos intermedios; si hace falta un hash, una sola tubería `git diff … | grep … | sort | md5sum` por comando, sin rutas de test dentro de `$(...)`.",
+      "firma": "factory/candado-revisor-lectura-bloqueada",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "reglas_relacionadas": [],
+      "evidencia": [
+        { "comando": "for f in …; do git diff origin/dev...HEAD -- capabase_core/test/$f.test.ts | grep -P '^-' | grep -oP … | sort > $S/b2-$f.txt; …; done", "extracto": "PreToolUse:Bash hook error: Bloqueado por el candado de revisor-seguridad (.claude/hooks/candado.mjs): «capabase_core/test/$f.test.ts» está fuera de lo que revisor-seguridad puede escribir … ese comando escribe archivos y lo nombra (si solo querías leerlo, usa Read)." },
+        { "comando": "echo \"nueva: $(grep -oP … capabase_core/test/ayudantes/rutas-publicas.ts | sort | tr '\\n' ' ' | md5sum)\"; …; node --input-type=module -e '…'", "extracto": "Bloqueado por el candado de revisor-seguridad: «capabase_core/test/ayudantes/rutas-publicas.ts» está fuera de lo que revisor-seguridad puede escribir …" }
+      ],
+      "costo": { "minutos_aprox": 3 },
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-03",
+      "tipo": "regla_aplicada",
+      "resumen": "RO-86 cumplida: las 27 direcciones que agrega el diff son de prueba y no hay RUT ni teléfonos nuevos; el error de `correoCon`, que lista todos los destinatarios, queda en hallazgo bajo",
+      "firma": "tests/datos-inventados-en-ayudante-de-correo",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-99"],
+      "evidencia": [
+        { "comando": "git diff origin/dev...HEAD -- capabase_core ':(exclude).fabrica' | grep -P '^\\+' | grep -oP '[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[a-z]{2,}' | sort | uniq -c", "extracto": "27 direcciones distintas; dominios: prueba.test, example.com, ejemplo.test, mutuaria.test, destino.test, http.cl" },
+        { "comando": "git diff origin/dev...HEAD -- capabase_core ':(exclude).fabrica' | grep -P '^\\+' | grep -nP '\\b\\d{1,2}\\.\\d{3}\\.\\d{3}-[\\dkK]\\b|\\+56\\s?9|\\b9\\d{8}\\b'", "extracto": "(sin salida)" },
+        { "ruta": "capabase_core/test/ayudantes/correos.ts", "linea": 223 }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "el mismo grep de direcciones sobre las líneas agregadas del PR: ninguna fuera de dominios de prueba",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

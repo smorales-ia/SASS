@@ -1,0 +1,91 @@
+{
+  "version": 3,
+  "issue": 136,
+  "agente": "revisor-seguridad",
+  "modelo": "claude-fable-5-1",
+  "fecha": "2027-01-01T22:10:00Z",
+  "paso": "revision",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Vueltas · Escala de severidad · FA", "util": "si" },
+      { "ruta": "CLAUDE.md", "seccion": "Reglas de oro", "util": "si" },
+      { "ruta": ".fabrica/tareas/136/01-spec.md", "seccion": "§3 Alcance · §4 · C4–C9", "util": "si" },
+      { "ruta": ".fabrica/tareas/136/03-construccion.md", "seccion": "Archivos (vuelta 2) · Desvíos", "util": "si" },
+      { "ruta": ".fabrica/tareas/136/04-gate.json", "seccion": "sha", "util": "si" },
+      { "ruta": ".fabrica/tareas/136/06-aprobacion.json", "seccion": "pendientes", "util": "si" },
+      { "ruta": ".fabrica/tareas/136/05-rev-seguridad.json", "seccion": "vuelta 1", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-005-doppler-secretos.md", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-004-ambientes-dev-qa-prd.md", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-001-airtable-cerebro-make-transporte.md", "util": "parcial" },
+      { "ruta": "capabase_core/src/avisos/textos.ts", "seccion": "asuntos de invitación y alta de operador", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-seguridad-01",
+      "tipo": "regla_aplicada",
+      "resumen": "En una vuelta corta el revisor de seguridad mide primero que el gate probó el HEAD (diff sha→HEAD sin .fabrica vacío) y luego repite los grep de secretos y datos sobre el diff completo, no solo sobre la vuelta",
+      "solucion": "`git diff b728e5e HEAD ':(exclude).fabrica'` vacío confirmó que los 3 archivos de la vuelta 2 son los que el gate probó; los grep de secretos, direcciones, RUT y `process.env` corrieron sobre `origin/dev...HEAD` entero (29 direcciones, todas de dominios de prueba; sin secretos).",
+      "prevencion": "Una vuelta 2 o 3 no se revisa solo por su diff incremental: el veredicto cubre el PR entero, así que los chequeos de secretos y datos se repiten sobre `origin/<integración>...HEAD` y el diff de la vuelta sirve para leer a fondo lo que cambió.",
+      "firma": "secretos/revision-vuelta-sobre-diff-completo",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "reglas_relacionadas": ["RO-86"],
+      "evidencia": [
+        { "comando": "git diff b728e5ef70b95827bfb758b5549ee05c7323a533 HEAD --stat -- . ':(exclude).fabrica'", "extracto": "(sin salida)" },
+        { "comando": "git diff origin/dev...HEAD -- . ':(exclude).fabrica' | grep -P '^\\+' | grep -oP '[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[a-z]{2,}' | sort | uniq -c", "extracto": "29 direcciones distintas; dominios: prueba.test, example.com, ejemplo.test, mutuaria.test, destino.test, http.cl" },
+        { "comando": "git diff origin/dev...HEAD -- . ':(exclude).fabrica' | grep -P '^\\+' | grep -niP 'bearer\\s+[a-z0-9._-]{8,}|x-api-key|api[_-]?key\\s*[:=]|secret\\s*[:=]\\s*[\"\\x27][^\"\\x27]{8,}|-----BEGIN|sk_(live|test)_|ghp_|AKIA'", "extracto": "(sin salida, exit 1)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "el mismo diff sha→HEAD vacío y los mismos grep sobre origin/dev...HEAD en cada vuelta",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-02",
+      "tipo": "regla_aplicada",
+      "resumen": "Pasar una lectura de correo «solo por destinatario» a `correoCon(asunto, para)` no afloja ninguna afirmación de seguridad si el asunto sale del catálogo del núcleo y las aserciones del caso se conservan",
+      "solucion": "Los tres asuntos de la vuelta 2 se contrastaron con `src/avisos/textos.ts` (líneas 41 y 163) o con el propio correo reintentado (`n.asunto`); verificacion C12, consola-catalogo C24 (`not.toContain(enlace)`) y avisos-registro C24 conservan todas sus aserciones, y el caso queda más estricto (único correo con ese asunto y destinatario).",
+      "prevencion": "Cuando una prueba cambie cómo localiza un correo, el revisor de seguridad comprueba dos cosas: que el asunto buscado existe en el catálogo del núcleo (no un literal inventado que pasa solo porque el caso falla tarde) y que las aserciones sobre tokens y enlaces del caso siguen iguales.",
+      "firma": "tests/correo-por-asunto-conserva-aserciones",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-99"],
+      "evidencia": [
+        { "ruta": "capabase_core/test/verificacion.test.ts", "linea": 308 },
+        { "ruta": "capabase_core/test/consola-catalogo.test.ts", "linea": 404 },
+        { "ruta": "capabase_core/test/avisos-registro.test.ts", "linea": 501 },
+        { "comando": "grep -n 'te invitó a\\|Tu acceso a la consola de' capabase_core/src/avisos/textos.ts", "extracto": "41: asunto: \"{invitador} te invitó a {empresa}\" · 163: asunto: \"Tu acceso a la consola de {producto}\"" },
+        { "comando": "grep -nP '\\.find\\(\\((m|c)\\) => (m|c)\\.para ===' capabase_core/test/verificacion.test.ts capabase_core/test/consola-catalogo.test.ts capabase_core/test/avisos-registro.test.ts", "extracto": "(sin salida, exit 1)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep del asunto literal de cada `correoCon` nuevo en capabase_core/src/avisos/textos.ts o en el catálogo; el grep de C6 de la spec sin salida",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-03",
+      "tipo": "leccion",
+      "resumen": "El informe de la vuelta 1 citó la línea 223 de un archivo de 30 líneas para el hallazgo bajo de `correoCon`; en la vuelta 2 se corrigió a 24-26",
+      "sintoma": "`05-rev-seguridad.json` de la vuelta 1 apuntaba a `capabase_core/test/ayudantes/correos.ts:223`; el archivo tiene 30 líneas y el `throw` está en 25-26, con la lista de enviados en la 24.",
+      "causa_raiz": "La línea se tomó de la numeración del diff combinado (varios archivos concatenados) y no del archivo leído con Read.",
+      "solucion": "Releer el archivo con Read y citar su numeración propia; el hallazgo se mantiene con la línea corregida.",
+      "prevencion": "En un hallazgo, la línea se toma del archivo leído con Read (o de `grep -n` sobre ese archivo), nunca de la posición dentro de la salida de `git diff` de varios archivos.",
+      "firma": "factory/linea-de-hallazgo-desde-read-no-desde-diff",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "reglas_relacionadas": [],
+      "evidencia": [
+        { "ruta": "capabase_core/test/ayudantes/correos.ts", "linea": 24 },
+        { "ruta": ".fabrica/tareas/136/05-rev-seguridad.json", "linea": 8, "extracto": "vuelta 1: \"linea\": 223 en un archivo de 30 líneas" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}
