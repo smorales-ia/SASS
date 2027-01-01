@@ -194,7 +194,7 @@ describe("RF-06 · verificación de correo", () => {
     // sin cierre por inactividad (RF-52): las cookies del registro se usan 24 horas después
     const orgs = app.store.collection<any>("orgs");
     for (const o of await orgs.find()) await orgs.update(o.id, (x) => void (x.settings = { ...x.settings, inactividadMinutos: 0 }));
-    const tokenDeQuien = (email: string) => tokenDe(estado.llamadas.find((m) => m.para === email)!.texto);
+    const tokenDeQuien = (email: string) => tokenDe(confirmacionDe(estado, email).texto);
     const tc = tokenDeQuien("carla@example.com");
     const tb = tokenDeQuien("beto@example.com");
     enT(T + 24 * HORA - MIN);
@@ -305,8 +305,7 @@ describe("RF-06 · verificación de correo", () => {
     const inv = await llamar(h, "POST", "team", { cookie, body: { email: "dario@example.com", role: "admin" } });
     expect(inv.status).toBe(201);
     await esperarMensajes(estado, 2);
-    const msg = estado.llamadas.find((m) => m.para === "dario@example.com")!;
-    expect(msg).toBeDefined();
+    const msg = correoCon(estado.llamadas, { asunto: "Carla te invitó a Empresa Prueba", para: "dario@example.com" });
     const t = tokenDe(msg.texto, "/acceso/invitacion?t=");
     const acepta = await llamar(h, "POST", `auth/invitation/${t}/accept`, { body: { name: "Dario", password: "secreta456" } });
     expect(acepta.status).toBe(201);

@@ -401,7 +401,7 @@ describe("RF-16 · catálogo, cobros, avisos y bitácora de plataforma", () => {
     expect(await bitPlat(w)).toEqual([]);
     const invitar = await peticion(w, "POST", "plataforma/operators", { email: "quique@prueba.test" });
     expect(invitar.status).toBe(201);
-    const msg = w.enviar.mock.calls.map((c) => c[0] as { para: string; texto: string }).find((c) => c.para === "quique@prueba.test")!;
+    const msg = correoCon(w.enviar.mock.calls.map((c) => c[0] as { para: string; asunto: string; texto: string }), { asunto: "Tu acceso a la consola de Producto Prueba", para: "quique@prueba.test" });
     const enlace = msg.texto.match(/autenticación en (.+?)\. Vence/)?.[1];
     expect(enlace, msg.texto).toBeTruthy();
     expect((await peticion(w, "POST", "plataforma/operators", { email: "quique@" })).status).toBe(400);

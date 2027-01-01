@@ -498,7 +498,7 @@ describe("RF-25 · correo con HTML, botón y token", () => {
     const nuevas = estado.llamadas.slice(2);
     expect(nuevas.map((c) => c.para).sort()).toEqual(["admin1@prueba.test", "admin2@prueba.test"]);
     for (const n of nuevas) {
-      const original = primeras.find((p) => p.para === n.para)!;
+      const original = correoCon(primeras, { asunto: n.asunto, para: n.para });
       expect(n.html).toBe(original.html);
       expect(n.html).toContain("Producto Prueba");
       expect(botones(n.html)).toBe(1);
