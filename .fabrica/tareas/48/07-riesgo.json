@@ -1,0 +1,17 @@
+{
+  "nivel": "bajo",
+  "motivos": [
+    "juicio: capabase_core/test/dia-santiago-unico.test.ts — bajo — se mantiene el nivel del script: único archivo de código del diff, prueba nueva que solo lee la fuente de capabase_core/src (readFileSync/readdirSync/statSync, sin red, sin escrituras, sin process.env); no toca capabase_core/src/engine|auth|api ni otra ruta de riesgo.reglas_proyecto, ni configuración de despliegue, ni permisos de la factory; no borra archivos; ningún archivo fuera de .fabrica/tareas/ cambió después del sha del gate (b3839b7); aprobación sin descartes"
+  ],
+  "auto_merge": true,
+  "script": {
+    "nivel": "bajo",
+    "auto_merge": true,
+    "motivos": [],
+    "lineas": 0,
+    "lineas_fabrica": 799,
+    "lineas_tests": 161,
+    "archivos": 20,
+    "confirmacion": null
+  }
+}
