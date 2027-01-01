@@ -1,0 +1,54 @@
+{
+  "version": 3,
+  "issue": 95,
+  "agente": "probador-rojo",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2027-01-01T16:32:00Z",
+  "paso": "pruebas",
+  "lecturas": {
+    "archivos": [
+      { "ruta": "docs/brain/reglas/tests.md", "seccion": "RO-99", "util": "si" },
+      { "ruta": ".claude/skills/fabrica/referencia.md", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "probador-rojo-01",
+      "tipo": "leccion",
+      "resumen": "La spec cambia el texto del modelo de ejemplo y no lista una prueba vieja que fija la frase (flujo-escritura).",
+      "firma": "spec/pruebas-viejas-sin-listar",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-99"],
+      "fuga": true,
+      "evidencia": [
+        {
+          "comando": "grep -rn \"chilen\" capausuario_nicho_juridico/tests capausuario_nicho_juridico/lib/*.test.ts",
+          "extracto": "tests/flujo-escritura.test.ts:107: expect(md).toContain(\"doña CAMILA ANDREA ROJAS MUÑOZ**, chilena, soltera, empleada\");"
+        }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "probador-rojo-02",
+      "tipo": "leccion",
+      "resumen": "El candado niega un sed cuyo patrón trae asteriscos escapados; para cambiar esas líneas se usa Edit.",
+      "firma": "factory/candado-sed-con-asteriscos",
+      "alcance": "factory",
+      "reglas_relacionadas": [],
+      "evidencia": [
+        {
+          "comando": "sed -i '240s/\\*\\*, chilena, soltera/.../' lib/segundo-comprador.test.ts",
+          "extracto": "Bloqueado por el candado de probador-rojo: el comodín alcanza archivos fuera de lo que probador-rojo puede escribir: nombra los archivos exactos."
+        }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

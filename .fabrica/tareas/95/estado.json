@@ -1,0 +1,157 @@
+{
+  "id": "95",
+  "titulo": "Escritura: exigir solo lo que usa la matriz y respetar los números",
+  "rama": "fabrica/95-escritura-exigir-matriz-numeros",
+  "etapa": "cerrada",
+  "vueltas": 2,
+  "riesgo": "alto",
+  "bloqueo": null,
+  "espera": null,
+  "historial": [
+    {
+      "etapa": "recepcion",
+      "resultado": "iniciada",
+      "fecha": "2026-12-29T18:00:23.490Z",
+      "sesion": "cse_012gisQLfn9gq76fp7Y6XCZo"
+    },
+    {
+      "etapa": "recepcion",
+      "resultado": "ok",
+      "fecha": "2026-12-29T18:01:51.129Z",
+      "sesion": "cse_012gisQLfn9gq76fp7Y6XCZo"
+    },
+    {
+      "etapa": "spec",
+      "resultado": "ok",
+      "fecha": "2026-12-29T18:15:57.274Z",
+      "sesion": "cse_012gisQLfn9gq76fp7Y6XCZo"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "en espera: archivos reservados por #82, #89, #90, #91, #92, #93, #94: capabase_core/src/engine/capabase.ts, capabase_core/src/types.ts, capausuario_nicho_juridico/lib/pack.ts, capabase_core/src/engine/values.ts, capabase_core/src/plantillas/matrices.ts, capausuario_nicho_juridico/app/(app)/operaciones/[id]/revision/page.tsx",
+      "fecha": "2026-12-29T18:16:09.758Z",
+      "sesion": "cse_012gisQLfn9gq76fp7Y6XCZo"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "en espera: archivos reservados por #89, #90, #91, #92, #93, #94: capausuario_nicho_juridico/lib/pack.ts, capabase_core/src/engine/capabase.ts, capabase_core/src/types.ts, capabase_core/src/engine/values.ts, capabase_core/src/plantillas/matrices.ts, capausuario_nicho_juridico/app/(app)/operaciones/[id]/revision/page.tsx",
+      "fecha": "2026-12-29T19:55:20.115Z",
+      "sesion": "cse_019NUuk9cK61rQsSrGqdxNxe"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "en espera: archivos reservados por #90, #91, #92, #93, #94: capabase_core/src/engine/capabase.ts, capabase_core/src/types.ts, capabase_core/src/engine/values.ts, capabase_core/src/plantillas/matrices.ts, capausuario_nicho_juridico/app/(app)/operaciones/[id]/revision/page.tsx, capausuario_nicho_juridico/lib/pack.ts",
+      "fecha": "2026-12-29T20:24:12.963Z",
+      "sesion": "cse_012gisQPRXycaw3jBo2PGEAz"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "en espera: archivos reservados por #92, #93, #94: capabase_core/src/types.ts, capabase_core/src/engine/capabase.ts, capabase_core/src/engine/values.ts, capabase_core/src/plantillas/matrices.ts, capausuario_nicho_juridico/app/(app)/operaciones/[id]/revision/page.tsx, capausuario_nicho_juridico/lib/pack.ts",
+      "fecha": "2026-12-29T21:23:58.997Z",
+      "sesion": "cse_012gisQKtbJomhAmZUGgFaL8"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "en espera: archivos reservados por #93, #94: capabase_core/src/engine/capabase.ts, capabase_core/src/engine/values.ts, capabase_core/src/plantillas/matrices.ts, capabase_core/src/types.ts, capausuario_nicho_juridico/app/(app)/operaciones/[id]/revision/page.tsx, capausuario_nicho_juridico/lib/pack.ts",
+      "fecha": "2026-12-30T00:23:27.057Z",
+      "sesion": "cse_012gisQLS2uLmn2jBhVDLksK"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "en espera: archivos reservados por #94: capabase_core/src/engine/capabase.ts",
+      "fecha": "2026-12-30T00:53:17.723Z",
+      "sesion": "cse_019NUukBFUWxd2MRDjoh293T"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "reanudada",
+      "fecha": "2027-01-01T16:23:00.758Z",
+      "sesion": "cse_012gisQLGm3vmZUBjtJ2xjvN"
+    },
+    {
+      "etapa": "spec",
+      "resultado": "respuestas: el issue cambió; se rehace la spec",
+      "fecha": "2027-01-01T16:23:08.823Z",
+      "sesion": "cse_012gisQLGm3vmZUBjtJ2xjvN"
+    },
+    {
+      "etapa": "spec",
+      "resultado": "ok",
+      "fecha": "2027-01-01T16:27:37.049Z",
+      "sesion": "cse_012gisQLGm3vmZUBjtJ2xjvN"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "rojo",
+      "fecha": "2027-01-01T16:34:10.965Z",
+      "sesion": "cse_012gisQLGm3vmZUBjtJ2xjvN"
+    },
+    {
+      "etapa": "construccion",
+      "resultado": "ok",
+      "fecha": "2027-01-01T16:52:32.278Z",
+      "sesion": "cse_012gisQLGm3vmZUBjtJ2xjvN"
+    },
+    {
+      "etapa": "gate",
+      "resultado": "verde",
+      "fecha": "2027-01-01T16:59:04.505Z",
+      "sesion": "cse_012gisQLGm3vmZUBjtJ2xjvN"
+    },
+    {
+      "etapa": "revision",
+      "resultado": "aprobado 1 · cambios 3 · bloqueante 0",
+      "fecha": "2027-01-01T17:01:55.215Z",
+      "sesion": "cse_012gisQLGm3vmZUBjtJ2xjvN"
+    },
+    {
+      "etapa": "aprobacion",
+      "resultado": "otra_vuelta 2",
+      "fecha": "2027-01-01T17:03:36.368Z",
+      "sesion": "cse_012gisQLGm3vmZUBjtJ2xjvN"
+    },
+    {
+      "etapa": "construccion",
+      "resultado": "ok",
+      "fecha": "2027-01-01T17:08:35.616Z",
+      "sesion": "cse_012gisQLGm3vmZUBjtJ2xjvN"
+    },
+    {
+      "etapa": "gate",
+      "resultado": "verde",
+      "fecha": "2027-01-01T17:15:18.978Z",
+      "sesion": "cse_012gisQLGm3vmZUBjtJ2xjvN"
+    },
+    {
+      "etapa": "revision",
+      "resultado": "aprobado 4 · cambios 0 · bloqueante 0",
+      "fecha": "2027-01-01T17:18:01.917Z",
+      "sesion": "cse_012gisQLGm3vmZUBjtJ2xjvN"
+    },
+    {
+      "etapa": "aprobacion",
+      "resultado": "listo",
+      "fecha": "2027-01-01T17:18:49.371Z",
+      "sesion": "cse_012gisQLGm3vmZUBjtJ2xjvN"
+    },
+    {
+      "etapa": "riesgo",
+      "resultado": "alto",
+      "fecha": "2027-01-01T17:20:24.045Z",
+      "sesion": "cse_012gisQLGm3vmZUBjtJ2xjvN"
+    },
+    {
+      "etapa": "auditoria",
+      "resultado": "PASA",
+      "fecha": "2027-01-01T17:33:26.042Z",
+      "sesion": "cse_012gisQLGm3vmZUBjtJ2xjvN"
+    },
+    {
+      "etapa": "pr",
+      "resultado": "https://github.com/smorales-ia/SASS/pull/133",
+      "fecha": "2027-01-01T17:35:43.044Z",
+      "sesion": "cse_012gisQLGm3vmZUBjtJ2xjvN"
+    }
+  ],
+  "issue_huella": "baaa9c4235136fcc"
+}

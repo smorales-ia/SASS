@@ -182,7 +182,7 @@ describe("RF-60 · datos de las personas", () => {
     expect(job.fields["fiador.regimen"]?.value).toBe("Separación total de bienes");
     expect(app.pendingApproval(job)).toEqual({ unconfirmed: [], errors: [] });
     const md = await escrituraMd(app, s, job.id);
-    expect(md).toContain("don Fiador Prueba, chileno, casado y separado totalmente de bienes, contador, cédula nacional de identidad número 11.111.111-1");
+    expect(md).toContain("don Fiador Prueba, de nacionalidad chilena, casado y separado totalmente de bienes, contador, cédula nacional de identidad número 11.111.111-1");
   }, 60_000);
 
   it("C10 · RUT en palabras disponible en la escritura", () => {

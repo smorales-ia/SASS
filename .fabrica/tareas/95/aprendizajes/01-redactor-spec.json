@@ -1,0 +1,116 @@
+{
+  "version": 3,
+  "issue": 95,
+  "agente": "redactor-spec",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2027-01-01T16:40:00Z",
+  "paso": "spec",
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/95/issue.md", "seccion": "agregado del 29-dic-2026", "util": "si" },
+      { "ruta": ".fabrica/tareas/95/01-spec.md", "seccion": "spec anterior (vuelta 0)", "util": "si" },
+      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "seccion": "§1.13", "util": "parcial" },
+      { "ruta": "capabase_core/src/engine/capabase.ts", "seccion": "getJob, reviewFields, pendingApproval, approve, matrixDocx", "util": "si" },
+      { "ruta": "capabase_core/src/api/handler.ts", "seccion": "GET jobs/:id", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/app/(app)/operaciones/[id]/revision/page.tsx", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/lib/pack.ts", "util": "si" },
+      { "ruta": ".git/logs/HEAD", "util": "si" },
+      { "ruta": ".git/FETCH_HEAD", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Cómo es hoy `personIssues` (#93): qué etiquetas del fiador revisa, qué código y texto tiene su aviso?",
+        "donde_busco": ["capabase_core/src/engine/capabase.ts", "Grep personIssues en todo el repo"],
+        "respuesta_hallada_en": "Solo en issue.md línea 53: la rama de la tarea está en la base del 29-dic (60f4bff) y no trae #93; el redactor no tiene Bash para `git show origin/dev:`"
+      },
+      {
+        "pregunta": "¿Qué dice la spec del hermano «de datos que faltan» y deja algo a #95?",
+        "donde_busco": [".fabrica/tareas/96/ (no existe en la carpeta de trabajo)", "Grep «→ #95» en .fabrica/tareas"],
+        "respuesta_hallada_en": "La rama remota fabrica/96-escritura-datos-faltan-mandatario existe (FETCH_HEAD), pero su 01-spec.md solo se lee con git show"
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "redactor-spec-01",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "La Spec no tiene regla de obligatoriedad por matriz, recálculo al abrir la revisión, «No tiene» en bodega, precisión de dividendos, etiqueta corta de montos ni nacionalidad en femenino; el issue cita RF-60/61, que tratan otra cosa.",
+      "sintoma": "El issue #95 (con su agregado del 29-dic) pide reglas de escritura que no están en Spec §1.13; RF-60 y RF-61 citadas no las cubren.",
+      "causa_raiz": "Las reglas nacieron de pruebas con matrices después de cerrar la Spec de §1.13.",
+      "solucion": "La spec de #95 las construye con supuestos escritos (S1-S12) y las deja en «Fuera de la Spec».",
+      "prevencion": "Una sesión de la Spec suma estas reglas a RF-58 (obligatorio por matriz, recálculo con la vigente, etiqueta corta) y RF-60 (nacionalidad).",
+      "firma": "spec/reglas-escritura-fuera-de-spec",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-58", "RF-60", "RF-61", "RN-10"],
+      "evidencia": [
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "linea": 190, "extracto": "RF-60 · Datos de las personas. Tipo de cédula (nacional o de extranjería) ... RUT en palabras ... régimen patrimonial" },
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "linea": 188, "extracto": "Subir valida las etiquetas y muestra las que faltan o sobran" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-02",
+      "tipo": "regla_contradictoria",
+      "resumen": "El issue pide que los datos fuera de la matriz «no impidan aprobar», pero ADR-010 exige siempre confirmar los de criterio profesional (deslindes, superficies); gana el ADR y sigue P1.",
+      "sintoma": "Deslindes y superficies son required y humanReview a la vez; quitar solo required deja la confirmación pendiente.",
+      "causa_raiz": "ADR-010 no distingue un dato que el documento usa de uno que la matriz no usa.",
+      "solucion": "Spec #95 S3 y C5: se quita solo el obligatorio vacío; humanReview sigue pidiendo confirmación (se puede confirmar vacío).",
+      "prevencion": "Si el responsable responde que sí, enmendar ADR-010 para exceptuar los datos que la matriz no usa.",
+      "firma": "spec/adr-010-datos-fuera-de-matriz",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["ADR-010", "RF-58"],
+      "evidencia": [
+        { "ruta": "docs/brain/decisiones/ADR-010-revision-humana-sin-invencion.md", "linea": 7, "extracto": "Los campos humanReview (criterio profesional) siempre exigen confirmación explícita" },
+        { "ruta": "capausuario_nicho_juridico/lib/pack.ts", "linea": 125, "extracto": "inmueble.deslindes ... required: true, humanReview: true" }
+      ],
+      "destino_sugerido": "adr",
+      "destino_ruta": "docs/brain/decisiones/ADR-010-revision-humana-sin-invencion.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "capabase_core/test/obligatorios-por-matriz.test.ts › C5",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-03",
+      "tipo": "leccion",
+      "resumen": "Al rehacer una spec por un cambio del issue, la rama de la tarea seguía en la base del 29-dic y no traía lo que entró a dev (#82, #89-#94): la premisa del agregado (`personIssues` de #93) no se pudo medir.",
+      "sintoma": "Grep de personIssues en todo el repo solo lo encuentra en issue.md; .git/logs/HEAD muestra la rama en 60f4bff más el commit «retoma #95», sin mezclar origin/dev (fb80aac).",
+      "causa_raiz": "«retoma» reanuda la tarea sin poner la rama al día con la integración antes de relanzar la spec, y el redactor-spec no tiene Bash para leer origin/dev.",
+      "solucion": "La spec describe C20 y C21 por comportamiento (el aviso que hoy aparece tras un reviewFields) y avisa en §6 que las líneas citadas son de la base atrasada.",
+      "prevencion": "Antes de relanzar el redactor-spec por un issue que cambió, mezclar origin/<integración> en la rama de la tarea, o darle al redactor una lectura de git show.",
+      "firma": "factory/spec-rehecha-sobre-base-atrasada",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": ".git/logs/HEAD", "linea": 5, "extracto": "commit: chore(fabrica-saas-documental): retoma #95" },
+        { "ruta": ".fabrica/tareas/95/issue.md", "linea": 53, "extracto": "El aviso de persona que falta en la matriz (`personIssues`, `capabase_core/src/engine/capabase.ts`)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Grep «personIssues» en capabase_core/src tras la mezcla con origin/dev",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-04",
+      "tipo": "leccion",
+      "resumen": "El prompt dijo «respuestas: issue.md», pero el issue no trae sección «Respuestas»: lo nuevo era un «Agregado» con dos criterios más. La spec los tomó con la misma fuerza y los cita como **Respuesta:**.",
+      "sintoma": "estado.json: «respuestas: el issue cambió; se rehace la spec», sin sección Respuestas en issue.md.",
+      "causa_raiz": "estado.mjs detecta el cambio por la huella del issue, no por la sección «Respuestas».",
+      "solucion": "Spec reescrita entera con el agregado (C7, C20, C21) y P1-P4 siguen abiertas.",
+      "prevencion": "Que el prompt distinga «respuestas» de «issue cambiado» o que la skill spec-factory §Respuestas diga cómo citar un agregado.",
+      "firma": "factory/respuestas-vs-agregado-del-issue",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/95/issue.md", "linea": 51, "extracto": "## Agregado el 29-dic-2026 (tras entrar #93 a `dev`, pendiente P2 de su PR)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

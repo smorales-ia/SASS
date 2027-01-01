@@ -1,0 +1,62 @@
+{
+  "revisor": "codigo",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "capausuario_nicho_juridico/lib/field-values.test.ts",
+      "linea": 35,
+      "detalle": "El caso «un porcentaje no cambia» no puede fallar: «4.5» no tiene ceros a la derecha, así que da lo mismo con keepZeros o sin él (comprobado con formatNumber). Si alguien aplicara keepZeros a percent, la prueba seguiría en verde.",
+      "sugerencia": "Usar un valor con ceros sobrantes y comparar con el literal: expect(toEditable({ ...tasa, keepDecimals: true } as PackField, \"4.500\")).toBe(\"4,50\")."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capausuario_nicho_juridico/app/(app)/operaciones/[id]/revision/page.tsx",
+      "linea": 398,
+      "detalle": "El id «fuera-de-matriz» queda escrito dos veces (líneas 167 y 398): si uno cambia, las filas vuelven a mostrarse como obligatorias sin que nada falle.",
+      "sugerencia": "Declarar const FUERA_DE_MATRIZ = \"fuera-de-matriz\" en el archivo y usarla en los dos sitios."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/types.ts",
+      "linea": 1046,
+      "detalle": "Sigue de la vuelta 1: el comentario de Job.unusedFields dice «sin matriz que corresponda, vacía», pero aplicarSinUso borra la clave.",
+      "sugerencia": "Cambiar a «sin matriz que corresponda, el campo no está»."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/engine/capabase.ts",
+      "linea": 3145,
+      "detalle": "Sigue de la vuelta 1: cuándo un campo vacío pide confirmación se decide en el bucle de reviewFields y otra vez en confirmacionesPorMatriz (línea 340), que corre justo después.",
+      "sugerencia": "Opcional: dejar en el bucle solo lo de campo inactivo y humanReview, y que el obligatorio vacío lo decida confirmacionesPorMatriz."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/engine/capabase.ts",
+      "linea": 2695,
+      "detalle": "Sigue de la vuelta 1: openJob lee el registro de la matriz y, con requiredPeople, su Word en cada GET jobs/:id en estado de revisión.",
+      "sugerencia": "Opcional, sin bloquear: guardar en caché las etiquetas por id y hash de la matriz."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/engine/capabase.ts",
+      "linea": 2664,
+      "detalle": "Sigue de la vuelta 1: si no se lee el registro de la matriz, el error solo va a console.error (sin avisarError) y los obligatorios vuelven a exigirse sin aviso de la causa.",
+      "sugerencia": "Después del console.error, llamar con void a avisarError con un origen admitido y la ruta «jobs/[id]», sin ids."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/engine/capabase.ts",
+      "linea": 1505,
+      "detalle": "Sigue de la vuelta 1: pendingConfirmations de la lista cuenta lo último guardado y puede diferir de la revisión tras cambiar la matriz. S12 lo permite.",
+      "sugerencia": "Sin cambio de código; anotarlo en los pendientes del PR."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/README.md",
+      "linea": 40,
+      "detalle": "Sigue de la vuelta 1: el contrato del pack no menciona keepDecimals, valueMap, ValidationRule.fields, Job.unusedFields ni <clave>_corto. El README no está en §4.",
+      "sugerencia": "Anotarlo como pendiente del PR."
+    }
+  ]
+}

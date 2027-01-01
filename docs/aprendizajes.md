@@ -696,3 +696,38 @@ válidas, 0 inválidas · 20 ítems · 3 «no encontrado» · 0 fugas.
 **Destino:** al PR de reglas, la propuesta RO-122 (una escritura irreversible en una pasarela deja su rastro en la base)
 y la regla de anular al contratar en la fila del cobro del índice con su pregunta de batería; issue pedido con P1, P2 y
 RF-21; `entorno/node-modules-anidado` y `git/fetch-sin-ref-remota` al buzón.
+
+### 2027-01-01 — Tarea #94 · Lector local: no tomar signos ni rótulos como datos
+**Contexto:** el lector local (`capabase_core/src/ai/heuristic.ts`) salta las celdas de signos, quita el rótulo de otro
+campo y deja ganar al rótulo más largo; ante la duda, vacío. Riesgo alto solo porque el PR tocó `engine/**`, auditoría
+PASA, PR #128. La etapa de pruebas esperó seis horas y media a que #82, #90 y #93 soltaran `engine/capabase.ts`.
+**Números:** 451,9 min (pruebas 394, casi todo en espera de archivos reservados; auditoría 9,3) · gate 2 verdes / 0
+rojos · revisión 3 aprobado, 1 cambios, 0 omitidas · otra vuelta del aprobador 1 · retomas 0 · esperas 4 · 0
+relanzados · capturas 15 válidas, 1 inválida (`00-recepcion`: falta «issue») · 29 ítems · 3 «no encontrado» · 0 fugas.
+**Inconvenientes:**
+- `dato/cita-literal-del-texto-leido` (y `tests/cita-literal-sin-prueba`): al saltar la celda «:» la cita juntaba solo
+  rótulo y valor, dejaba de estar en el texto de la planilla y bajaba el nivel de RF-65; costó la vuelta 1. La vuelta 2
+  la armó con el tramo de celdas y el separador de `readers/index.ts`, pero sin prueba en el repo
+  (`06-aprobador-vuelta1:aprobador-01`, `05-revisor-codigo-vuelta1:revisor-codigo-01`, `03-constructor-vuelta2:constructor-02`).
+- `factory/pendiente-seguridad-sin-test` (8.ª tarea): ese arreglo no pudo sumar su prueba porque el archivo de la spec
+  estaba bajo candado y uno nuevo salía de §4 (`06-aprobador-vuelta2:aprobador-01`, `07-revisor-riesgo:revisor-riesgo-03`,
+  `09-director:director-02`, `03-constructor-vuelta2:constructor-01`).
+- `factory/riesgo-avisos-sin-regla`: `capabase_core/src/ai/**`, que el motor y el ingreso importan para leer cada dato,
+  no tiene regla de riesgo; la recepción lo estimó bajo midiendo solo el archivo y no a sus llamadores
+  (`07-revisor-riesgo:revisor-riesgo-02`, `01-redactor-spec:redactor-spec-03`, alias de `spec/nivel-riesgo-esperado`).
+- `spec/lector-local-sin-requisito` y `spec/cita-del-pedido-no-coincide` (2.ª tarea): el issue citaba RN-10 y RF-63,
+  que tratan de otra cosa; las reglas del lector local solo están en el issue, `CLAUDE.md` y ADR-013, y el índice no
+  tiene fila para `src/ai/` (`01-redactor-spec:redactor-spec-01..02`, «no encontrado»). Un campo de opciones acepta un
+  texto fuera de su lista, conducta previa (`spec/enum-fuera-de-options`, `08-auditor-ciego:auditor-ciego-03`).
+- `spec/alcance-no-cambio-colateral`: unificar la posición del valor con el calce del rótulo cambió una lectura no
+  pedida (un alias dentro de otra palabra antes del rótulo real); la sonda del auditor lo vio, ninguna prueba lo fija
+  (`08-auditor-ciego:auditor-ciego-02`).
+- `api/origen-del-dato-en-regex` (2.ª tarea, con #65): la regex nueva se revisó por el origen de su patrón (alias del
+  pack escapados con `aliasRegex`, alias vacío filtrado) y por backtracking sobre el texto subido
+  (`05-revisor-seguridad-vuelta1:revisor-seguridad-03`, `05-revisor-seguridad-vuelta2:revisor-seguridad-02`).
+- Una vez cada una, ya en el libro mayor: `node_modules` atrasado al retomar (`entorno/node-modules-desfasado`, FA-138),
+  comandos de la spec escritos sin correr (`factory/redactor-sin-bash-ni-edit`), `issue.md` sucio antes de mezclar
+  (`director/issue-md-fecha-ensucia-arbol`, 2.ª tarea), el guardia que no se rodea (`factory/candado-no-se-rodea`, FA-141).
+**Destino:** al PR de reglas, la propuesta RO-123 (una regex del núcleo toma su patrón del pack y no se cuelga con el
+texto del usuario), riesgo alto para `capabase_core/src/ai/**` y la fila del lector local en el índice con sus
+preguntas de batería; issue pedido de las dos pruebas del lector y otro con las preguntas de la Spec.

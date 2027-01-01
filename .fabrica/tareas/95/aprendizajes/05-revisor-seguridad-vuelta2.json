@@ -1,0 +1,77 @@
+{
+  "version": 3,
+  "issue": 95,
+  "agente": "revisor-seguridad",
+  "modelo": "claude-fable-5-1",
+  "fecha": "2027-01-01T17:45:00Z",
+  "paso": "revision",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Escala de severidad · Vueltas · Candado por agente", "util": "si" },
+      { "ruta": "CLAUDE.md", "seccion": "Reglas de oro", "util": "si" },
+      { "ruta": ".fabrica/tareas/95/01-spec.md", "seccion": "§3 Alcance · §4 Archivos · S12", "util": "si" },
+      { "ruta": ".fabrica/tareas/95/03-construccion.md", "seccion": "Archivos (vuelta 2) · Pendientes del aprobador", "util": "si" },
+      { "ruta": ".fabrica/tareas/95/06-aprobacion.json", "seccion": "pendientes de la vuelta 1", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-005-doppler-secretos.md", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-004-ambientes-dev-qa-prd.md", "util": "parcial" },
+      { "ruta": ".fabrica/brain/decisiones/DF-001-airtable-cerebro-make-transporte.md", "util": "parcial" },
+      { "ruta": "docs/brain/reglas/capa-servidor.md", "seccion": "RO-118", "util": "si" },
+      { "ruta": "capabase_core/src/api/rutas.ts", "seccion": "fila GET jobs/:id", "util": "si" },
+      { "ruta": "capabase_core/src/plantillas/matrices.ts", "seccion": "registroElegido (this.col(job.orgId))", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-seguridad-01",
+      "tipo": "regla_aplicada",
+      "resumen": "Quitar `required` a una fila en el cliente no abre nada: el servidor recalcula el obligatorio efectivo con la matriz vigente al aprobar (revalida), así que la pantalla no decide permisos ni exigencias",
+      "firma": "api/cliente-no-decide-obligatorio",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-118", "ADR-010"],
+      "evidencia": [
+        { "ruta": "capausuario_nicho_juridico/app/(app)/operaciones/[id]/revision/page.tsx", "linea": 398, "extracto": "field={group === \"fuera-de-matriz\" ? { ...f, required: false } : f}" },
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 3491, "extracto": "const v = t.matrixBy ? await this.vistaMatriz(j, t) : null; … const pend = this.pendingApproval(conMatriz);" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -n 'required: false' 'capausuario_nicho_juridico/app/(app)/operaciones/[id]/revision/page.tsx' && grep -n 'pendingApproval(conMatriz)' capabase_core/src/engine/capabase.ts",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-02",
+      "tipo": "leccion",
+      "resumen": "Un nombre propio en un test nuevo se contrasta con `git grep` en la rama de integración antes de marcarlo como dato real: «Camila Rojas Muñoz» ya era el nombre de la operación de muestra en las specs de #66",
+      "firma": "tests/nombre-propio-ya-en-dev",
+      "alcance": "factory",
+      "reglas_relacionadas": ["RO-86"],
+      "evidencia": [
+        { "comando": "git grep -n \"Camila Rojas Muñoz\" origin/dev -- .", "extracto": ".fabrica/tareas/66/01-spec.md:71 (operación «Camila Rojas Muñoz», revisión de muestra) · 01-spec-RF-71.md:206" },
+        { "ruta": "capausuario_nicho_juridico/tests/escritura-matriz-numeros.test.ts", "extracto": "createJob(m.session, { templateId: \"escritura\", name: \"Camila Rojas Muñoz\", … })" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "git diff origin/dev...HEAD -- '*.test.ts' | grep -E '^\\+' | grep -oE '\"[A-Z][a-z]+ [A-Z][a-z]+( [A-Z][a-z]+)*\"' | sort -u, y cada nombre con git grep en origin/dev",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-03",
+      "tipo": "leccion",
+      "resumen": "El candado bloquea un pipeline de solo lectura que redirige a archivos (>) o trae `]*` en un sed: el texto de un .docx se inspecciona con `git show … | python3 -I -c` (zipfile + ElementTree.itertext) sin escribir nada",
+      "firma": "comandos/docx-texto-sin-escribir",
+      "alcance": "factory",
+      "evidencia": [
+        { "comando": "git show HEAD:capausuario_nicho_juridico/plantillas/escritura-compraventa-mutuo.docx | python3 -I -c \"import sys,zipfile,io,xml.etree.ElementTree as ET; …itertext()…\"", "extracto": "de nacionalidad {: 3 · arroba: 0 · con forma de RUT: 0" },
+        { "comando": "unzip -p … > viejo.txt (bloqueado)", "extracto": "Bloqueado por el candado de revisor-seguridad: «]*» está fuera de lo que revisor-seguridad puede escribir" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "el comando de la evidencia imprime las tres cuentas sin tocar el disco",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

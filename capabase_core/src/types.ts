@@ -39,6 +39,16 @@ export interface FieldDef {
   aliases?: string[];
   /** Decimales a mostrar para number/money/percent (se guardan todos) */
   decimals?: number;
+  /**
+   * number/money: conserva los ceros a la derecha con que el valor se leyó o se escribió («10,02566400» se guarda
+   * «10.02566400» y sale así en la etiqueta); la variante `_palabras` no cambia (tarea #95)
+   */
+  keepDecimals?: boolean;
+  /**
+   * Equivalencias fijas del pack (tarea #95): al leer o escribir, un valor igual a una clave (sin distinguir mayúsculas,
+   * tildes ni espacios de los bordes) se guarda como su valor. Las claves se escriben en minúsculas y sin tildes
+   */
+  valueMap?: Record<string, string>;
   /** Unidad para mostrar ("UF", "meses", "%", "m²") */
   unit?: string;
   /**
@@ -321,6 +331,11 @@ export interface ValidationRule {
   description: string;
   /** Si se indica, solo corre para estas plantillas */
   templates?: string[];
+  /**
+   * Las claves que la regla necesita (tarea #95): siguen obligatorias aunque la matriz vigente no las use. Sin el campo,
+   * la regla no exige ningún dato
+   */
+  fields?: string[];
   check: (values: Record<string, FieldValue>, ctx: RenderContext) => Issue[];
 }
 
@@ -1031,6 +1046,12 @@ export interface Job {
   files: StoredFile[];
   fields: Record<string, FieldState>;
   issues: Issue[];
+  /**
+   * Tarea #95: claves de la plantilla que la matriz vigente no usa y ninguna regla necesita, en el orden de `fields` de la
+   * plantilla. Se calcula con la matriz vigente al leer, al guardar la revisión, al abrirla y al aprobar; sin matriz que
+   * corresponda, vacía. Un obligatorio de esta lista no da «Falta …» ni pide confirmación por estar vacío
+   */
+  unusedFields?: string[];
   /** Diferencias entre documentos (RF-64); sin el campo, la operación se leyó antes de RF-64 */
   crossChecks?: CrossCheck[];
   outputs: GeneratedOutput[];
