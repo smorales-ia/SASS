@@ -1,0 +1,32 @@
+{
+  "version": 3,
+  "agente": "recepcion",
+  "modelo": "claude-haiku-5-5",
+  "fecha": "2026-12-29T18:05:00Z",
+  "paso": "recepcion",
+  "issue": 96,
+  "lecturas": {
+    "archivos": [
+      { "ruta": "CLAUDE.md", "seccion": "Cómo trabajar aquí", "util": "si" },
+      { "ruta": ".fabrica/tareas/96/issue.md", "seccion": "Cuerpo", "util": "si" },
+      { "ruta": "docs/brain/INDICE.md", "seccion": "Filas de lib/pack.ts, núcleo y pantallas", "util": "si" },
+      { "ruta": "docs/brain/spec-mapa.md", "seccion": "RN-10, RF-60 a RF-65", "util": "si" },
+      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "seccion": "§1.13 (líneas 178 a 197)", "util": "si" },
+      { "ruta": "docs/brain/decisiones/ADR-045-interfaz-generica-v2.md", "seccion": "título", "util": "parcial" },
+      { "ruta": "docs/brain/reglas/comandos.md", "seccion": "RO-86", "util": "parcial" },
+      { "ruta": ".fabrica/plantillas/00-recepcion.md", "seccion": "plantilla", "util": "si" },
+      { "ruta": ".fabrica/aprendizajes.schema.json", "seccion": "schema", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "Dónde está la regla «Tu matriz no usa estos datos» del issue hermano «exigir solo lo que usa la matriz»",
+        "donde_busco": [".fabrica/tareas/*/issue.md", "docs/brain/spec-mapa.md", "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md §1.13"]
+      },
+      {
+        "pregunta": "Qué RF cubren los campos de crédito, período de gracia, inmueble y subsidio de la operación",
+        "donde_busco": ["docs/brain/spec-mapa.md", "docs/brain/INDICE.md"]
+      }
+    ]
+  },
+  "items": []
+}

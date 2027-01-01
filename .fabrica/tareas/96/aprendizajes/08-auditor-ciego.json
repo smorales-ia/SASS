@@ -1,0 +1,87 @@
+{
+  "version": 3,
+  "issue": 96,
+  "agente": "auditor-ciego",
+  "modelo": "claude-fable-5-1",
+  "fecha": "2027-01-01T18:40:00Z",
+  "paso": "auditoria-vuelta-3",
+  "vuelta": 3,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Carpeta de una tarea · Candado · Carril · Dónde se compila", "util": "si" },
+      { "ruta": ".fabrica/tareas/96/01-spec.md", "seccion": "§3 alcance · §4 archivos · §5 C1–C22 · §6 S1, S10, S12", "util": "si" },
+      { "ruta": ".fabrica/tareas/96/08-auditoria.md", "seccion": "mi veredicto de la vuelta 2, para medir solo lo que cambió después", "util": "si" },
+      { "ruta": "docs/brain/spec-mapa.md", "seccion": "§1.13 RF-58, RF-60, RF-61, RF-63, RF-65, RN-10, RN-12", "util": "si" },
+      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "seccion": "§1.13 (líneas 188-196)", "util": "si" },
+      { "ruta": ".fabrica/aprendizajes.schema.json", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Qué cambió en la rama entre mi PASA anterior y esta vuelta, sin leer los informes 03–07?",
+        "donde_busco": [".claude/skills/fabrica/referencia.md", "docs/brain/INDICE.md"],
+        "respuesta_hallada_en": "git: `git diff <sha de mi 08 anterior>...HEAD -- . ':(exclude).fabrica'` y `git show <commit de la vuelta> -- . ':(exclude).fabrica'`; el commit de la vuelta 3 resultó ser la mezcla de dev tras #95."
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "auditor-01",
+      "tipo": "leccion",
+      "resumen": "En una vuelta posterior a una mezcla con dev, el auditor acota su sospecha con `git diff <su 08 anterior>...HEAD ':(exclude).fabrica'` y mide los puntos donde las dos tareas se juntan.",
+      "sintoma": "El commit «vuelta 3» de #96 era la mezcla de dev con #95: 26 archivos cambiados frente a mi PASA anterior, pero solo 18 frente a origin/dev. Los dos cambios se juntan en capabase.ts:3153 (vacioOpcional + isRequiredFor) y :347-350 (confirmacionesPorMatriz con blankOk).",
+      "causa_raiz": "Dos tareas en paralelo (S12 de la spec) compartían capabase.ts, types.ts y pack.ts; la mezcla rehace a mano las líneas en conflicto y ese es el lugar con más riesgo de perder un comportamiento.",
+      "prevencion": "Tras una mezcla con la rama de integración, leer el `git show` del commit de mezcla (sin .fabrica) y comprobar que cada regla propia de la tarea sigue en cada rama del condicional que se juntó; volver a correr las pruebas de las dos tareas (aquí: campos-respaldo y obligatorios-por-matriz).",
+      "firma": "git/mezcla-integracion-auditor",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "fuga": false,
+      "evidencia": [
+        { "comando": "git diff f41790c...HEAD --stat -- . ':(exclude).fabrica'", "extracto": "26 files changed, 1117 insertions(+), 71 deletions(-) (todos de #95 salvo las 2 líneas de unión en capabase.ts)" },
+        { "comando": "git diff --stat origin/dev...HEAD -- . ':(exclude).fabrica'", "extracto": "18 files changed, 1144 insertions(+), 48 deletions(-)" },
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 3153, "extracto": "else if (!vacioOpcional(f, st.value) && (f.humanReview || (isRequiredFor(f, unused ?? []) && !st.value))) st.requiresConfirmation = true;" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/agents/auditor-ciego.md",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "auditor-02",
+      "tipo": "regla_aplicada",
+      "resumen": "El editor de mantenedores manda `\"\"` por cada campo no tocado; `cleanCatalogData` lo salta, así que sumar un `enum` opcional no rompe el guardado de ítems viejos (C22: lo guardado antes abre y genera igual).",
+      "firma": "api/enum-opcional-vacio-mantenedor",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-61"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 1415, "extracto": "if (v === undefined || v === null || v === \"\") continue;" },
+        { "ruta": "capausuario_nicho_juridico/app/(app)/mantenedores/page.tsx", "linea": 253, "extracto": "payload[f.key] = v;" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Prueba del nicho: updateCatalogItem de la mutuaria de la semilla con { representanteGenero: \"\" } responde 200 y no guarda la clave.",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "auditor-03",
+      "tipo": "leccion",
+      "resumen": "Un Grep con `output_mode: content` sobre la raíz del repo lo bloquea la ceguera aunque el patrón sea de código: hay que acotar `path` o `glob` a rutas de código desde el primer intento.",
+      "sintoma": "Grep `fromCatalog[?!]?\\.field` sobre /home/user/SASS → «Bloqueado por la ceguera del auditor: esa búsqueda con contenido abarca .fabrica/».",
+      "causa_raiz": "El hook cierra cualquier búsqueda con contenido que pueda tocar .fabrica/; un `glob` de exclusión no basta.",
+      "prevencion": "El auditor busca con `path` en capabase_core/src, capausuario_nicho_*/ o un `glob` de paquetes, nunca desde la raíz.",
+      "firma": "factory/ceguera-grep-raiz",
+      "alcance": "factory",
+      "fuga": false,
+      "evidencia": [
+        { "comando": "Grep pattern=fromCatalog[?!]?\\.field path=/home/user/SASS glob=!**/node_modules/** output_mode=content", "extracto": "PreToolUse:Grep hook error: Bloqueado por la ceguera del auditor (.claude/hooks/ceguera.mjs): esa búsqueda con contenido abarca .fabrica/" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "El propio hook ceguera.mjs ya lo cubre.",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

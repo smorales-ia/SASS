@@ -1,0 +1,36 @@
+{
+  "version": 3,
+  "issue": 96,
+  "agente": "revisor-ux",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2027-01-01T17:54:00Z",
+  "paso": "revision",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "util": "si" },
+      { "ruta": "CLAUDE.md", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/96/01-spec.md", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/96/03-construccion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/96/06-aprobacion.json", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-ux-01",
+      "tipo": "leccion",
+      "resumen": "Un selector opcional con opción «Sin …» que guarda vacío vuelve a mostrar el placeholder de pendiente; el placeholder de lo opcional debe decir la elección",
+      "firma": "ui/placeholder-de-selector-opcional",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "capausuario_nicho_juridico/app/(app)/mantenedores/page.tsx", "linea": 305 },
+        { "ruta": "capausuario_nicho_juridico/app/(app)/operaciones/nueva/page.tsx", "linea": 299 }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "inferida"
+    }
+  ]
+}

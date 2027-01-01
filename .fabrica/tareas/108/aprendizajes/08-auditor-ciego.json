@@ -1,0 +1,68 @@
+{
+  "version": 3,
+  "issue": 108,
+  "agente": "auditor-ciego",
+  "modelo": "claude-fable-5-1",
+  "fecha": "2027-01-01T18:00:00Z",
+  "paso": "auditoria",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "FA-137 · FA-138 · Carril · Candado", "util": "si" },
+      { "ruta": ".fabrica/tareas/108/01-spec.md", "seccion": "§3 alcance · §4 archivos · §5 C1..C17", "util": "si" },
+      { "ruta": "factory.config.json", "seccion": "repo.rama_integracion · rutas.spec · gate.liviano", "util": "si" },
+      { "ruta": ".fabrica/aprendizajes.schema.json", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "auditor-ciego-01",
+      "tipo": "regla_aplicada",
+      "resumen": "El gate se midió en la nube con pnpm test y pnpm typecheck propios; ninguna cifra salió de 04-gate.json.",
+      "firma": "factory/auditor-mide-gate",
+      "alcance": "factory",
+      "evidencia": [
+        { "comando": "pnpm test", "extracto": "capabase_core: Test Files 134 passed (134) · Tests 1589 passed (1589); capa_estructura_sass 69/348; generico 6/14; juridico 46/186; EXIT 0" },
+        { "comando": "pnpm typecheck", "extracto": "4 paquetes Done · EXIT 0" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "auditor-ciego-02",
+      "tipo": "leccion",
+      "resumen": "Una spec que dice «si una llamada de una parte falla → lector local» deja sin definir qué pasa si la corrida pierde su toma a mitad del bucle; el constructor eligió detener.",
+      "sintoma": "compareRead relanza CancelError desde seguirEnCurso antes de cada parte; el resto de errores cae al lector local.",
+      "causa_raiz": "Un bucle de varias llamadas de IA dentro de un paso introduce un punto de cancelación que la spec de una sola llamada no contemplaba.",
+      "prevencion": "Cuando una spec convierte una llamada en un bucle de llamadas, que diga qué pasa con la cancelación y la toma de la cola entre iteraciones.",
+      "firma": "spec/bucle-de-llamadas-y-cancelacion",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 3896, "extracto": "await this.seguirEnCurso(j.id, false);" },
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 3907, "extracto": "if (e instanceof CancelError) throw e;" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "auditor-ciego-03",
+      "tipo": "leccion",
+      "resumen": "splitText corta tras el último salto de línea de la ventana: si ese salto está en la posición inicial, la parte es de 1 carácter; correcto pero cuesta una llamada extra.",
+      "firma": "api/particion-por-salto-de-linea",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "capabase_core/src/ai/lectura.ts", "linea": 173, "extracto": "const nl = text.lastIndexOf(\"\\n\", pos + max - 1); const end = nl >= pos ? nl + 1 : pos + max;" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Prueba: splitText(\"\\n\" + \"x\".repeat(60000), 60000) no debería devolver una parte de largo 1 si se quiere evitar el caso; hoy devuelve [\"\\n\", \"x\"*60000].",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

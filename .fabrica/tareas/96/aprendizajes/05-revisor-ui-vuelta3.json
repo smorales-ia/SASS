@@ -1,0 +1,19 @@
+{
+  "version": 3,
+  "issue": 96,
+  "agente": "revisor-ui",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2027-01-01T18:40:00Z",
+  "paso": "revision",
+  "vuelta": 3,
+  "lecturas": {
+    "archivos": [
+      { "ruta": "CLAUDE.md", "util": "parcial" },
+      { "ruta": ".claude/skills/fabrica/referencia.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/96/03-construccion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/96/05-rev-ui.json", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": []
+}

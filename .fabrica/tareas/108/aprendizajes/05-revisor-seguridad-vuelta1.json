@@ -1,0 +1,93 @@
+{
+  "version": 3,
+  "issue": 108,
+  "agente": "revisor-seguridad",
+  "modelo": "claude-fable-5-1",
+  "fecha": "2027-01-01T17:40:00Z",
+  "paso": "revision",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Escala de severidad · Candado por agente", "util": "si" },
+      { "ruta": "CLAUDE.md", "seccion": "Reglas de oro", "util": "si" },
+      { "ruta": ".fabrica/tareas/108/01-spec.md", "seccion": "§3 Alcance · §6 Riesgos", "util": "si" },
+      { "ruta": ".fabrica/tareas/108/03-construccion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/108/04-gate.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/108/contexto.md", "util": "parcial" },
+      { "ruta": ".fabrica/brain/decisiones/DF-005-doppler-secretos.md", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-004-ambientes-dev-qa-prd.md", "util": "parcial" },
+      { "ruta": ".fabrica/brain/decisiones/DF-001-airtable-cerebro-make-transporte.md", "util": "no" },
+      { "ruta": ".fabrica/brain/decisiones/DF-036-quien-lee-los-adjuntos.md", "util": "parcial" },
+      { "ruta": ".claude/skills/stack-app/SKILL.md", "seccion": "Doppler · Sentry · Lo propio de este proyecto", "util": "si" },
+      { "ruta": ".claude/skills/reglas-proyecto/SKILL.md", "seccion": "Qué mira cada agente", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Hay una regla del proyecto sobre qué puede viajar al proveedor de IA (texto completo de los documentos, exigencia de retención por proveedor)?",
+        "donde_busco": ["docs/brain/reglas/", "docs/brain/decisiones/ADR-013-gateway-ia-y-lector-local.md", ".claude/skills/reglas-proyecto/SKILL.md"],
+        "respuesta_hallada_en": "Solo en la spec de la tarea (§6 Riesgo · privacidad) y en docs/brain/despliegue.md:46 tras este cambio; la Spec del producto no tiene RF del gateway (01-spec.md §8)."
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "revisor-seguridad-01",
+      "tipo": "regla_aplicada",
+      "resumen": "Un error que transporta texto sensible (la respuesta cortada) lo lleva en una propiedad no enumerable y fuera de `message`: `console.error(e)` y `util.inspect` no lo muestran.",
+      "sintoma": "Antes del cambio el gateway ponía los primeros 300 caracteres del cuerpo del proveedor en el mensaje del error (`gateway.ts` viejo, «respondió <status>: <txt>»), y `failJob` registra el error crudo con `console.error(..., e)` (capabase.ts:3643).",
+      "solucion": "`TruncatedResponseError` define `partial` con `Object.defineProperty(..., { enumerable: false })` y mensaje fijo; `ProviderStatusError` dice solo el status. C14 y C15 lo prueban con `util.inspect`.",
+      "prevencion": "Al crear una clase de error que carga un payload (cuerpo del proveedor, texto del documento), dejar el payload no enumerable y fuera de `message`; probarlo con `util.inspect` en el test.",
+      "firma": "secretos/error-con-payload-no-enumerable",
+      "alcance": "proyecto",
+      "candidata_fabrica": true,
+      "reglas_relacionadas": ["RF-48"],
+      "evidencia": [
+        { "ruta": "capabase_core/src/ai/gateway.ts", "linea": 74, "extracto": "Object.defineProperty(this, \"partial\", { value: partial, enumerable: false, writable: false });" },
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 3643, "extracto": "if (!(e instanceof UserFacingError)) console.error(`[capabase] ${status} en ${ref.id}:`, e);" },
+        { "ruta": "capabase_core/test/lectura-ia.test.ts", "linea": 222, "extracto": "const visto = inspect(e); … expect(visto).not.toContain(secreto)" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": "docs/brain/reglas/capa-servidor.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -n \"enumerable: false\" capabase_core/src/ai/gateway.ts → una línea; el test C14/C15 en verde.",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-02",
+      "tipo": "hallazgo_revisor",
+      "resumen": "El nombre del archivo que sube la persona entra sin escapar en los atributos del bloque `<documento …>` del prompt; ya existía en dev, baja.",
+      "sintoma": "Un nombre con `\"` o `>` rompe la etiqueta o agrega un atributo (p. ej. `parte=`) en el mensaje que va al modelo.",
+      "prevencion": "Escapar `\"`, `<` y `>` en `docBlock` para `d.name` y `d.documentType`.",
+      "firma": "api/prompt-nombre-archivo-sin-escapar",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "capabase_core/src/ai/prompts.ts", "linea": 19, "extracto": "return `<documento nombre=\"${d.name}\"${part ? ` parte=\"${part.k} de ${part.n}\"` : \"\"}${d.documentType ? ` tipo=\"${d.documentType}\"` : \"\"}>…" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -n 'nombre=\"${d.name}\"' capabase_core/src/ai/prompts.ts → imprime la línea mientras no se escape.",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-03",
+      "tipo": "decision_tomada",
+      "resumen": "La exigencia de cero retención (`provider.data_collection: deny`, `zdr: true`) se manda solo con host `openrouter.ai`; con otro proveedor el documento entero viaja sin esa garantía (lo acepta la spec §6).",
+      "prevencion": "Antes de apuntar `LLM_BASE_URL` a otro proveedor, revisar su acuerdo de retención y anotarlo en `docs/brain/despliegue.md`.",
+      "firma": "secretos/retencion-proveedor-ia",
+      "alcance": "plataforma:openrouter",
+      "candidata_fabrica": true,
+      "evidencia": [
+        { "ruta": "capabase_core/src/ai/gateway.ts", "linea": 137, "extracto": "if (isOpenRouter(this.cfg.baseUrl)) body.provider = { ...OPENROUTER_PRIVACY };" },
+        { "ruta": "docs/brain/despliegue.md", "linea": 46, "extracto": "Con otro proveedor esa exigencia depende de su cuenta" }
+      ],
+      "destino_sugerido": "dato_brain",
+      "destino_ruta": "docs/brain/despliegue.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -n \"zdr\" docs/brain/despliegue.md capabase_core/src/ai/gateway.ts → una línea en cada uno.",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

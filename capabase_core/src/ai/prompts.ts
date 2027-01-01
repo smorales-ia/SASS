@@ -1,8 +1,7 @@
 import type { CompareConfig, DocumentTypeDef, FieldDef, JobParams, OutputTemplate } from "../types";
 import type { ChatContent, ChatMessage } from "./gateway";
 import type { SourceDoc } from "./heuristic";
-
-const MAX_CHARS_PER_DOC = 60_000;
+import { splitText } from "./lectura";
 
 export interface VisionDoc {
   name: string;
@@ -10,11 +9,23 @@ export interface VisionDoc {
   base64: string;
 }
 
+/** Una parte de un documento largo: la `k` de `n` (desde 1) */
+export interface DocPart {
+  k: number;
+  n: number;
+}
+
+function docBlock(d: SourceDoc, text: string, part?: DocPart): string {
+  return `<documento nombre="${d.name}"${part ? ` parte="${part.k} de ${part.n}"` : ""}${d.documentType ? ` tipo="${d.documentType}"` : ""}>\n${text}\n</documento>`;
+}
+
+/** Cada documento va entero: uno de más de 60.000 caracteres, en partes consecutivas (tarea #108) */
 function docsXml(docs: SourceDoc[]): string {
   return docs
     .map((d) => {
-      const t = d.text.length > MAX_CHARS_PER_DOC ? d.text.slice(0, MAX_CHARS_PER_DOC) + "\n[…texto truncado…]" : d.text;
-      return `<documento nombre="${d.name}"${d.documentType ? ` tipo="${d.documentType}"` : ""}>\n${t}\n</documento>`;
+      const parts = splitText(d.text);
+      if (parts.length === 1) return docBlock(d, d.text);
+      return parts.map((t, i) => docBlock(d, t, { k: i + 1, n: parts.length })).join("\n\n");
     })
     .join("\n\n");
 }
@@ -108,7 +119,8 @@ export function draftMessages(opts: {
   ];
 }
 
-export function compareMessages(opts: { config: CompareConfig; expected: Array<{ key: string; label: string; expected: string }>; doc: SourceDoc; vision: VisionDoc[] }): ChatMessage[] {
+/** Con `part`, `doc.text` es solo esa parte del documento (el cotejo de un documento largo va una parte por llamada) */
+export function compareMessages(opts: { config: CompareConfig; expected: Array<{ key: string; label: string; expected: string }>; doc: SourceDoc; vision: VisionDoc[]; part?: DocPart }): ChatMessage[] {
   const system = [
     "Eres un revisor de documentos. Debes encontrar en el documento a revisar el valor que tiene cada dato de la lista.",
     "No juzgues si calza: solo transcribe literalmente lo que dice el documento. Si el dato no aparece o es ilegible, found = null.",
@@ -117,7 +129,7 @@ export function compareMessages(opts: { config: CompareConfig; expected: Array<{
   const user = [
     `Revisión: ${opts.config.name}.`,
     `Datos a buscar:\n${JSON.stringify(opts.expected.map(({ key, label }) => ({ key, label })))}`,
-    `\nDocumento a revisar:\n${docsXml([opts.doc])}`,
+    `\nDocumento a revisar:\n${opts.part ? docBlock(opts.doc, opts.doc.text, opts.part) : docsXml([opts.doc])}`,
   ].join("\n");
   return [
     { role: "system", content: system },

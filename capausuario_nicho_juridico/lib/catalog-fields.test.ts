@@ -3,7 +3,7 @@
  */
 import { describe, expect, it } from "vitest";
 import type { CatalogDef, CatalogItem } from "@capabase/core";
-import { parseRefs, parseRows, rowChoices, tableColumns } from "./catalog-fields";
+import { parseRefs, parseRows, proposedRef, rowChoices, tableColumns } from "./catalog-fields";
 import { pack } from "./pack";
 
 const def = (id: string) => (pack.catalogs ?? []).find((c) => c.id === id) as CatalogDef;
@@ -47,5 +47,14 @@ describe("RF-61 · campos de mantenedor en pantalla", () => {
     expect(rowChoices(def("proyectos"), item({ nombre: "P" }))).toBeNull();
     expect(rowChoices(def("proyectos"), item({ nombre: "P", unidades: "[]" }))).toBeNull();
     expect(rowChoices(def("mutuarias"), con)).toBeNull();
+  });
+
+  it("C18 · banco propuesto por el proyecto", () => {
+    const lista = [{ id: "b2" }, { id: "b3" }];
+    const proponer = (proyecto: CatalogItem | undefined) => proposedRef(proyecto, "bancosAlzantes", lista);
+    expect(proponer(item({ nombre: "P", bancosAlzantes: '["b9","b2","b3"]' }))).toBe("b2");
+    expect(proponer(item({ nombre: "P" }))).toBeNull();
+    expect(proponer(item({ nombre: "P", bancosAlzantes: "[]" }))).toBeNull();
+    expect(proponer(undefined)).toBeNull();
   });
 });

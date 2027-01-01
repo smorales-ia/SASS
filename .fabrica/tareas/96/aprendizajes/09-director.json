@@ -1,0 +1,82 @@
+{
+  "version": 3,
+  "issue": 96,
+  "agente": "director",
+  "modelo": "claude-opus-5-5",
+  "sesion": "cse_012gisQQM5sAnjYBeHPgQMSi",
+  "fecha": "2027-01-01T20:30:00Z",
+  "paso": "pr",
+  "operacion": {
+    "minutos": 210,
+    "relanzados": [
+      {
+        "agente": "revisor-ui",
+        "motivo": "vuelta 3: aprobó sin reescribir 05-rev-ui.json (solo dejó su captura de la vuelta); avanzar lo rechazó por informe de una pasada anterior y se relanzó una vez con «Reintento»"
+      }
+    ],
+    "bloqueos_guardia": []
+  },
+  "lecturas": {
+    "archivos": [],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "director-01",
+      "tipo": "leccion",
+      "resumen": "En una mezcla con conflicto, cierre-constructor.mjs devolvió a HEAD tres archivos que solo cambió dev; el director los restauró desde origin/dev antes del commit.",
+      "firma": "hooks/cierre-constructor-revierte-mezcla",
+      "alcance": "factory",
+      "reglas_relacionadas": [],
+      "fuga": false,
+      "evidencia": [
+        {
+          "comando": "git diff --stat <base> origin/dev -- docs/aprendizajes.md factory.config.json",
+          "extracto": "solo dev los cambió; el hook los dejó como HEAD en el índice"
+        }
+      ],
+      "destino_sugerido": "hook",
+      "verificable_con_codigo": true,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "director-02",
+      "tipo": "leccion",
+      "resumen": "estado.mjs no tiene cómo anotar una orden del responsable; se usó esperar con el motivo extendido y luego reanudar, para dejarla en el historial.",
+      "firma": "estado/anotar-orden-responsable",
+      "alcance": "factory",
+      "reglas_relacionadas": [],
+      "fuga": false,
+      "evidencia": [
+        {
+          "comando": "node scripts/fabrica/estado.mjs esperar 96 \"… · se sigue sin esperar por orden del responsable …\" && node scripts/fabrica/estado.mjs reanudar 96",
+          "extracto": "OK · tarea 96 reanudada · etapa: pruebas"
+        }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "director-03",
+      "tipo": "leccion",
+      "resumen": "Seguir en paralelo sobre archivos reservados costó la tercera vuelta del aprobador en la mezcla con #95: la tarea quedó al borde del tope.",
+      "firma": "frenos/paralelo-consume-vuelta",
+      "alcance": "factory",
+      "reglas_relacionadas": [],
+      "fuga": false,
+      "evidencia": [
+        {
+          "comando": "node scripts/fabrica/estado.mjs mezcla 96 \"capabase.ts, pack.ts\"",
+          "extracto": "vuelta 3/3 · etapa: construccion"
+        }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

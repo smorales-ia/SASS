@@ -1,0 +1,145 @@
+{
+  "id": "108",
+  "titulo": "Lectura con IA: no perder datos por respuestas cortadas ni documentos largos",
+  "rama": "fabrica/108-lectura-ia-respuestas-cortadas",
+  "etapa": "cerrada",
+  "vueltas": 2,
+  "riesgo": "alto",
+  "bloqueo": null,
+  "espera": null,
+  "historial": [
+    {
+      "etapa": "recepcion",
+      "resultado": "iniciada",
+      "fecha": "2026-12-29T18:10:00.338Z",
+      "sesion": "cse_012gisQNDJjfcYNNxNtTvUyM"
+    },
+    {
+      "etapa": "recepcion",
+      "resultado": "ok",
+      "fecha": "2026-12-29T18:11:24.644Z",
+      "sesion": "cse_012gisQNDJjfcYNNxNtTvUyM"
+    },
+    {
+      "etapa": "spec",
+      "resultado": "ok",
+      "fecha": "2026-12-29T18:20:03.228Z",
+      "sesion": "cse_012gisQNDJjfcYNNxNtTvUyM"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "en espera: archivos reservados por #82, #90, #93, #94, #95, #96: capabase_core/README.md, capabase_core/src/engine/capabase.ts, docs/brain/despliegue.md",
+      "fecha": "2026-12-29T18:20:11.934Z",
+      "sesion": "cse_012gisQNDJjfcYNNxNtTvUyM"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "en espera: archivos reservados por #90, #93, #94, #95, #96: capabase_core/src/engine/capabase.ts, capabase_core/README.md",
+      "fecha": "2026-12-29T19:55:38.137Z",
+      "sesion": "cse_019NUuk9cK61rQsSrGqdxNxe"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "en espera: archivos reservados por #93, #94, #95, #96: capabase_core/src/engine/capabase.ts, capabase_core/README.md",
+      "fecha": "2026-12-29T21:24:01.815Z",
+      "sesion": "cse_012gisQKtbJomhAmZUGgFaL8"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "en espera: archivos reservados por #94, #95, #96: capabase_core/src/engine/capabase.ts, capabase_core/README.md",
+      "fecha": "2026-12-30T00:53:55.843Z",
+      "sesion": "cse_019NUukBFUWxd2MRDjoh293T"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "en espera: archivos reservados por #95, #96: capabase_core/src/engine/capabase.ts, capabase_core/README.md",
+      "fecha": "2027-01-01T16:53:24.427Z",
+      "sesion": "cse_019NUukBPcuKSknwLgDFq4sR"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "en espera: sigue por orden del responsable (smorales-ia, 1-ene-2027) aunque comparte archivos con #95 y #96: capabase_core/src/engine/capabase.ts, capabase_core/README.md",
+      "fecha": "2027-01-01T17:07:38.009Z",
+      "sesion": "cse_012gisQNkAP6rGw5wiz4rWRu"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "reanudada",
+      "fecha": "2027-01-01T17:07:38.054Z",
+      "sesion": "cse_012gisQNkAP6rGw5wiz4rWRu"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "rojo",
+      "fecha": "2027-01-01T17:10:31.536Z",
+      "sesion": "cse_012gisQNkAP6rGw5wiz4rWRu"
+    },
+    {
+      "etapa": "construccion",
+      "resultado": "ok",
+      "fecha": "2027-01-01T17:17:38.630Z",
+      "sesion": "cse_012gisQNkAP6rGw5wiz4rWRu"
+    },
+    {
+      "etapa": "gate",
+      "resultado": "verde",
+      "fecha": "2027-01-01T17:24:15.390Z",
+      "sesion": "cse_012gisQNkAP6rGw5wiz4rWRu"
+    },
+    {
+      "etapa": "revision",
+      "resultado": "aprobado 1 · cambios 1 · bloqueante 0",
+      "fecha": "2027-01-01T17:27:16.970Z",
+      "sesion": "cse_012gisQNkAP6rGw5wiz4rWRu"
+    },
+    {
+      "etapa": "aprobacion",
+      "resultado": "otra_vuelta 2",
+      "fecha": "2027-01-01T17:28:45.637Z",
+      "sesion": "cse_012gisQNkAP6rGw5wiz4rWRu"
+    },
+    {
+      "etapa": "construccion",
+      "resultado": "ok",
+      "fecha": "2027-01-01T17:34:43.212Z",
+      "sesion": "cse_012gisQNkAP6rGw5wiz4rWRu"
+    },
+    {
+      "etapa": "gate",
+      "resultado": "verde",
+      "fecha": "2027-01-01T17:40:57.245Z",
+      "sesion": "cse_012gisQNkAP6rGw5wiz4rWRu"
+    },
+    {
+      "etapa": "revision",
+      "resultado": "aprobado 1 · cambios 1 · bloqueante 0",
+      "fecha": "2027-01-01T17:46:08.478Z",
+      "sesion": "cse_012gisQNkAP6rGw5wiz4rWRu"
+    },
+    {
+      "etapa": "aprobacion",
+      "resultado": "listo",
+      "fecha": "2027-01-01T17:47:29.066Z",
+      "sesion": "cse_012gisQNkAP6rGw5wiz4rWRu"
+    },
+    {
+      "etapa": "riesgo",
+      "resultado": "alto",
+      "fecha": "2027-01-01T17:48:29.797Z",
+      "sesion": "cse_012gisQNkAP6rGw5wiz4rWRu"
+    },
+    {
+      "etapa": "auditoria",
+      "resultado": "PASA",
+      "fecha": "2027-01-01T17:55:35.547Z",
+      "sesion": "cse_012gisQNkAP6rGw5wiz4rWRu"
+    },
+    {
+      "etapa": "pr",
+      "resultado": "https://github.com/smorales-ia/SASS/pull/138",
+      "fecha": "2027-01-01T18:00:24.805Z",
+      "sesion": "cse_012gisQNkAP6rGw5wiz4rWRu"
+    }
+  ],
+  "issue_huella": "ce3ee3bb2302cfc1"
+}

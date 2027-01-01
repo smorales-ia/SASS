@@ -1,0 +1,51 @@
+{
+  "version": 3,
+  "agente": "revisor-codigo",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2027-01-01T17:45:00Z",
+  "paso": "revision",
+  "issue": 96,
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/96/01-spec.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/01-spec-RF-82.md", "seccion": "S3", "util": "si" },
+      { "ruta": "docs/brain/reglas/tests.md", "seccion": "RO-99", "util": "parcial" }
+    ],
+    "no_encontrado": [
+      { "pregunta": "Al agregar un campo al pack jurídico, ¿hay que clasificarlo para las equivalencias (RF-82)?", "donde_busco": ["docs/brain/reglas/", ".fabrica/tareas/96/contexto.md"], "respuesta_hallada_en": ".fabrica/tareas/67/01-spec-RF-82.md y el comentario de SIN_EQUIVALENCIA en capausuario_nicho_juridico/lib/pack.ts" }
+    ]
+  },
+  "items": [
+    {
+      "id": "revisor-codigo-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Los campos nuevos de nombre o identificador no se sumaron a la lista de exclusión de equivalencias (RF-82)",
+      "causa_raiz": "La spec de la tarea no mira la lista equivalences.exclude al sumar campos text, y la prueba que la fija no detecta un campo nuevo sin clasificar",
+      "prevencion": "Quien redacta una spec que suma campos text al pack decide para cada uno si admite equivalencia y lista equivalencias.test.ts en §4",
+      "firma": "spec/equivalencias-campo-nuevo",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-82"],
+      "evidencia": [{ "ruta": "capausuario_nicho_juridico/lib/pack.ts", "linea": 315, "extracto": "const SIN_EQUIVALENCIA = [ ... sin rolEstacionamiento, rolBodega, lamina, tablaNotaria ni apoderado.nombre" }],
+      "destino_sugerido": "test",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Prueba que exija que cada campo text del pack esté en la lista de excluidos o en una lista explícita de admitidos",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-codigo-02",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Una marca nueva de FieldDef se aplicó al extraer y no en el recálculo de requiresConfirmation tras la revisión",
+      "firma": "tests/marca-campo-dos-caminos",
+      "alcance": "proyecto",
+      "evidencia": [{ "ruta": "capabase_core/src/engine/capabase.ts", "linea": 3040, "extracto": "else if (f.humanReview || (f.required && !st.value)) st.requiresConfirmation = true;" }],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -n requiresConfirmation capabase_core/src/engine/capabase.ts y revisar cada asignación",
+      "severidad": "media",
+      "confianza": "inferida"
+    }
+  ]
+}

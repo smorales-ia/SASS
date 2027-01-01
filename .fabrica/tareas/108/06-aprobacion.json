@@ -1,0 +1,12 @@
+{
+  "decision": "listo",
+  "vuelta": 2,
+  "pendientes": [],
+  "descartes": [
+    {
+      "origen": "rev-seguridad",
+      "hallazgo": "capabase_core/src/engine/capabase.ts:3893 — el cotejo por partes hace una llamada al nivel maxima por cada parte de 60.000 caracteres, sin tope de partes; un .txt de 25 MB (maxFileBytes, capabase.ts:435) son unas 437 llamadas pagadas en una sola petición de compare de un editor autenticado",
+      "razon": "La regla no aplica y queda fuera del alcance SÍ: la spec fija el comportamiento (§3 SÍ «un dato se da por no encontrado solo después de mirar todas las partes», verificado por C9 y C10) y acepta el costo en §6 Riesgo · datos («un cotejo, una por parte»). Poner un tope de partes contradice ese criterio, y cuántas partes se cotejan con IA y cuántas quedan al lector local es una decisión de producto para el responsable (el mismo revisor lo dice). No es fuga de datos ni de secretos, y cada parte renueva la toma y corre de una en una (capabase.ts:3895). Va a «Pendientes» del PR como pedido aparte: tope de caracteres o de partes por cotejo con IA, y anotar el costo en docs/brain/despliegue.md junto a LLM_MAX_TOKENS."
+    }
+  ]
+}
