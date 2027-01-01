@@ -3208,6 +3208,30 @@
       ],
       "tarea": 95,
       "version_fabrica": "1.1.18"
+    },
+    {
+      "firma": "factory/leccion-a-codigo-premisa-vieja",
+      "alcance": "factory",
+      "resumen": "Un issue de lección a código se disparó cuando otra tarea ya había hecho la mitad del pedido: nadie actualizó el issue y la recepción dudó de cerrarlo.",
+      "sintoma": "La recepción de #48 no halló ninguna copia de diaEnSantiago en el código: el issue pedía juntar cuatro copias que #63 ya había juntado en util/chile.ts.",
+      "causa_raiz": "El bibliotecario pidió el issue el 2026-12-08; #63 resolvió el traslado el 22-dic y el libro mayor lo anotó, pero el issue siguió abierto con el texto viejo.",
+      "prevencion": "Cuando el libro mayor anota que otra tarea resolvió una lección con issue abierto, el barrido actualiza o pide cerrar ese issue; y al disparar uno, se mide su premisa con Grep en la integración (FA-48).",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/48/aprendizajes/00-recepcion.json",
+          "linea": 38
+        },
+        {
+          "ruta": ".fabrica/tareas/48/aprendizajes/01-redactor-spec.json",
+          "linea": 34
+        },
+        {
+          "ruta": ".fabrica/tareas/48/aprendizajes/09-director.json",
+          "linea": 17
+        }
+      ],
+      "tarea": 48,
+      "version_fabrica": "1.1.18"
     }
   ]
 }

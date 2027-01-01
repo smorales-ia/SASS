@@ -774,3 +774,29 @@ encontrado» · 1 fuga.
 en cada lector de las apps), riesgo para `lib/pack.ts` y `util/chile.ts` y la fila del obligatorio por matriz en el
 índice con sus preguntas de batería; issue pedido con las preguntas de la Spec y de ADR-010;
 `factory/respuestas-como-agregado` y `tests/caso-negativo-discriminante` al buzón.
+
+### 2027-01-01 — Tarea #48 · Lección a código: el día de Santiago en un solo lugar
+**Contexto:** el issue pedía juntar cuatro copias del cálculo del día en Santiago, pero #63 ya lo había hecho el 22-dic
+(`santiagoDay` en `capabase_core/src/util/chile.ts`). La tarea quedó en la mitad que faltaba: una prueba del núcleo que
+hace de guardia en el paso test del gate (`capabase_core/test/dia-santiago-unico.test.ts`). Riesgo bajo, auditoría
+PASA, PR #141.
+**Números:** 37 min (gate 15,6, auditoría 7,4) · gate 1 verde / 0 rojos · revisión 2 aprobado, 0 cambios, 0 omitidas ·
+otra vuelta del aprobador 0 · retomas 0 · esperas 0 · 0 relanzados · capturas 11 válidas, 0 inválidas · 16 ítems · 3
+«no encontrado» · 0 fugas.
+**Inconvenientes:**
+- `factory/leccion-a-codigo-premisa-vieja`: el issue se disparó con la premisa vieja; el libro mayor ya decía que #63
+  lo había resuelto en `dev` y el issue siguió abierto sin cambio. La recepción no halló la función y dudó de cerrar el
+  pedido (`00-recepcion:recepcion-01`, `01-redactor-spec:redactor-spec-01`, `06-aprobador-vuelta1:aprobador-01`,
+  `09-director:director-01`).
+- `tests/quitador-comentarios-duplicado`: `capabase_core/test/` ya tiene dos quitadores de comentarios distintos
+  (`topes-cuerpo` de #46 y el nuevo); una tercera guardia debería usar uno común
+  (`05-revisor-codigo-vuelta1:revisor-codigo-01`, `08-auditor-ciego:auditor-02`).
+- `tests/guardia-sobre-fuente-gemelo-real` (amplía RO-119): los casos de la guardia prueban el buscador con textos de
+  una línea; el auditor inyectó la copia prohibida en cada archivo real de `src/` para descartar un verde en falso
+  (`08-auditor-ciego:auditor-01`).
+- Decisión: el «chequeo del gate» de una lección del núcleo es una prueba vitest en `capabase_core/test/`, no un paso
+  nuevo del workflow (`tests/guardia-fuente-unica`, `01-redactor-spec:redactor-spec-02`); la recepción había previsto
+  que quedaría bloqueada.
+**Destino:** al buzón para la fábrica, `factory/leccion-a-codigo-premisa-vieja`; al PR de reglas, la fila del día de
+Santiago y de las guardias del núcleo en el índice, con sus preguntas de batería; `duplicado/dia-en-santiago` pasa a
+escalón código cuando «Closes #48» llegue a `main`.
