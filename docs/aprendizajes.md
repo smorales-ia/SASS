@@ -800,3 +800,48 @@ otra vuelta del aprobador 0 · retomas 0 · esperas 0 · 0 relanzados · captura
 **Destino:** al buzón para la fábrica, `factory/leccion-a-codigo-premisa-vieja`; al PR de reglas, la fila del día de
 Santiago y de las guardias del núcleo en el índice, con sus preguntas de batería; `duplicado/dia-en-santiago` pasa a
 escalón código cuando «Closes #48» llegue a `main`.
+
+### 2027-01-01 — Tarea #96 · Escritura: datos que faltan de mandatario, crédito, inmueble y proyecto
+**Contexto:** la escritura del jurídico suma unos 56 datos que pidió el issue (mandatario, representante de la mutuaria,
+crédito, gracia, unidad, proyecto, banco y apoderado) y una marca del núcleo para los vacíos opcionales (`blankOk`).
+Corrió en paralelo con #95 sobre `capabase.ts`, `types.ts` y `pack.ts`; la vuelta 3 fue la mezcla con #95. Riesgo alto,
+auditoría PASA, PR #143.
+**Números:** 4356 min (4257 en pruebas, en espera; spec 20,9, auditoría 17,2) · gate 3 verdes / 0 rojos · revisión 9
+aprobado, 3 cambios, 0 omitidas · 3 vueltas (2 extra; otra vuelta del aprobador 1) · retomas 0 · esperas 9 · 1
+relanzado · capturas 28 válidas, 0 inválidas · 49 ítems · 5 «no encontrado» · 0 fugas.
+**Inconvenientes:**
+- `spec/marca-confirmacion-dos-sitios` (costó la vuelta 1): la marca `blankOk` se aplicó al leer (`extractFields`) y no
+  en el recálculo tras `reviewFields`; el núcleo calcula `requiresConfirmation` en dos lugares y la spec los nombraba
+  como uno (`06-aprobador-vuelta1:aprobador-01`, `05-revisor-codigo-vuelta1:revisor-codigo-02`,
+  `02-probador-rojo-vuelta2:probador-rojo-03`). La vuelta 2 lo llevó a un ayudante único (`03-constructor-vuelta2:constructor-v2-01`).
+- `ui/opcional-sin-salida` (costó la vuelta 1): volver opcional un `requires` o sumar un enum opcional cambió pantallas
+  que la spec no midió: el vacío de Mantenedores decía «para poder crear operaciones», la pantalla de lote pinta todo
+  `requires` y un Select opcional no se podía vaciar ni mostraba un placeholder propio de lo opcional
+  (`06-aprobador-vuelta1:aprobador-02`, `05-revisor-ux-vuelta1:revisor-ux-01`, `05-revisor-ui-vuelta1:revisor-ui-01..02`,
+  `05-revisor-ui-vuelta2:revisor-ui-01`, `05-revisor-ux-vuelta2:revisor-ux-01`).
+- `api/blankok-y-required`: `blankOk` gana sobre `required` y `humanReview`; hoy ningún campo junta las marcas, pero el
+  tipo no lo impide y la mezcla sumó un tercer lugar del motor (`confirmacionesPorMatriz`) con la misma guarda
+  (`05-revisor-seguridad-vuelta1:revisor-seguridad-02`, `06-aprobador-vuelta2:aprobador-02`, `07-revisor-riesgo:revisor-riesgo-02`).
+- `mezcla/hook-cierre-revierte-archivos-de-la-integracion` (2.ª tarea): en la mezcla con conflicto,
+  `cierre-constructor.mjs` devolvió a HEAD tres archivos que solo cambió dev; el director los restauró desde
+  `origin/dev` y el aprobador midió contra el padre dev que la mezcla no revertía nada (`09-director:director-01`,
+  `06-aprobador-vuelta3:aprobador-01`, `07-revisor-riesgo:revisor-riesgo-03`, `05-revisor-seguridad-vuelta3:revisor-seguridad-01`).
+- `metodo/mezcla-propiedad-campo-nuevo`: resolver las marcas no bastó; una función nueva de #95 pisaba la regla propia
+  fuera de las marcas (C2 en rojo) y las propiedades por campo de #95 no alcanzaban los campos de #96
+  (`03-constructor-vuelta3:constructor-v3-01`, `05-revisor-codigo-vuelta3:revisor-codigo-01`, `08-auditor-ciego:auditor-01`).
+- `spec/equivalencias-campo-nuevo`: los campos nuevos de nombre o identificador no se clasificaron para las
+  equivalencias (RF-82) y la prueba no lo detecta (`05-revisor-codigo-vuelta1:revisor-codigo-01`, «no encontrado»).
+- `spec/campos-fuera-de-rf`: RF-60, RF-61 y RF-63 no enumeran los datos nuevos; entraron por el issue
+  (`01-redactor-spec:redactor-spec-01`, «no encontrado» de la recepción).
+- Una vez cada una, ya en el libro mayor: un alias corto del lector calzaba con un rótulo más largo
+  (`lectura/alias-prefijo-de-otro-campo`, 3.ª tarea), el redactor sin Bash no pudo leer la spec de #95
+  (`factory/redactor-sin-bash-ni-edit`), un «Agregado» sin «Respuestas» (`factory/respuestas-como-agregado`), el candado
+  frenó `git stash` y un vitest que nombra un test (`factory/constructor-sin-git-stash`,
+  `factory/candado-redireccion-nombra-test`); nuevas, solo captura: la matriz de prueba necesita `{mandatario.nombre}`
+  (`tests/matriz-de-prueba-sin-persona-obligatoria`), la ceguera frena un Grep con contenido desde la raíz
+  (`factory/ceguera-grep-raiz`), `estado.mjs` no anota una orden del responsable (`estado/anotar-orden-responsable`) y
+  seguir en paralelo costó la vuelta 3 (`frenos/paralelo-consume-vuelta`).
+**Destino:** al PR de reglas, RO-128 (una marca que cambia la confirmación vale en los dos caminos del núcleo), RO-129
+(un requires o un enum opcional nuevo se sigue en cada pantalla) y la fila de equivalencias en el índice; issues
+pedidos: la prueba de `blankOk` con `required`, la de equivalencias y la pregunta de la Spec; al buzón,
+`mezcla/hook-cierre-revierte-archivos-de-la-integracion`, `metodo/mezcla-propiedad-campo-nuevo` y `factory/ceguera-grep-raiz`.

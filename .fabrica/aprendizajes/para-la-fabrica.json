@@ -3232,6 +3232,74 @@
       ],
       "tarea": 48,
       "version_fabrica": "1.1.18"
+    },
+    {
+      "firma": "mezcla/hook-cierre-revierte-archivos-de-la-integracion",
+      "alcance": "factory",
+      "resumen": "En una mezcla con conflicto, el hook de cierre del constructor devolvió a HEAD archivos que solo cambió la integración: el commit de la mezcla los habría revertido.",
+      "sintoma": "En la vuelta 3 de #96, cierre-constructor.mjs restauró desde HEAD docs/aprendizajes.md, docs/brain/reglas/capa-servidor.md y factory.config.json durante la mezcla con dev; el director los volvió a traer de origin/dev antes del commit.",
+      "causa_raiz": "El hook de cierre del constructor devuelve a HEAD todo lo que está bajo candado, sin distinguir un cambio propio de uno que git merge trajo de la rama de integración (MERGE_HEAD).",
+      "prevencion": "Que cierre-constructor.mjs no restaure archivos presentes en MERGE_HEAD con una mezcla en curso; y que el aprobador o riesgo.mjs midan git diff entre el padre de la integración y la mezcla y marquen alto un archivo que la rama nunca tocó.",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/96/aprendizajes/05-revisor-seguridad-vuelta3.json",
+          "linea": 28
+        },
+        {
+          "ruta": ".fabrica/tareas/96/aprendizajes/06-aprobador-vuelta3.json",
+          "linea": 26
+        },
+        {
+          "ruta": ".fabrica/tareas/96/aprendizajes/07-revisor-riesgo.json",
+          "linea": 60
+        },
+        {
+          "ruta": ".fabrica/tareas/96/aprendizajes/09-director.json",
+          "linea": 25
+        }
+      ],
+      "tarea": 96,
+      "version_fabrica": "1.1.18"
+    },
+    {
+      "firma": "metodo/mezcla-propiedad-campo-nuevo",
+      "alcance": "factory",
+      "resumen": "Dos tareas en paralelo: una regla por campo que trae la otra rama no alcanza los campos nuevos propios, y la mezcla no lo marca porque el choque queda fuera de las marcas de conflicto.",
+      "sintoma": "Tras mezclar #95 en #96, C2 quedó en rojo por confirmacionesPorMatriz, una función nueva de #95 que pisaba la regla propia fuera de las marcas; y las propiedades por campo de #95 (gentilicio, keepDecimals) no cubrían los campos de #96.",
+      "causa_raiz": "La spec de #96 se escribió antes de que #95 entrara a dev; al mezclar, solo se resuelven las líneas con marcas y nadie revisa las propiedades nuevas de la otra rama sobre los campos propios.",
+      "prevencion": "En una vuelta de mezcla, revisar cada propiedad nueva que trae la otra rama contra los campos nuevos de la propia y correr las pruebas de las dos tareas, no solo resolver las marcas.",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/96/aprendizajes/05-revisor-codigo-vuelta3.json",
+          "linea": 20
+        },
+        {
+          "ruta": ".fabrica/tareas/96/aprendizajes/03-constructor-vuelta3.json",
+          "linea": 19
+        },
+        {
+          "ruta": ".fabrica/tareas/96/aprendizajes/08-auditor-ciego.json",
+          "linea": 28
+        }
+      ],
+      "tarea": 96,
+      "version_fabrica": "1.1.18"
+    },
+    {
+      "firma": "factory/ceguera-grep-raiz",
+      "alcance": "factory",
+      "resumen": "Un Grep con contenido sobre la raíz del repo lo bloquea la ceguera del auditor aunque el patrón sea de código: hay que acotar la ruta desde el primer intento.",
+      "sintoma": "El auditor de #96 buscó un patrón de código con Grep en modo contenido sobre la raíz y la ceguera lo bloqueó porque la búsqueda abarca .fabrica/.",
+      "causa_raiz": "El hook cierra cualquier búsqueda con contenido que pueda tocar .fabrica/; un glob de exclusión no basta.",
+      "prevencion": "El auditor busca con path en capabase_core/src, capausuario_nicho_*/ o un glob de paquetes, nunca desde la raíz; el prompt del auditor podría decirlo.",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/96/aprendizajes/08-auditor-ciego.json",
+          "linea": 68
+        }
+      ],
+      "tarea": 96,
+      "version_fabrica": "1.1.18"
     }
   ]
 }
