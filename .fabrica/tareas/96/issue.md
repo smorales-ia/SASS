@@ -6,7 +6,7 @@
 
 - **Etiquetas:** fabrica
 - **Puso la etiqueta `fabrica`:** smorales-ia
-- **Recibido:** 2026-12-29T18:00:28Z
+- **Recibido:** 2027-01-01T17:07:38Z
 
 ## Cuerpo (literal, sin resumir ni corregir; solo sin RUT, correos ni teléfonos)
 
@@ -52,4 +52,10 @@ Las sumas nuevas (precio por unidad contra precio total, monto total del mutuo) 
 ## Notas
 
 Va después del issue hermano «exigir solo lo que usa la matriz», porque comparten `capausuario_nicho_juridico/lib/pack.ts`. Lo jurídico va en el pack; lo genérico, en el núcleo sin términos del rubro (ADR-045). Lo que no esté dicho se resuelve con el supuesto más simple, escrito en la spec, sin dejar preguntas que bloqueen.
+
+## Agregado el 29-dic-2026
+
+- **Mantenedor Mutuarias:** el representante guarda también nacionalidad, estado civil, profesión y tratamiento, con su etiqueta para la matriz. Así, si cambia el representante, no hay que subir otra versión de la matriz.
+- **Lectura:** el costo total de un seguro nunca llena `credito.costoTotal`; ante la duda, queda vacío.
+- **C9.** Dada una mutuaria con esos datos de su representante, cuando se genera, entonces la matriz los imprime y la frase concuerda con el tratamiento.
 ```

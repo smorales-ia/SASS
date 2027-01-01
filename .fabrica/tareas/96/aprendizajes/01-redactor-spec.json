@@ -2,25 +2,26 @@
   "version": 3,
   "agente": "redactor-spec",
   "modelo": "claude-opus-5-5",
-  "fecha": "2026-12-29T19:00:00Z",
+  "fecha": "2027-01-01T17:30:00Z",
   "paso": "spec",
   "issue": 96,
   "lecturas": {
     "archivos": [
-      { "ruta": ".fabrica/tareas/96/issue.md", "seccion": "Cuerpo", "util": "si" },
+      { "ruta": ".fabrica/tareas/96/issue.md", "seccion": "Cuerpo y «Agregado el 29-dic-2026»", "util": "si" },
+      { "ruta": ".fabrica/tareas/96/01-spec.md", "seccion": "spec anterior (29-dic-2026)", "util": "si" },
       { "ruta": ".fabrica/tareas/96/00-recepcion.md", "seccion": "todo", "util": "si" },
       { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "seccion": "§1.13 (178-197)", "util": "parcial" },
-      { "ruta": ".fabrica/tareas/65/01-spec-RF-61.md", "seccion": "todo", "util": "si" },
-      { "ruta": ".fabrica/tareas/65/01-spec-RF-60.md", "seccion": "todo", "util": "si" },
       { "ruta": "capausuario_nicho_juridico/lib/pack.ts", "seccion": "campos, derivadas, mantenedores, plantillas, validaciones", "util": "si" },
-      { "ruta": "capabase_core/src/engine/capabase.ts", "seccion": "extractFields 2817-2888, createJob 1686-1690", "util": "si" },
-      { "ruta": "capausuario_nicho_juridico/tests/mantenedores-completos.test.ts", "seccion": "C10, C22", "util": "si" },
-      { "ruta": ".fabrica/brain/decisiones/DF-111-interaccion-nula-del-responsable.md", "seccion": "Decisión", "util": "si" }
+      { "ruta": "capabase_core/src/ai/heuristic.ts", "seccion": "findField", "util": "si" },
+      { "ruta": "capabase_core/src/engine/capabase.ts", "seccion": "extractFields 2817-2888, cleanCatalogData 1351-1388, createJob 1684-1688", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/lib/insumos.test.ts", "seccion": "C19", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/tests/cierre4-integracion.test.ts", "seccion": "750-780", "util": "si" },
+      { "ruta": ".claude/hooks/ceguera.mjs", "seccion": "criteriosCiegos", "util": "si" }
     ],
     "no_encontrado": [
       {
-        "pregunta": "Dónde está el issue hermano «exigir solo lo que usa la matriz» (regla «Tu matriz no usa estos datos»)",
-        "donde_busco": [".fabrica/tareas/*", "Grep «Tu matriz no usa» en el repo"]
+        "pregunta": "La spec del issue hermano «exigir solo lo que usa la matriz» (probablemente #95, rama fabrica/95-escritura-exigir-matriz-numeros)",
+        "donde_busco": [".fabrica/tareas/95/ en el árbol de trabajo", "Grep «Tu matriz no usa» en el repo", "refs remotas de .git"]
       }
     ]
   },
@@ -28,14 +29,14 @@
     {
       "id": "redactor-spec-01",
       "tipo": "decision_de_producto_pendiente",
-      "resumen": "RF-60 y RF-61 no enumeran los ~48 datos nuevos del pedido (mandatario, crédito, gracia, unidad, proyecto, banco y apoderado en la operación); entran por el issue.",
+      "resumen": "RF-60, RF-61 y RF-63 no enumeran los ~56 datos nuevos del pedido (mandatario, representante de la mutuaria, crédito, gracia, unidad, proyecto, banco y apoderado en la operación) ni la regla del costo total; entran por el issue.",
       "firma": "spec/campos-fuera-de-rf",
       "alcance": "proyecto",
-      "reglas_relacionadas": ["RF-60", "RF-61"],
+      "reglas_relacionadas": ["RF-60", "RF-61", "RF-63"],
       "evidencia": [
         { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "linea": 190 },
         { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "linea": 191 },
-        { "ruta": ".fabrica/tareas/96/issue.md", "linea": 22 }
+        { "ruta": ".fabrica/tareas/96/issue.md", "linea": 58 }
       ],
       "destino_sugerido": "issue_producto",
       "verificable_con_codigo": false,
@@ -45,11 +46,12 @@
     {
       "id": "redactor-spec-02",
       "tipo": "decision_tomada",
-      "resumen": "Un campo opcional vacío de origen heurístico pide confirmación (dudoso por confianza 0); se agrega blankOk para que 48 campos nuevos no estorben.",
-      "firma": "spec/vacio-opcional-confirmacion",
+      "resumen": "El lector local busca un rótulo como palabras en cualquier parte de la línea: «Costo Total» calza con «Costo Total Seguro de …». Se resuelve en el pack (alias), no en el núcleo.",
+      "firma": "spec/alias-corto-calza-con-rotulo-largo",
       "alcance": "proyecto",
       "evidencia": [
-        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 2882 }
+        { "ruta": "capabase_core/src/ai/heuristic.ts", "linea": 66 },
+        { "ruta": "capausuario_nicho_juridico/lib/pack.ts", "linea": 139 }
       ],
       "destino_sugerido": "bitacora",
       "verificable_con_codigo": true,
@@ -58,14 +60,14 @@
     },
     {
       "id": "redactor-spec-03",
-      "tipo": "decision_de_producto_pendiente",
-      "resumen": "El issue depende de un issue hermano sin número ni spec («Tu matriz no usa estos datos»); queda fuera de la Spec y con P2.",
-      "firma": "spec/hermano-sin-numero",
-      "alcance": "proyecto",
+      "tipo": "leccion",
+      "resumen": "El redactor no tiene Bash: no puede leer con git show la spec de un hermano que solo está en otra rama (#95), así que no puede dejarle nada con «→ #N» aunque la recepción lo sugiera.",
+      "firma": "factory/redactor-sin-git-show",
+      "alcance": "factory",
       "evidencia": [
-        { "ruta": ".fabrica/tareas/96/issue.md", "linea": 54 }
+        { "ruta": ".claude/skills/spec-factory/SKILL.md", "extracto": "lees el 01-spec.md de #B (en .fabrica/tareas/<B>/ de <integración> o de su rama)" }
       ],
-      "destino_sugerido": "issue_producto",
+      "destino_sugerido": "bitacora",
       "verificable_con_codigo": false,
       "severidad": "baja",
       "confianza": "medida"
@@ -73,15 +75,29 @@
     {
       "id": "redactor-spec-04",
       "tipo": "leccion",
-      "resumen": "El redactor no tiene Edit: un arreglo menor obliga a reescribir la spec entera con Write.",
-      "firma": "factory/redactor-sin-edit",
+      "resumen": "El prompt dijo «respuestas: issue.md» pero el issue no trae sección «Respuestas»: el cambio fue un «Agregado» al cuerpo. Se trató como pedido nuevo y la spec se rehízo entera.",
+      "firma": "factory/respuestas-sin-seccion",
       "alcance": "factory",
       "evidencia": [
-        { "extracto": "Error: No such tool available: Edit" }
+        { "ruta": ".fabrica/tareas/96/issue.md", "linea": 56 }
       ],
       "destino_sugerido": "bitacora",
       "verificable_con_codigo": false,
       "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-05",
+      "tipo": "decision_tomada",
+      "resumen": "Un campo fromCatalog sin readIfMissing cuyo mantenedor no trae el dato queda con origen heuristic y confianza 0, y pide confirmación; blankOk lo cubre también.",
+      "firma": "spec/vacio-opcional-confirmacion",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 2882 }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "severidad": "media",
       "confianza": "medida"
     }
   ]
