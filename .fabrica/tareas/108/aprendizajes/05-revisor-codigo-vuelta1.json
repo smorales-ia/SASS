@@ -1,0 +1,48 @@
+{
+  "version": 3,
+  "issue": 108,
+  "agente": "revisor-codigo",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2027-01-01T17:26:00Z",
+  "paso": "revision",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "util": "si" },
+      { "ruta": "CLAUDE.md", "util": "parcial" },
+      { "ruta": "docs/brain/reglas/tests.md", "util": "parcial" },
+      { "ruta": "docs/brain/reglas/capa-servidor.md", "util": "no" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "Que debe hacer un trabajo de la cola que encadena varias llamadas lentas para no perder la toma ni ignorar la cancelacion",
+        "donde_busco": ["docs/brain/reglas/capa-servidor.md", "docs/brain/reglas/"],
+        "respuesta_hallada_en": "capabase_core/src/cola/cola.ts y el metodo step de capabase_core/src/engine/capabase.ts"
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "revisor-codigo-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Un bucle de llamadas lentas dentro de un trabajo de la cola no renueva la toma ni mira la cancelacion entre llamadas",
+      "sintoma": "La lectura por grupos puede superar los 15 min de la toma y repetirse entera; un documento cancelado sigue gastando llamadas",
+      "causa_raiz": "La toma y la cancelacion solo se revisan en step(); la spec no nombra la cola",
+      "prevencion": "Toda spec que multiplica llamadas externas dentro de un trabajo de la cola dice como renueva la toma y como se cancela",
+      "firma": "api/cola-sin-latido",
+      "alcance": "proyecto",
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capabase_core/src/ai/lectura.ts", "linea": 137 },
+        { "ruta": "capabase_core/src/cola/cola.ts", "linea": 27 },
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 2793 }
+      ],
+      "destino_sugerido": "regla_nueva",
+      "destino_ruta": "docs/brain/reglas/capa-servidor.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Prueba con gateway doble y reloj adelantado que compruebe que la cola no retoma el trabajo durante la lectura por grupos",
+      "severidad": "media",
+      "confianza": "inferida"
+    }
+  ]
+}

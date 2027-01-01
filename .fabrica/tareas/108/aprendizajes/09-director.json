@@ -1,0 +1,45 @@
+{
+  "version": 3,
+  "issue": 108,
+  "agente": "director",
+  "modelo": "claude-opus-5-5",
+  "sesion": "cse_012gisQNkAP6rGw5wiz4rWRu",
+  "fecha": "2027-01-01T17:59:12Z",
+  "paso": "pr",
+  "operacion": {
+    "minutos": 52,
+    "relanzados": [],
+    "bloqueos_guardia": []
+  },
+  "lecturas": { "archivos": [], "no_encontrado": [] },
+  "items": [
+    {
+      "id": "director-01",
+      "tipo": "leccion",
+      "resumen": "estado.mjs no tiene forma de anotar una nota libre (p. ej. una orden del responsable de no esperar reservas); se dejó con esperar+reanudar en el mismo commit para que quede en el historial.",
+      "firma": "estado/nota-orden-responsable",
+      "alcance": "factory",
+      "reglas_relacionadas": [],
+      "fuga": false,
+      "evidencia": [{ "comando": "node scripts/fabrica/estado.mjs esperar 108 \"sigue por orden del responsable …\" && node scripts/fabrica/estado.mjs reanudar 108", "extracto": "OK · tarea 108 reanudada · etapa: pruebas" }],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "director-02",
+      "tipo": "leccion",
+      "resumen": "Tras una mezcla LIMPIA que trae cambios de otra tarea en un archivo de la tarea (capabase.ts de #95), la skill no pide regate; se corrió typecheck y la suite del núcleo a mano (verde) antes del PR.",
+      "firma": "mezcla/limpia-archivo-compartido-sin-regate",
+      "alcance": "factory",
+      "reglas_relacionadas": [],
+      "fuga": false,
+      "evidencia": [{ "comando": "pnpm typecheck; cd capabase_core && TZ=UTC pnpm exec vitest run", "extracto": "Test Files 136 passed · Tests 1600 passed" }],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "media",
+      "confianza": "medida"
+    }
+  ]
+}

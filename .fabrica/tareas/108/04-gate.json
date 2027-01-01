@@ -1,0 +1,14 @@
+{
+  "ok": true,
+  "sha": "63a0117a15fecdeb1228201324a56bc02ec6fbf2",
+  "pasos": [
+    { "nombre": "typecheck", "ok": true, "resumen": "pnpm run typecheck: los 4 proyectos (capabase_core, capa_estructura_sass, nichos generico y juridico) sin errores de tipos." },
+    { "nombre": "lint", "ok": true, "resumen": "0 errores, 7 avisos en capausuario_nicho_juridico (no-unused-vars en tests; deuda conocida)." },
+    { "nombre": "test", "ok": true, "resumen": "TZ=UTC. capabase_core 1589/1589 (134 archivos); capa_estructura_sass 348/348 (69); nicho_generico 14/14 (6); nicho_juridico 186/186 (46)." },
+    { "nombre": "test:hooks", "ok": true, "resumen": "node --test: 1052 pruebas, 1025 pass, 0 fail, 27 skipped." },
+    { "nombre": "brain:check", "ok": true, "resumen": "ERRORES (0); AVISOS (197), tamaño de agentes y rutas de brain; no bloquean." },
+    { "nombre": "spec:check", "ok": true, "resumen": "spec-mapa al día (sha d3491f382fae33e1); 127 archivos revisados, 0 errores, 0 avisos." },
+    { "nombre": "build", "ok": true, "resumen": "pnpm run build terminó sin errores (nichos Next.js; capa_estructura_sass y capabase_core sin build propio)." }
+  ],
+  "fecha": "2027-01-01T17:40:39Z"
+}
