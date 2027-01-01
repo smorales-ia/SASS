@@ -47,9 +47,10 @@ export function formatRut(rut: string | null | undefined): string {
 /**
  * Interpreta números escritos a la chilena o a la inglesa y devuelve el canónico
  * con punto decimal y sin separador de miles: "2.400,50" → "2400.5", "0.063" → "0.063".
- * Devuelve null si no hay número.
+ * Devuelve null si no hay número. Con `keepZeros` (campo con `keepDecimals`, tarea #95) un texto conserva los ceros a la
+ * derecha de sus decimales: "10,02566400" → "10.02566400"; un número de planilla no los trae.
  */
-export function parseNumber(input: string | number | null | undefined): string | null {
+export function parseNumber(input: string | number | null | undefined, opts: NumberOptions = {}): string | null {
   if (input === null || input === undefined) return null;
   if (typeof input === "number") return Number.isFinite(input) ? trimZeros(String(input)) : null;
   let s = String(input).trim();
@@ -75,7 +76,20 @@ export function parseNumber(input: string | number | null | undefined): string |
     if (looksThousands) s = parts.join("");
   }
   if (!/^-?\d*(\.\d+)?$/.test(s) || s === "" || s === "-") return null;
-  return trimZeros(s);
+  return opts.keepZeros ? trimLeadingZeros(s) : trimZeros(s);
+}
+
+/** Opciones de lectura y formato de un número (tarea #95) */
+export interface NumberOptions {
+  /** Conserva los ceros a la derecha de los decimales de un texto */
+  keepZeros?: boolean;
+}
+
+/** Como `trimZeros`, pero solo quita los ceros a la izquierda de la parte entera */
+function trimLeadingZeros(s: string): string {
+  if (!s.includes(".")) return s.replace(/^(-?)0+(?=\d)/, "$1");
+  const [i, d] = s.split(".");
+  return `${i.replace(/^(-?)0+(?=\d)/, "$1") || "0"}.${d}`;
 }
 
 function trimZeros(s: string): string {
@@ -87,9 +101,9 @@ function trimZeros(s: string): string {
 }
 
 /** Formatea un canónico en es-CL sin perder decimales: "2400.5" → "2.400,50" (decimals=2) */
-export function formatNumber(canonical: string | number | null | undefined, decimals?: number): string {
+export function formatNumber(canonical: string | number | null | undefined, decimals?: number, opts: NumberOptions = {}): string {
   if (canonical === null || canonical === undefined || canonical === "") return "";
-  const c = parseNumber(typeof canonical === "number" ? canonical : String(canonical));
+  const c = parseNumber(typeof canonical === "number" ? canonical : String(canonical), opts);
   if (c === null) return String(canonical);
   const neg = c.startsWith("-");
   let [i, d = ""] = (neg ? c.slice(1) : c).split(".");

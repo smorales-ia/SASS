@@ -1,0 +1,41 @@
+{
+  "version": 3,
+  "issue": 48,
+  "agente": "aprobador",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2027-01-01T18:05:00Z",
+  "paso": "aprobacion",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Escala de severidad y Carril", "util": "si" },
+      { "ruta": ".fabrica/tareas/48/01-spec.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/48/02-pruebas.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/48/03-construccion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/48/04-gate.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/48/05-rev-codigo.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/48/05-rev-seguridad.json", "util": "si" },
+      { "ruta": "capabase_core/test/dia-santiago-unico.test.ts", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "aprobador-01",
+      "tipo": "decision_tomada",
+      "resumen": "Lección a código cuya mitad de traslado ya estaba hecha: la guardia es solo la prueba del probador-rojo y el constructor no cambió nada; listo en la vuelta 1.",
+      "firma": "factory/leccion-con-premisa-ya-cumplida",
+      "evidencia": [
+        { "ruta": "capabase_core/test/dia-santiago-unico.test.ts", "linea": 120 },
+        { "comando": "pnpm --filter @capabase/core test -- dia-santiago-unico", "extracto": "Test Files 1 passed (1) · Tests 4 passed (4)" },
+        { "comando": "git diff b3839b7 HEAD --stat -- ':(exclude).fabrica'", "extracto": "(vacío: el código no cambió desde el sha del gate)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -rnE \"Intl\\.DateTimeFormat|timeZone\" capabase_core/src (solo util/chile.ts)",
+      "severidad": "baja",
+      "confianza": "medida",
+      "alcance": "proyecto"
+    }
+  ]
+}

@@ -10,7 +10,7 @@
  */
 import path from "node:path";
 import type { DocBlock, FieldDef, Issue, Pack, TemplateData } from "@capabase/core";
-import { equalDecimals, ordinal, sumDecimals } from "@capabase/core";
+import { equalDecimals, normalizeText, ordinal, sumDecimals } from "@capabase/core";
 import { TEXTOS_LEGALES } from "./legal";
 import { enlaceSeguro } from "./informe-final";
 import { filaOperacion } from "./lista-operaciones";
@@ -22,6 +22,35 @@ export const ESTADOS_CIVILES = ["Soltero(a)", "Casado(a)", "Divorciado(a)", "Viu
 export const REGIMENES = ["Sociedad conyugal", "Separación total de bienes", "Participación en los gananciales", "Patrimonio reservado (art. 150)"];
 /** RF-60: tipo de cédula de cada persona; sin valor por omisión (suponer «Nacional» sería inventar, ADR-010) */
 export const TIPOS_CEDULA = ["Nacional", "De extranjería"];
+/**
+ * Tarea #95: la escritura dice «de nacionalidad {…}», así que el gentilicio va en femenino. Equivalencias fijas de los que
+ * nombraba la ayuda (S9); se aplican al leer y al escribir
+ */
+const NACIONALIDAD_FEMENINA: Record<string, string> = { chileno: "chilena", venezolano: "venezolana" };
+const HINT_NACIONALIDAD = "Gentilicio en femenino y minúsculas: chilena, venezolana…";
+/** Tarea #95: lo que en bodega o estacionamiento significa que no hay (sin mayúsculas, tildes ni espacios de los bordes, S8) */
+const SIN_UNIDAD = ["no", "no tiene", "sin", "n/a", "no aplica", "-", "ninguno"];
+const hayUnidad = (v: unknown) => !!v && !SIN_UNIDAD.includes(normalizeText(String(v)));
+
+/**
+ * #96: datos de la vendedora que guarda el proyecto y llegan a la escritura, en el orden del mantenedor:
+ * [clave en la escritura, campo del proyecto, rótulo, tipo]. Todos opcionales
+ */
+const DEL_PROYECTO: Array<[string, string, string, "text" | "rut" | "longtext"]> = [
+  ["vendedor.domicilio", "domicilioVendedor", "Domicilio de la vendedora", "text"],
+  ["proyecto.representanteVendedorNacionalidad", "representanteVendedorNacionalidad", "Nacionalidad del representante del vendedor", "text"],
+  ["proyecto.representanteVendedorEstadoCivil", "representanteVendedorEstadoCivil", "Estado civil del representante del vendedor", "text"],
+  ["proyecto.representanteVendedorProfesion", "representanteVendedorProfesion", "Profesión del representante del vendedor", "text"],
+  ["proyecto.representanteVendedor2", "representanteVendedor2", "Segundo representante del vendedor", "text"],
+  ["proyecto.representanteVendedor2Rut", "representanteVendedor2Rut", "RUT del segundo representante del vendedor", "rut"],
+  ["proyecto.representanteVendedor2Nacionalidad", "representanteVendedor2Nacionalidad", "Nacionalidad del segundo representante del vendedor", "text"],
+  ["proyecto.representanteVendedor2EstadoCivil", "representanteVendedor2EstadoCivil", "Estado civil del segundo representante del vendedor", "text"],
+  ["proyecto.representanteVendedor2Profesion", "representanteVendedor2Profesion", "Profesión del segundo representante del vendedor", "text"],
+  ["proyecto.inscripcionesAlzan", "inscripcionesAlzan", "Inscripciones que se alzan", "longtext"],
+  ["proyecto.prestamoEnlace", "prestamoEnlace", "Préstamo de enlace", "longtext"],
+  ["proyecto.profesionales", "profesionales", "Profesionales", "longtext"],
+  ["proyecto.actaVenta", "actaVenta", "Acta que aprueba la venta", "longtext"],
+];
 
 // ── Comprador ──
 const comprador: FieldDef[] = [
@@ -29,7 +58,7 @@ const comprador: FieldDef[] = [
   { key: "comprador.rut", label: "RUT del comprador", type: "rut", group: "Comprador", required: true, aliases: ["RUT", "Rut Cliente", "RUT Deudor"] },
   { key: "comprador.tipoCedula", label: "Tipo de cédula del comprador", type: "enum", options: TIPOS_CEDULA, group: "Comprador", required: true },
   { key: "comprador.genero", label: "Tratamiento", type: "enum", options: ["Femenino", "Masculino"], group: "Comprador", required: true, hint: "Femenino si es 'doña', Masculino si es 'don'. Dedúcelo solo si el documento lo dice expresamente o por el estado civil escrito (casada/casado)." },
-  { key: "comprador.nacionalidad", label: "Nacionalidad", type: "text", group: "Comprador", required: true, aliases: ["Nacionalidad"], hint: "Gentilicio en minúsculas: chilena, chileno, venezolana…" },
+  { key: "comprador.nacionalidad", label: "Nacionalidad", type: "text", group: "Comprador", required: true, aliases: ["Nacionalidad"], hint: HINT_NACIONALIDAD, valueMap: NACIONALIDAD_FEMENINA },
   { key: "comprador.estadoCivil", label: "Estado civil", type: "enum", options: ESTADOS_CIVILES, group: "Comprador", required: true, humanReview: true, aliases: ["Estado Civil"] },
   { key: "comprador.regimen", label: "Régimen matrimonial", type: "enum", options: REGIMENES, group: "Comprador", required: true, humanReview: true, aliases: ["Régimen Matrimonial", "Régimen Conyugal", "Régimen"], showIf: { key: "comprador.estadoCivil", equals: "Casado(a)" } },
   { key: "comprador.conyuge", label: "Nombre del cónyuge", type: "text", group: "Comprador", aliases: ["Cónyuge", "Nombre Cónyuge"], showIf: { key: "comprador.estadoCivil", equals: "Casado(a)" } },
@@ -76,6 +105,7 @@ const segundoComprador: FieldDef[] = [
       humanReview: f.humanReview,
       showIf: f.showIf ? { key: aSegundo(f.showIf.key), equals: f.showIf.equals } : { key: `${SEGUNDO}.tiene`, equals: "true" },
       hint: sufijo === "nombre" ? "Nombre completo del segundo comprador, si la operación tiene dos" : f.hint,
+      valueMap: f.valueMap,
     };
   }),
 ];
@@ -94,7 +124,7 @@ const fields: FieldDef[] = [
   { key: "fiador.rut", label: "RUT del fiador", type: "rut", group: "Fiador solidario", required: true, aliases: ["RUT Fiador", "RUT Codeudor"], showIf: { key: "fiador.tiene", equals: "true" } },
   { key: "fiador.tipoCedula", label: "Tipo de cédula del fiador", type: "enum", options: TIPOS_CEDULA, group: "Fiador solidario", required: true, showIf: { key: "fiador.tiene", equals: "true" } },
   { key: "fiador.genero", label: "Tratamiento del fiador", type: "enum", options: ["Femenino", "Masculino"], group: "Fiador solidario", required: true, showIf: { key: "fiador.tiene", equals: "true" } },
-  { key: "fiador.nacionalidad", label: "Nacionalidad del fiador", type: "text", group: "Fiador solidario", required: true, aliases: ["Nacionalidad Fiador"], showIf: { key: "fiador.tiene", equals: "true" } },
+  { key: "fiador.nacionalidad", label: "Nacionalidad del fiador", type: "text", group: "Fiador solidario", required: true, aliases: ["Nacionalidad Fiador"], showIf: { key: "fiador.tiene", equals: "true" }, hint: HINT_NACIONALIDAD, valueMap: NACIONALIDAD_FEMENINA },
   { key: "fiador.estadoCivil", label: "Estado civil del fiador", type: "enum", options: ESTADOS_CIVILES, group: "Fiador solidario", required: true, humanReview: true, aliases: ["Estado Civil Fiador", "Estado Civil Codeudor"], showIf: { key: "fiador.tiene", equals: "true" } },
   // RF-60: régimen y cónyuge del fiador casado, de confirmación obligatoria como su estado civil
   { key: "fiador.regimen", label: "Régimen matrimonial del fiador", type: "enum", options: REGIMENES, group: "Fiador solidario", required: true, humanReview: true, showIf: { key: "fiador.estadoCivil", equals: "Casado(a)" } },
@@ -108,6 +138,11 @@ const fields: FieldDef[] = [
   { key: "mandatario.rut", label: "RUT del mandatario", type: "rut", group: "Mandatario", aliases: ["RUT Mandatario"] },
   { key: "mandatario.tipoCedula", label: "Tipo de cédula del mandatario", type: "enum", options: TIPOS_CEDULA, group: "Mandatario" },
   { key: "mandatario.domicilio", label: "Domicilio del mandatario", type: "text", group: "Mandatario", aliases: ["Domicilio Mandatario"] },
+  // #96: datos opcionales del mandatario; vacíos no piden confirmación (`blankOk`) y salen `______`
+  { key: "mandatario.genero", label: "Tratamiento del mandatario", type: "enum", options: ["Femenino", "Masculino"], group: "Mandatario", blankOk: true, aliases: ["Tratamiento Mandatario"] },
+  { key: "mandatario.nacionalidad", label: "Nacionalidad del mandatario", type: "text", group: "Mandatario", blankOk: true, aliases: ["Nacionalidad Mandatario"] },
+  { key: "mandatario.estadoCivil", label: "Estado civil del mandatario", type: "enum", options: ESTADOS_CIVILES, group: "Mandatario", blankOk: true, aliases: ["Estado Civil Mandatario"] },
+  { key: "mandatario.profesion", label: "Profesión del mandatario", type: "text", group: "Mandatario", blankOk: true, aliases: ["Profesión Mandatario"] },
 
   // ── Vendedor e inmueble ──
   // RF-61: el proyecto elegido (y su unidad) los propone con origen «mantenedor»; sin el dato, se leen de los insumos
@@ -120,10 +155,22 @@ const fields: FieldDef[] = [
   { key: "inmueble.rol", label: "Rol de avalúo", type: "text", group: "Inmueble", required: true, aliases: ["Rol", "Rol de Avalúo", "Rol del CBR"], fromCatalog: { catalog: "proyectos", field: "unidades.rol", readIfMissing: true } },
   { key: "inmueble.estacionamiento", label: "Estacionamiento", type: "text", group: "Inmueble", aliases: ["Estacionamiento"] },
   { key: "inmueble.bodega", label: "Bodega", type: "text", group: "Inmueble", aliases: ["Bodega"] },
-  { key: "inmueble.superficieTerreno", label: "Superficie del terreno", type: "number", unit: "m²", decimals: 2, group: "Inmueble", required: true, humanReview: true, fromCatalog: { catalog: "proyectos", field: "superficieTerreno" }, hint: "Exigida por norma: siempre se cita" },
-  { key: "inmueble.superficieConstruida", label: "Superficie construida", type: "number", unit: "m²", decimals: 2, group: "Inmueble", required: true, humanReview: true, fromCatalog: { catalog: "proyectos", field: "superficieConstruida" } },
-  { key: "inmueble.deslindes", label: "Deslindes", type: "longtext", group: "Inmueble", required: true, humanReview: true, fromCatalog: { catalog: "proyectos", field: "deslindes" } },
+  // #96: la columna de la unidad elegida y, si falta, el campo del proyecto
+  { key: "inmueble.superficieTerreno", label: "Superficie del terreno", type: "number", unit: "m²", decimals: 2, group: "Inmueble", required: true, humanReview: true, fromCatalog: { catalog: "proyectos", field: ["unidades.superficieTerreno", "superficieTerreno"] }, hint: "Exigida por norma: siempre se cita" },
+  { key: "inmueble.superficieConstruida", label: "Superficie construida", type: "number", unit: "m²", decimals: 2, group: "Inmueble", required: true, humanReview: true, fromCatalog: { catalog: "proyectos", field: ["unidades.superficieConstruida", "superficieConstruida"] } },
+  { key: "inmueble.deslindes", label: "Deslindes", type: "longtext", group: "Inmueble", required: true, humanReview: true, fromCatalog: { catalog: "proyectos", field: ["unidades.deslindes", "deslindes"] } },
   { key: "inmueble.particularidades", label: "Situaciones particulares del inmueble", type: "longtext", group: "Inmueble", humanReview: true, hint: "Servidumbres, observaciones del título u otras particularidades. Vacío si no hay." },
+  // #96: precios y datos de la unidad; los de la unidad elegida llegan del proyecto (RF-61) y, si no, se leen
+  { key: "inmueble.precioVivienda", label: "Precio de la vivienda", ...UF, group: "Inmueble", blankOk: true, aliases: ["Precio Vivienda"] },
+  { key: "inmueble.precioEstacionamiento", label: "Precio del estacionamiento", ...UF, group: "Inmueble", blankOk: true, aliases: ["Precio Estacionamiento"], fromCatalog: { catalog: "proyectos", field: "unidades.precioEstacionamiento", readIfMissing: true } },
+  { key: "inmueble.precioBodega", label: "Precio de la bodega", ...UF, group: "Inmueble", blankOk: true, aliases: ["Precio Bodega"], fromCatalog: { catalog: "proyectos", field: "unidades.precioBodega", readIfMissing: true } },
+  { key: "inmueble.rolEstacionamiento", label: "Rol del estacionamiento", type: "text", group: "Inmueble", blankOk: true, aliases: ["Rol del Estacionamiento"], fromCatalog: { catalog: "proyectos", field: "unidades.rolEstacionamiento", readIfMissing: true } },
+  { key: "inmueble.rolBodega", label: "Rol de la bodega", type: "text", group: "Inmueble", blankOk: true, aliases: ["Rol de la Bodega"], fromCatalog: { catalog: "proyectos", field: "unidades.rolBodega", readIfMissing: true } },
+  { key: "inmueble.piso", label: "Piso", type: "text", group: "Inmueble", blankOk: true, aliases: ["Piso"], fromCatalog: { catalog: "proyectos", field: "unidades.piso", readIfMissing: true } },
+  { key: "inmueble.torre", label: "Torre", type: "text", group: "Inmueble", blankOk: true, aliases: ["Torre"], fromCatalog: { catalog: "proyectos", field: "unidades.torre", readIfMissing: true } },
+  { key: "inmueble.manzana", label: "Manzana", type: "text", group: "Inmueble", blankOk: true, aliases: ["Manzana"], fromCatalog: { catalog: "proyectos", field: "unidades.manzana", readIfMissing: true } },
+  { key: "inmueble.tipoCasa", label: "Tipo de casa", type: "text", group: "Inmueble", blankOk: true, aliases: ["Tipo de Casa"], fromCatalog: { catalog: "proyectos", field: "unidades.tipo", readIfMissing: true } },
+  { key: "inmueble.lamina", label: "Número de lámina", type: "text", group: "Inmueble", blankOk: true, aliases: ["Lámina"] },
 
   // ── Precio y crédito ──
   { key: "precio", label: "Precio de compraventa", ...UF, group: "Precio y crédito", required: true, aliases: ["Valor de compra", "Precio Compraventa", "Precio de Venta", "Precio"] },
@@ -136,13 +183,34 @@ const fields: FieldDef[] = [
   { key: "credito.plazo", label: "Plazo", type: "number", unit: "meses", group: "Precio y crédito", required: true, aliases: ["Plazo", "Plazo del Crédito"] },
   { key: "credito.tasa", label: "Tasa de interés anual", type: "percent", decimals: 2, group: "Precio y crédito", required: true, aliases: ["Tasa", "Tasa Anual", "Tasa de Interés"] },
   { key: "credito.cae", label: "Carga anual equivalente (CAE)", type: "percent", decimals: 2, group: "Precio y crédito", aliases: ["CAE", "Carga Anual Equivalente"] },
-  { key: "credito.costoTotal", label: "Costo total del crédito", ...UF, group: "Precio y crédito", aliases: ["Costo Total del Crédito", "Costo Total"] },
-  { key: "credito.dividendo", label: "Dividendo mensual", type: "money", unit: "UF", group: "Precio y crédito", required: true, aliases: ["Dividendo 1 al", "Valor Dividendo n° 1", "Dividendo"], hint: "Con todos sus decimales" },
-  { key: "credito.ultimoDividendo", label: "Último dividendo", type: "money", unit: "UF", group: "Precio y crédito", aliases: ["Valor Último Dividendo", "Último Dividendo", "Dividendo final"] },
+  // #96: el rótulo suelto «Costo Total» calza con el costo total de un seguro; ante la duda, el dato queda vacío
+  { key: "credito.costoTotal", label: "Costo total del crédito", ...UF, group: "Precio y crédito", aliases: ["Costo Total del Crédito"], hint: "Solo el costo total del crédito; nunca el costo total de un seguro. Si no está claro, déjalo vacío." },
+  { key: "credito.dividendo", label: "Dividendo mensual", type: "money", unit: "UF", group: "Precio y crédito", required: true, aliases: ["Dividendo 1 al", "Valor Dividendo n° 1", "Dividendo"], hint: "Con todos sus decimales", keepDecimals: true },
+  { key: "credito.ultimoDividendo", label: "Último dividendo", type: "money", unit: "UF", group: "Precio y crédito", aliases: ["Valor Último Dividendo", "Último Dividendo", "Dividendo final"], keepDecimals: true },
   { key: "credito.primerVencimiento", label: "Primer vencimiento", type: "date", group: "Precio y crédito", aliases: ["Fecha Primer Vencimiento", "Fecha 1er Dividendo", "Primer Vencimiento"] },
   { key: "credito.tablaDesarrollo", label: "Tabla de desarrollo (N° de protocolización)", type: "text", group: "Precio y crédito", aliases: ["Nº Protocolización tabla", "Nº Protocolización", "N° Protocolización", "No. Tabla Desarrollo", "Tabla de Desarrollo"] },
-  { key: "bancoAlzante", label: "Banco alzante", type: "text", group: "Precio y crédito", aliases: ["Banco Alzante"] },
+  // #96: el banco alzante elegido en la operación lo propone con origen «mantenedor»; sin elegirlo, se lee
+  { key: "bancoAlzante", label: "Banco alzante", type: "text", group: "Precio y crédito", blankOk: true, aliases: ["Banco Alzante"], fromCatalog: { catalog: "bancos-alzantes", field: "nombre", readIfMissing: true } },
+  { key: "alzante.rut", label: "RUT del banco alzante", type: "rut", group: "Precio y crédito", blankOk: true, fromCatalog: { catalog: "bancos-alzantes", field: "rut" } },
+  { key: "alzante.representante", label: "Representante del banco alzante", type: "text", group: "Precio y crédito", blankOk: true, fromCatalog: { catalog: "bancos-alzantes", field: "representante" } },
+  { key: "alzante.personeria", label: "Personería del representante del banco alzante", type: "longtext", group: "Precio y crédito", blankOk: true, fromCatalog: { catalog: "bancos-alzantes", field: "personeria" } },
   { key: "seguros.incendioMonto", label: "Monto a asegurar (incendio)", ...UF, group: "Precio y crédito", aliases: ["Monto a Asegurar", "Seguro de Incendio"] },
+  // #96: datos opcionales del crédito, de los seguros y del subsidio (primas con todos sus decimales)
+  { key: "credito.tablaFecha", label: "Fecha de protocolización de la tabla de desarrollo", type: "date", group: "Precio y crédito", blankOk: true, aliases: ["Fecha Protocolización Tabla"] },
+  { key: "credito.tablaNotaria", label: "Notaría de protocolización de la tabla de desarrollo", type: "text", group: "Precio y crédito", blankOk: true, aliases: ["Notaría Protocolización Tabla"] },
+  { key: "credito.impuesto", label: "Impuesto al mutuo", ...UF, group: "Precio y crédito", blankOk: true, aliases: ["Impuesto al Mutuo"] },
+  { key: "credito.gastosOperacionales", label: "Gastos operacionales", ...UF, group: "Precio y crédito", blankOk: true, aliases: ["Gastos Operacionales"] },
+  { key: "seguros.desgravamenPrima", label: "Prima del seguro de desgravamen", type: "money", unit: "UF", group: "Precio y crédito", blankOk: true, aliases: ["Prima Desgravamen"] },
+  { key: "seguros.incendioPrima", label: "Prima del seguro de incendio", type: "money", unit: "UF", group: "Precio y crédito", blankOk: true, aliases: ["Prima Incendio"] },
+  { key: "seguros.cesantiaPrima", label: "Prima del seguro de cesantía", type: "money", unit: "UF", group: "Precio y crédito", blankOk: true, aliases: ["Prima Cesantía"] },
+  { key: "subsidio.cantidad", label: "Cantidad de subsidios de la resolución", type: "number", group: "Precio y crédito", blankOk: true, aliases: ["Cantidad de Subsidios"] },
+
+  // ── Período de gracia (#96) ──
+  { key: "gracia.meses", label: "Meses de gracia", type: "number", unit: "meses", group: "Período de gracia", blankOk: true, aliases: ["Meses de Gracia"] },
+  { key: "gracia.interes", label: "Interés del período de gracia", ...UF, group: "Período de gracia", blankOk: true, aliases: ["Interés Período de Gracia"] },
+  { key: "gracia.montoTotal", label: "Monto total del mutuo", ...UF, group: "Período de gracia", blankOk: true, aliases: ["Monto Total del Mutuo"] },
+  { key: "gracia.plazoTotal", label: "Plazo total", type: "number", unit: "meses", group: "Período de gracia", blankOk: true, aliases: ["Plazo Total"] },
+  { key: "gracia.primerDividendoMes", label: "Mes del primer dividendo", type: "text", group: "Período de gracia", blankOk: true, aliases: ["Mes Primer Dividendo"] },
 
   // ── Resolución del subsidio: siempre de confirmación ──
   { key: "resolucion.numero", label: "N° de resolución del subsidio", type: "text", group: "Resolución del subsidio", required: true, humanReview: true, aliases: ["No. Resolución del Subsidio", "N° Resolución", "Resolución Exenta", "Programa de Subsidio"] },
@@ -155,6 +223,11 @@ const fields: FieldDef[] = [
   { key: "mutuaria.domicilio", label: "Domicilio del acreedor", type: "text", group: "Partes institucionales", fromCatalog: { catalog: "mutuarias", field: "domicilio" } },
   { key: "mutuaria.representante", label: "Representante del acreedor", type: "text", group: "Partes institucionales", required: true, fromCatalog: { catalog: "mutuarias", field: "representante" } },
   { key: "mutuaria.representanteRut", label: "RUT del representante del acreedor", type: "rut", group: "Partes institucionales", fromCatalog: { catalog: "mutuarias", field: "representanteRut" } },
+  // #96: salen de la mutuaria al crear la operación; cambiar el representante no pide otra versión de la matriz
+  { key: "mutuaria.representanteGenero", label: "Tratamiento del representante del acreedor", type: "enum", options: ["Femenino", "Masculino"], group: "Partes institucionales", blankOk: true, fromCatalog: { catalog: "mutuarias", field: "representanteGenero" } },
+  { key: "mutuaria.representanteNacionalidad", label: "Nacionalidad del representante del acreedor", type: "text", group: "Partes institucionales", blankOk: true, fromCatalog: { catalog: "mutuarias", field: "representanteNacionalidad" } },
+  { key: "mutuaria.representanteEstadoCivil", label: "Estado civil del representante del acreedor", type: "enum", options: ESTADOS_CIVILES, group: "Partes institucionales", blankOk: true, fromCatalog: { catalog: "mutuarias", field: "representanteEstadoCivil" } },
+  { key: "mutuaria.representanteProfesion", label: "Profesión del representante del acreedor", type: "text", group: "Partes institucionales", blankOk: true, fromCatalog: { catalog: "mutuarias", field: "representanteProfesion" } },
   { key: "mutuaria.personeria", label: "Personería del representante del acreedor", type: "longtext", group: "Partes institucionales", fromCatalog: { catalog: "mutuarias", field: "personeria" } },
   { key: "proyecto.nombre", label: "Proyecto (conjunto habitacional)", type: "text", group: "Partes institucionales", required: true, fromCatalog: { catalog: "proyectos", field: "nombre" } },
   { key: "proyecto.conservador", label: "Conservador de Bienes Raíces", type: "text", group: "Partes institucionales", required: true, fromCatalog: { catalog: "proyectos", field: "conservador" } },
@@ -162,6 +235,15 @@ const fields: FieldDef[] = [
   { key: "proyecto.representanteVendedor", label: "Representante del vendedor", type: "text", group: "Partes institucionales", required: true, fromCatalog: { catalog: "proyectos", field: "representanteVendedor" } },
   { key: "proyecto.representanteVendedorRut", label: "RUT del representante del vendedor", type: "rut", group: "Partes institucionales", fromCatalog: { catalog: "proyectos", field: "representanteVendedorRut" } },
   { key: "proyecto.personeriaVendedor", label: "Personería del representante del vendedor", type: "longtext", group: "Partes institucionales", fromCatalog: { catalog: "proyectos", field: "personeriaVendedor" } },
+  // #96: datos de la vendedora que guarda el proyecto (opcionales)
+  ...DEL_PROYECTO.map(([key, campo, label, type]): FieldDef => ({ key, label, type, group: "Partes institucionales", blankOk: true, fromCatalog: { catalog: "proyectos", field: campo } })),
+
+  // ── Apoderado (#96): el elegido en la operación ──
+  { key: "apoderado.nombre", label: "Nombre del apoderado", type: "text", group: "Apoderado", blankOk: true, fromCatalog: { catalog: "apoderados", field: "nombre" } },
+  { key: "apoderado.rut", label: "RUT del apoderado", type: "rut", group: "Apoderado", blankOk: true, fromCatalog: { catalog: "apoderados", field: "rut" } },
+  { key: "apoderado.representa", label: "Mutuaria o vendedor que representa el apoderado", type: "text", group: "Apoderado", blankOk: true, fromCatalog: { catalog: "apoderados", field: "representa" } },
+  { key: "apoderado.personeria", label: "Personería del apoderado", type: "longtext", group: "Apoderado", blankOk: true, fromCatalog: { catalog: "apoderados", field: "personeria" } },
+  { key: "apoderado.vigencia", label: "Vigencia del apoderado", type: "date", group: "Apoderado", blankOk: true, fromCatalog: { catalog: "apoderados", field: "vigencia" } },
 ];
 
 const ESCRITURA_FIELDS = fields.map((f) => f.key);
@@ -331,6 +413,12 @@ const ESCRITURA_DERIVED_TAGS: Record<string, string[]> = {
   "fiador.estadoCivilTexto": ["fiador.estadoCivil", "fiador.regimen", "fiador.genero"],
   "fiador.cedulaTexto": ["fiador.tipoCedula"],
   "mandatario.cedulaTexto": ["mandatario.tipoCedula"],
+  // #96: concordancia del mandatario y del representante de la mutuaria con su tratamiento
+  "mandatario.don": ["mandatario.genero"],
+  "mandatario.elMandatario": ["mandatario.genero"],
+  "mandatario.estadoCivilTexto": ["mandatario.estadoCivil", "mandatario.genero"],
+  "mutuaria.representanteDon": ["mutuaria.representanteGenero"],
+  "mutuaria.representanteEstadoCivilTexto": ["mutuaria.representanteEstadoCivil", "mutuaria.representanteGenero"],
   "inmueble.esDepartamento": ["inmueble.tipo"],
   "inmueble.esCasa": ["inmueble.tipo"],
   "inmueble.tieneEstacionamiento": ["inmueble.estacionamiento"],
@@ -346,6 +434,13 @@ function cedulaTexto(tipo: unknown): string {
   if (tipo === "Nacional") return "cédula nacional de identidad";
   if (tipo === "De extranjería") return "cédula de identidad para extranjeros";
   return "______";
+}
+
+/** #96: `true` si es femenino, `false` si es masculino y `null` sin tratamiento (no se deduce) */
+function tratamiento(genero: unknown): boolean | null {
+  if (genero === "Femenino") return true;
+  if (genero === "Masculino") return false;
+  return null;
 }
 
 /** Lo que la escritura deriva de un comprador: el primero y el segundo siguen la misma regla (RF-59) */
@@ -377,11 +472,23 @@ function prepareEscritura(data: TemplateData): TemplateData {
   }
   const m = (data.mandatario ?? {}) as Persona;
   m.cedulaTexto = cedulaTexto(m.tipoCedula);
+  // #96 · S2: sin tratamiento, la frase queda `______` (deducirlo sería inventar, ADR-010)
+  const mf = tratamiento(m.genero);
+  m.don = mf === null ? "______" : mf ? "doña" : "don";
+  m.elMandatario = mf === null ? "______" : mf ? "la mandataria" : "el mandatario";
+  m.estadoCivilTexto = mf === null ? "______" : estadoCivilTexto(m.estadoCivil as string, null, mf);
+  data.mandatario = m;
+  const mu = (data.mutuaria ?? {}) as Persona;
+  const rf = tratamiento(mu.representanteGenero);
+  mu.representanteDon = rf === null ? "______" : rf ? "doña" : "don";
+  mu.representanteEstadoCivilTexto = rf === null ? "______" : estadoCivilTexto(mu.representanteEstadoCivil as string, null, rf);
+  data.mutuaria = mu;
   const inm = (data.inmueble ?? {}) as Persona;
   inm.esDepartamento = inm.tipo === "Departamento";
   inm.esCasa = inm.tipo !== "Departamento";
-  inm.tieneEstacionamiento = !!inm.estacionamiento;
-  inm.tieneBodega = !!inm.bodega;
+  // tarea #95: «No tiene», «Sin», «N/A»… cuentan como que no hay
+  inm.tieneEstacionamiento = hayUnidad(inm.estacionamiento);
+  inm.tieneBodega = hayUnidad(inm.bodega);
   inm.tieneParticularidades = !!inm.particularidades;
   data.tieneAlzamiento = !!data.bancoAlzante;
   data.tieneMandatario = !!(data.mandatario as Persona | undefined)?.nombre;
@@ -604,6 +711,11 @@ export const pack: Pack = {
         { key: "domicilio", label: "Domicilio", type: "text" },
         { key: "representante", label: "Representante", type: "text", required: true },
         { key: "representanteRut", label: "RUT del representante", type: "rut" },
+        // #96: con el tratamiento, la escritura concuerda «don/doña» y el estado civil del representante
+        { key: "representanteGenero", label: "Tratamiento del representante", type: "enum", options: ["Femenino", "Masculino"] },
+        { key: "representanteNacionalidad", label: "Nacionalidad del representante", type: "text" },
+        { key: "representanteEstadoCivil", label: "Estado civil del representante", type: "enum", options: ESTADOS_CIVILES },
+        { key: "representanteProfesion", label: "Profesión del representante", type: "text" },
         { key: "personeria", label: "Personería del representante", type: "longtext", hint: "Escritura pública donde consta la personería" },
         { key: "correoVistoBueno", label: "Correo desde el que piden el visto bueno", type: "email" },
         // #66 RF-68: claves del cotejo «visto-bueno» separadas por coma, solo de su lista; se edita con una casilla por dato
@@ -651,8 +763,23 @@ export const pack: Pack = {
             { key: "unidad", label: "Unidad", type: "text", required: true },
             { key: "direccion", label: "Dirección", type: "text" },
             { key: "rol", label: "Rol de avalúo", type: "text" },
+            // #96: los datos propios de cada unidad; superficies y deslindes, si faltan, salen del proyecto
+            { key: "superficieTerreno", label: "Superficie del terreno (m²)", type: "number" },
+            { key: "superficieConstruida", label: "Superficie construida (m²)", type: "number" },
+            { key: "deslindes", label: "Deslindes", type: "longtext" },
+            { key: "piso", label: "Piso", type: "text" },
+            { key: "torre", label: "Torre", type: "text" },
+            { key: "manzana", label: "Manzana", type: "text" },
+            { key: "tipo", label: "Tipo de casa", type: "text" },
+            { key: "rolEstacionamiento", label: "Rol del estacionamiento", type: "text" },
+            { key: "precioEstacionamiento", label: "Precio del estacionamiento", type: "money" },
+            { key: "rolBodega", label: "Rol de la bodega", type: "text" },
+            { key: "precioBodega", label: "Precio de la bodega", type: "money" },
           ],
         },
+        // #96: datos de la vendedora y sus representantes, y los bancos alzantes que se proponen en la operación
+        ...DEL_PROYECTO.map(([, key, label, type]) => ({ key, label, type })),
+        { key: "bancosAlzantes", label: "Bancos alzantes asociados", type: "refs", ref: { catalog: "bancos-alzantes" } },
       ],
       seed: [
         {
@@ -670,7 +797,7 @@ export const pack: Pack = {
         },
       ],
     },
-    // RF-61: en esta tanda solo se mantienen; ninguna plantilla los pide ni toma datos de ellos
+    // RF-61 · #96: la escritura los elige como opcionales y toma de ellos los datos del banco alzante y del apoderado
     {
       id: "bancos-alzantes",
       name: "Bancos alzantes",
@@ -724,6 +851,9 @@ export const pack: Pack = {
       requires: [
         { catalog: "mutuarias", label: "Mutuaria" },
         { catalog: "proyectos", label: "Proyecto" },
+        // #96: opcionales; sus datos salen `______` si no se eligen
+        { catalog: "bancos-alzantes", label: "Banco alzante", required: false },
+        { catalog: "apoderados", label: "Apoderado", required: false },
       ],
       // RF-58 · RN-10: se genera desde la matriz vigente de la mutuaria (y del proyecto, si la hay); el modelo del repo
       // queda solo para la operación de muestra
@@ -789,6 +919,8 @@ export const pack: Pack = {
       id: "suma-precio",
       description: "Crédito + ahorro + subsidio = precio",
       templates: ["escritura"],
+      // tarea #95: lo que la regla necesita sigue obligatorio aunque la matriz no lo use
+      fields: ["precio", "credito.monto", "ahorro", "subsidio.total"],
       check: (v) => {
         if (!v["precio"] || !v["credito.monto"] || !v["ahorro"] || !v["subsidio.total"]) return [];
         const suma = sumDecimals([v["credito.monto"], v["ahorro"], v["subsidio.total"]]);
@@ -801,6 +933,7 @@ export const pack: Pack = {
       id: "desglose-subsidio",
       description: "Subsidio base + bonos = subsidio total",
       templates: ["escritura"],
+      fields: ["subsidio.total"],
       check: (v) => {
         const parts = [v["subsidio.base"], v["subsidio.integracion"], v["subsidio.captacion"]].filter(Boolean) as string[];
         if (!parts.length || !v["subsidio.total"]) return [];
@@ -808,14 +941,41 @@ export const pack: Pack = {
         return equalDecimals(suma, v["subsidio.total"]) ? [] : [{ level: "error", field: "subsidio.total", code: "desglose", message: `El desglose del subsidio suma ${suma.replace(".", ",")} UF y el total es ${v["subsidio.total"].replace(".", ",")} UF` }];
       },
     },
+    // #96 · S8: sumas que se avisan (no impiden aprobar)
+    {
+      id: "precio-por-unidad",
+      description: "Vivienda + estacionamiento + bodega = precio",
+      templates: ["escritura"],
+      check: (v) => {
+        if (!v["precio"] || !v["inmueble.precioVivienda"]) return [];
+        const suma = sumDecimals([v["inmueble.precioVivienda"], v["inmueble.precioEstacionamiento"], v["inmueble.precioBodega"]].filter(Boolean) as string[]);
+        return equalDecimals(suma, v["precio"])
+          ? []
+          : [{ level: "warning", field: "precio", code: "precio-por-unidad", message: `La vivienda, el estacionamiento y la bodega suman ${suma.replace(".", ",")} UF y el precio es ${v["precio"].replace(".", ",")} UF` }];
+      },
+    },
+    {
+      id: "monto-total-mutuo",
+      description: "Monto del mutuo + interés del período de gracia = monto total del mutuo",
+      templates: ["escritura"],
+      check: (v) => {
+        if (!v["credito.monto"] || !v["gracia.interes"] || !v["gracia.montoTotal"]) return [];
+        const suma = sumDecimals([v["credito.monto"], v["gracia.interes"]]);
+        return equalDecimals(suma, v["gracia.montoTotal"])
+          ? []
+          : [{ level: "warning", field: "gracia.montoTotal", code: "monto-total-mutuo", message: `El monto del mutuo y el interés del período de gracia suman ${suma.replace(".", ",")} UF y el monto total del mutuo es ${v["gracia.montoTotal"].replace(".", ",")} UF` }];
+      },
+    },
     {
       id: "rut-distintos",
       description: "Comprador y vendedor distintos",
+      fields: ["comprador.rut", "vendedor.rut"],
       check: (v) => (v["comprador.rut"] && v["comprador.rut"] === v["vendedor.rut"] ? [{ level: "error", field: "vendedor.rut", message: "El RUT del vendedor es igual al del comprador" }] : []),
     },
     {
       id: "rangos",
       description: "Tasa y plazo razonables",
+      fields: ["credito.tasa", "credito.plazo"],
       check: (v) => {
         const out = [];
         const tasa = Number(v["credito.tasa"]);

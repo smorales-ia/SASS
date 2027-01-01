@@ -1,0 +1,91 @@
+{
+  "version": 3,
+  "issue": 108,
+  "agente": "aprobador",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2027-01-01T17:35:00Z",
+  "paso": "aprobacion-vuelta-1",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Escala de severidad", "util": "si" },
+      { "ruta": ".fabrica/tareas/108/01-spec.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/108/05-rev-codigo.json", "util": "si" },
+      { "ruta": "capabase_core/src/cola/cola.ts", "seccion": "PLAZO_TOMA_MS", "util": "si" },
+      { "ruta": "capabase_core/test/cotejo.test.ts", "seccion": "C3 RUT", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "Qué debe hacer un paso de la cola que encadena varias llamadas externas para no perder la toma ni ignorar la cancelación",
+        "donde_busco": [".claude/skills/reglas-proyecto/SKILL.md", ".claude/skills/plataforma-automatizacion/SKILL.md"],
+        "respuesta_hallada_en": "capabase_core/src/engine/capabase.ts:2789-2794 (step) y capabase_core/src/cola/cola.ts:27"
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "aprobador-01",
+      "tipo": "motivo_vuelta_aprobador",
+      "resumen": "Multiplicar las llamadas a la IA dentro de un paso de la cola sin renovar la toma ni mirar la cancelación entre llamadas",
+      "sintoma": "La lectura por grupos y el cotejo por partes pueden pasar los 15 min de la toma: la cola retoma el trabajo, la lectura se paga dos veces y un trabajo cancelado sigue llamando al proveedor",
+      "causa_raiz": "La spec fijó grupos y partes secuenciales pero no nombró la cola; la toma y la cancelación solo se revisan en step()",
+      "solucion": "Un latido (cancelación + cola.renovar) antes de cada llamada de grupo o de parte, fuera del try que traga errores, y CancelError relanzado en compareRead",
+      "prevencion": "Una spec que convierte una llamada externa en varias dentro de un trabajo de la cola dice cómo renueva la toma y cómo se cancela (skill plataforma-automatizacion o reglas-proyecto)",
+      "firma": "api/cola-sin-latido",
+      "alcance": "proyecto",
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capabase_core/src/ai/lectura.ts", "linea": 137 },
+        { "ruta": "capabase_core/src/cola/cola.ts", "linea": 27 },
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 2793 }
+      ],
+      "costo": { "vueltas_aprobador": 1 },
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/reglas-proyecto/SKILL.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep de un bucle con gateway.chat dentro de src/engine/** sin llamada al latido en el mismo bucle",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "aprobador-02",
+      "tipo": "motivo_vuelta_aprobador",
+      "resumen": "Tipo del dato leído con IA escrito en línea en el motor cuando el módulo nuevo ya lo exporta",
+      "causa_raiz": "El constructor sacó AiValue a lectura.ts y no reemplazó el tipo en línea de aiValues en extractFields",
+      "solucion": "Importar AiValue y usarlo en la declaración de aiValues",
+      "prevencion": "Al extraer un tipo a un módulo nuevo, buscar con grep su forma en línea en el archivo de origen",
+      "firma": "metodo/tipo-duplicado-al-extraer",
+      "alcance": "proyecto",
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 2869 },
+        { "ruta": "capabase_core/src/ai/lectura.ts", "linea": 32 }
+      ],
+      "costo": { "vueltas_aprobador": 1 },
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -n \"value: string | null; source?: string | null\" capabase_core/src/engine/capabase.ts sin salida",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "aprobador-03",
+      "tipo": "decision_tomada",
+      "resumen": "C10 de la spec traía un par de RUT distintos (1111111-1 frente a 11.111.111-1); el test usa 11.111.111-1 y se acepta",
+      "causa_raiz": "Error de dato en la spec: cotejo.test.ts:122 fija que esos RUT no calzan y cotejo.ts queda fuera del alcance",
+      "solucion": "Se mantiene el test del probador: cubre el sentido del criterio (la segunda parte no pide el RUT, RUT match, precio unreadable)",
+      "prevencion": "El redactor de spec contrasta los datos de un criterio de cotejo con cotejo.test.ts antes de fijarlos",
+      "firma": "spec/dato-de-criterio-imposible",
+      "alcance": "proyecto",
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capabase_core/test/cotejo.test.ts", "linea": 122 },
+        { "ruta": "capabase_core/test/lectura-ia.test.ts", "linea": 410 }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

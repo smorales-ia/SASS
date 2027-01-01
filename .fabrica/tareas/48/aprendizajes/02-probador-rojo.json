@@ -1,0 +1,53 @@
+{
+  "version": 3,
+  "issue": 48,
+  "agente": "probador-rojo",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2027-01-01T17:40:00Z",
+  "paso": "pruebas",
+  "lecturas": {
+    "archivos": [
+      { "ruta": "docs/brain/reglas/tests.md", "seccion": "RO-99 y RO-119", "util": "si" },
+      { "ruta": "capabase_core/test/integracion-cobro.test.ts", "seccion": "C10", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "probador-rojo-01",
+      "tipo": "leccion",
+      "resumen": "Si la guardia vive entera en la prueba, el rojo se mide con el buscador devolviendo [] antes de escribirlo.",
+      "firma": "tests/rojo-de-una-guardia",
+      "evidencia": [
+        {
+          "comando": "pnpm exec vitest run dia-santiago-unico",
+          "extracto": "Con buscador vacío: Tests 3 failed | 1 passed (4). Con buscador escrito: Tests 4 passed (4)."
+        }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida",
+      "alcance": "factory"
+    },
+    {
+      "id": "probador-rojo-02",
+      "tipo": "regla_aplicada",
+      "resumen": "RO-119: el limpiador de comentarios respeta cadenas, plantillas y regex, y C4 lo prueba con un gemelo de presencia.",
+      "firma": "tests/guardia-sobre-fuente",
+      "reglas_relacionadas": ["RO-119"],
+      "evidencia": [
+        {
+          "ruta": "capabase_core/test/dia-santiago-unico.test.ts",
+          "comando": "pnpm --filter @capabase/core test -- dia-santiago-unico",
+          "extracto": "Test Files 1 passed (1) · Tests 4 passed (4)"
+        }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida",
+      "alcance": "proyecto"
+    }
+  ]
+}

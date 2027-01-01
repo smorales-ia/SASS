@@ -39,14 +39,30 @@ export interface FieldDef {
   aliases?: string[];
   /** Decimales a mostrar para number/money/percent (se guardan todos) */
   decimals?: number;
+  /**
+   * number/money: conserva los ceros a la derecha con que el valor se leyó o se escribió («10,02566400» se guarda
+   * «10.02566400» y sale así en la etiqueta); la variante `_palabras` no cambia (tarea #95)
+   */
+  keepDecimals?: boolean;
+  /**
+   * Equivalencias fijas del pack (tarea #95): al leer o escribir, un valor igual a una clave (sin distinguir mayúsculas,
+   * tildes ni espacios de los bordes) se guarda como su valor. Las claves se escriben en minúsculas y sin tildes
+   */
+  valueMap?: Record<string, string>;
   /** Unidad para mostrar ("UF", "meses", "%", "m²") */
   unit?: string;
   /**
    * Precarga desde un mantenedor: valor del campo `field` del ítem elegido en `catalog` (con una fila elegida,
    * `field` puede ser `"<campo rows>.<columna>"`). Con `readIfMissing`, si el mantenedor no trae el dato se lee de los
-   * insumos como un campo común; sin él, nunca se lee de los insumos (RF-61)
+   * insumos como un campo común; sin él, nunca se lee de los insumos (RF-61). `field` puede ser una lista de claves:
+   * vale la primera que tenga valor en el ítem elegido (p. ej. la columna de la fila y, si falta, el campo del ítem)
    */
-  fromCatalog?: { catalog: string; field: string; readIfMissing?: boolean };
+  fromCatalog?: { catalog: string; field: string | string[]; readIfMissing?: boolean };
+  /**
+   * Vacío opcional: si el campo queda sin valor, no pide confirmación (queda `______` en el documento). Con valor se
+   * confirma como cualquier otro (nivel bajo, `humanReview`, `required`)
+   */
+  blankOk?: boolean;
   /** Valor por defecto si nada lo aporta */
   defaultValue?: string;
   /** Mostrar solo si se cumple: otra clave tiene ese valor ("true" para booleanos) */
@@ -315,6 +331,11 @@ export interface ValidationRule {
   description: string;
   /** Si se indica, solo corre para estas plantillas */
   templates?: string[];
+  /**
+   * Las claves que la regla necesita (tarea #95): siguen obligatorias aunque la matriz vigente no las use. Sin el campo,
+   * la regla no exige ningún dato
+   */
+  fields?: string[];
   check: (values: Record<string, FieldValue>, ctx: RenderContext) => Issue[];
 }
 
@@ -1025,6 +1046,12 @@ export interface Job {
   files: StoredFile[];
   fields: Record<string, FieldState>;
   issues: Issue[];
+  /**
+   * Tarea #95: claves de la plantilla que la matriz vigente no usa y ninguna regla necesita, en el orden de `fields` de la
+   * plantilla. Se calcula con la matriz vigente al leer, al guardar la revisión, al abrirla y al aprobar; sin matriz que
+   * corresponda, vacía. Un obligatorio de esta lista no da «Falta …» ni pide confirmación por estar vacío
+   */
+  unusedFields?: string[];
   /** Diferencias entre documentos (RF-64); sin el campo, la operación se leyó antes de RF-64 */
   crossChecks?: CrossCheck[];
   outputs: GeneratedOutput[];

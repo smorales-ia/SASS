@@ -3168,6 +3168,162 @@
       ],
       "tarea": 123,
       "version_fabrica": "1.1.18"
+    },
+    {
+      "firma": "factory/respuestas-como-agregado",
+      "alcance": "factory",
+      "resumen": "Un issue que cambió con un «Agregado» (no con una sección «Respuestas») relanza la spec como si trajera respuestas; el redactor no sabe cómo citarlo.",
+      "sintoma": "estado.json dice «respuestas: el issue cambió; se rehace la spec», pero issue.md no tiene sección «Respuestas»: lo nuevo era un «Agregado el 29-dic» con dos criterios más, y la spec lo citó como **Respuesta:**.",
+      "causa_raiz": "estado.mjs detecta el cambio por la huella del issue, no por la sección «Respuestas».",
+      "prevencion": "Que el prompt del director distinga «respuestas» de «issue cambiado», o que la skill spec-factory §Respuestas diga cómo citar un agregado del issue.",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/95/aprendizajes/01-redactor-spec.json",
+          "linea": 98
+        },
+        {
+          "ruta": ".fabrica/tareas/93/aprendizajes/01-redactor-spec.json",
+          "linea": 118
+        }
+      ],
+      "tarea": 95,
+      "version_fabrica": "1.1.18"
+    },
+    {
+      "firma": "tests/caso-negativo-discriminante",
+      "alcance": "factory",
+      "resumen": "Una prueba de «esto no cambia» usó un dato con el que el cambio y su ausencia dan lo mismo: pasa siempre y no protege nada.",
+      "sintoma": "El caso «un porcentaje no cambia» de lib/field-values.test.ts usa 4.5, que no tiene ceros a la derecha: pasa con keepZeros aplicado o sin aplicar.",
+      "causa_raiz": "El dato elegido («4.5») no tiene ceros a la derecha, así que las dos ramas del código dan el mismo resultado.",
+      "prevencion": "En una prueba de «no cambia», elegir un dato donde las dos ramas darían un resultado distinto (p. ej. «4.500»); el revisor de código lo comprueba imaginando el cambio aplicado.",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/95/aprendizajes/06-aprobador-vuelta2.json",
+          "linea": 37
+        },
+        {
+          "ruta": ".fabrica/tareas/95/aprendizajes/05-revisor-codigo-vuelta2.json",
+          "linea": 18
+        }
+      ],
+      "tarea": 95,
+      "version_fabrica": "1.1.18"
+    },
+    {
+      "firma": "factory/leccion-a-codigo-premisa-vieja",
+      "alcance": "factory",
+      "resumen": "Un issue de lección a código se disparó cuando otra tarea ya había hecho la mitad del pedido: nadie actualizó el issue y la recepción dudó de cerrarlo.",
+      "sintoma": "La recepción de #48 no halló ninguna copia de diaEnSantiago en el código: el issue pedía juntar cuatro copias que #63 ya había juntado en util/chile.ts.",
+      "causa_raiz": "El bibliotecario pidió el issue el 2026-12-08; #63 resolvió el traslado el 22-dic y el libro mayor lo anotó, pero el issue siguió abierto con el texto viejo.",
+      "prevencion": "Cuando el libro mayor anota que otra tarea resolvió una lección con issue abierto, el barrido actualiza o pide cerrar ese issue; y al disparar uno, se mide su premisa con Grep en la integración (FA-48).",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/48/aprendizajes/00-recepcion.json",
+          "linea": 38
+        },
+        {
+          "ruta": ".fabrica/tareas/48/aprendizajes/01-redactor-spec.json",
+          "linea": 34
+        },
+        {
+          "ruta": ".fabrica/tareas/48/aprendizajes/09-director.json",
+          "linea": 17
+        }
+      ],
+      "tarea": 48,
+      "version_fabrica": "1.1.18"
+    },
+    {
+      "firma": "mezcla/hook-cierre-revierte-archivos-de-la-integracion",
+      "alcance": "factory",
+      "resumen": "En una mezcla con conflicto, el hook de cierre del constructor devolvió a HEAD archivos que solo cambió la integración: el commit de la mezcla los habría revertido.",
+      "sintoma": "En la vuelta 3 de #96, cierre-constructor.mjs restauró desde HEAD docs/aprendizajes.md, docs/brain/reglas/capa-servidor.md y factory.config.json durante la mezcla con dev; el director los volvió a traer de origin/dev antes del commit.",
+      "causa_raiz": "El hook de cierre del constructor devuelve a HEAD todo lo que está bajo candado, sin distinguir un cambio propio de uno que git merge trajo de la rama de integración (MERGE_HEAD).",
+      "prevencion": "Que cierre-constructor.mjs no restaure archivos presentes en MERGE_HEAD con una mezcla en curso; y que el aprobador o riesgo.mjs midan git diff entre el padre de la integración y la mezcla y marquen alto un archivo que la rama nunca tocó.",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/96/aprendizajes/05-revisor-seguridad-vuelta3.json",
+          "linea": 28
+        },
+        {
+          "ruta": ".fabrica/tareas/96/aprendizajes/06-aprobador-vuelta3.json",
+          "linea": 26
+        },
+        {
+          "ruta": ".fabrica/tareas/96/aprendizajes/07-revisor-riesgo.json",
+          "linea": 60
+        },
+        {
+          "ruta": ".fabrica/tareas/96/aprendizajes/09-director.json",
+          "linea": 25
+        }
+      ],
+      "tarea": 96,
+      "version_fabrica": "1.1.18"
+    },
+    {
+      "firma": "metodo/mezcla-propiedad-campo-nuevo",
+      "alcance": "factory",
+      "resumen": "Dos tareas en paralelo: una regla por campo que trae la otra rama no alcanza los campos nuevos propios, y la mezcla no lo marca porque el choque queda fuera de las marcas de conflicto.",
+      "sintoma": "Tras mezclar #95 en #96, C2 quedó en rojo por confirmacionesPorMatriz, una función nueva de #95 que pisaba la regla propia fuera de las marcas; y las propiedades por campo de #95 (gentilicio, keepDecimals) no cubrían los campos de #96.",
+      "causa_raiz": "La spec de #96 se escribió antes de que #95 entrara a dev; al mezclar, solo se resuelven las líneas con marcas y nadie revisa las propiedades nuevas de la otra rama sobre los campos propios.",
+      "prevencion": "En una vuelta de mezcla, revisar cada propiedad nueva que trae la otra rama contra los campos nuevos de la propia y correr las pruebas de las dos tareas, no solo resolver las marcas.",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/96/aprendizajes/05-revisor-codigo-vuelta3.json",
+          "linea": 20
+        },
+        {
+          "ruta": ".fabrica/tareas/96/aprendizajes/03-constructor-vuelta3.json",
+          "linea": 19
+        },
+        {
+          "ruta": ".fabrica/tareas/96/aprendizajes/08-auditor-ciego.json",
+          "linea": 28
+        }
+      ],
+      "tarea": 96,
+      "version_fabrica": "1.1.18"
+    },
+    {
+      "firma": "factory/ceguera-grep-raiz",
+      "alcance": "factory",
+      "resumen": "Un Grep con contenido sobre la raíz del repo lo bloquea la ceguera del auditor aunque el patrón sea de código: hay que acotar la ruta desde el primer intento.",
+      "sintoma": "El auditor de #96 buscó un patrón de código con Grep en modo contenido sobre la raíz y la ceguera lo bloqueó porque la búsqueda abarca .fabrica/.",
+      "causa_raiz": "El hook cierra cualquier búsqueda con contenido que pueda tocar .fabrica/; un glob de exclusión no basta.",
+      "prevencion": "El auditor busca con path en capabase_core/src, capausuario_nicho_*/ o un glob de paquetes, nunca desde la raíz; el prompt del auditor podría decirlo.",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/96/aprendizajes/08-auditor-ciego.json",
+          "linea": 68
+        }
+      ],
+      "tarea": 96,
+      "version_fabrica": "1.1.18"
+    },
+    {
+      "firma": "metodo/peor-caso-contra-limite-de-subida",
+      "alcance": "factory",
+      "resumen": "Un cambio que manda más entrada a un servicio pagado se revisa con el peor caso contra el tamaño máximo que el sistema acepta; la spec estimó el costo sin ese cruce.",
+      "sintoma": "En #108 quitar el recorte de 60.000 caracteres dejó el cotejo con IA sin tope de partes: un archivo de 25 MB son unas 437 llamadas pagadas en una sola petición; antes era 1.",
+      "causa_raiz": "La spec estimó el costo («un cotejo, una por parte») sin contrastarlo con maxFileBytes, y ningún criterio ponía un tope de partes.",
+      "prevencion": "Cuando un cambio quita un recorte de entrada hacia un servicio pagado, el redactor y el revisor de seguridad buscan el límite aguas arriba (maxFileBytes, tope del plan), calculan el peor caso y piden un tope propio o una decisión.",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/108/aprendizajes/05-revisor-seguridad-vuelta2.json",
+          "linea": 36
+        },
+        {
+          "ruta": ".fabrica/tareas/108/aprendizajes/05-revisor-seguridad-vuelta2.json",
+          "linea": 56
+        },
+        {
+          "ruta": ".fabrica/tareas/108/aprendizajes/06-aprobador-vuelta2.json",
+          "linea": 30
+        }
+      ],
+      "tarea": 108,
+      "version_fabrica": "1.1.18"
     }
   ]
 }

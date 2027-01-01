@@ -33,7 +33,10 @@ export const { GET, POST, PATCH, PUT, DELETE } = handlers;
   JSON y se guardan en `data` como texto JSON completo (RF-61).
 - `fromCatalog: { catalog, field, readIfMissing? }`: con `readIfMissing: true`, si el ítem elegido no trae el dato, el
   campo se lee de los insumos como uno común; sin él, nunca se lee. `field` puede apuntar a una columna de la fila
-  elegida, `"<campo rows>.<columna>"`.
+  elegida, `"<campo rows>.<columna>"`, y ser una lista de claves: vale la primera que tenga valor en el ítem elegido
+  (p. ej. `["unidades.superficie", "superficie"]`: la columna de la fila y, si falta, el campo del ítem).
+- `blankOk: true` en un campo: si queda sin valor, no pide confirmación (sale `______` en el documento); con valor se
+  confirma como cualquier otro (nivel bajo, `humanReview`, `required`). Sin `blankOk`, un vacío leído pide confirmación.
 - `POST jobs` acepta `selectionRows: { "<catálogo>.<campo rows>": "<valor de la primera columna>" }`: la fila elegida
   del ítem elegido (p. ej. la unidad de un proyecto); se guarda en `Job.selectionRows` y al leer sus columnas entran a
   la copia del ítem. Un valor que el ítem no tiene responde 400.
@@ -55,12 +58,20 @@ datos ausentes salen como `______`.
 factor, RF-51) · `auth/google`, `auth/google/vuelta` y `auth/google/cuenta` (ingreso con Google, RF-50) · `pack` · `stats` · `jobs` (CRUD, `files`, `folder`, `folder/import`, `process`, `fields`, `approve`, `regenerate`, `cancel`, `feedback`, `compare`, `outputs/:id?format=docx|pdf|md|html|blocks`) · `catalogs/:id` · `templates/:id/docx` · `templates/:id/matrices` · `folder` · `team` · `settings` · `health`.
 
 ## Variables de entorno
-`LLM_BASE_URL`, `LLM_API_KEY`, `LLM_MODEL`, `LLM_MODEL_FAST`, `LLM_MODEL_PRECISE`, `CAPABASE_DATA_DIR`, `SESSION_SECRET`, `CAPABASE_ALLOW_SIGNUP`, `DATABASE_URL`, `DATABASE_SSL`, `DATABASE_SSL_CA`, `STORAGE_S3_BUCKET`, `STORAGE_S3_ENDPOINT`,
+`LLM_BASE_URL`, `LLM_API_KEY`, `LLM_MODEL`, `LLM_MODEL_FAST`, `LLM_MODEL_PRECISE`, `LLM_MAX_TOKENS`, `CAPABASE_DATA_DIR`, `SESSION_SECRET`, `CAPABASE_ALLOW_SIGNUP`, `DATABASE_URL`, `DATABASE_SSL`, `DATABASE_SSL_CA`, `STORAGE_S3_BUCKET`, `STORAGE_S3_ENDPOINT`,
 `STORAGE_S3_REGION`, `STORAGE_S3_ACCESS_KEY_ID`, `STORAGE_S3_SECRET_ACCESS_KEY`, `STORAGE_S3_PREFIX`,
 `STORAGE_S3_FORCE_PATH_STYLE`, `CORREO_PROVEEDOR`, `BREVO_API_KEY`, `CORREO_REMITENTE`, `CORREO_WEBHOOK_URL`,
 `CORREO_WEBHOOK_SECRETO`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `CAPABASE_CLAVE_CIFRADO`,
 `CARPETA_ONEDRIVE_CLIENT_ID`, `CARPETA_ONEDRIVE_CLIENT_SECRET`, `CARPETA_GOOGLE_CLIENT_ID`, `CARPETA_GOOGLE_CLIENT_SECRET`,
 `EMBUDO_URL`, `CONVERSION_HMAC_SECRET`, `EMBUDO_SAAS`.
+
+Lectura con IA (`src/ai/gateway.ts`, `src/ai/lectura.ts`, issue #108): `LLM_MAX_TOKENS` es el tope de salida de cada
+llamada (entero positivo; sin ella o inválida, `32000`). Si una lectura llega cortada por largo, se conservan los datos
+completos y los que faltan se piden en grupos de 20 (2 intentos por grupo; lo que no se lee sale del lector local con su
+aviso). Un documento de más de 60.000 caracteres va entero, en partes, a la lectura, al borrador y al cotejo. Con
+OpenRouter (host `openrouter.ai`) cada solicitud lleva `"provider": { "data_collection": "deny", "zdr": true }`: si
+ningún proveedor cumple, la llamada falla y no se reenvía sin la exigencia. Un 400 que rechaza `temperature` se reintenta
+una vez sin ella. Los errores del gateway dicen solo el status, nunca el cuerpo del proveedor.
 
 Aviso al embudo de venta (`src/embudo/conversion.ts`, issue #82): con `EMBUDO_URL`, `CONVERSION_HMAC_SECRET` y
 `EMBUDO_SAAS` (el nombre del SaaS en el embudo), una empresa que llegó con `/crear-cuenta?l=<token>` y aceptó la

@@ -1,0 +1,217 @@
+{
+  "id": "96",
+  "titulo": "Escritura: datos que faltan de mandatario, crédito, inmueble y proyecto",
+  "rama": "fabrica/96-escritura-datos-faltan-mandatario",
+  "etapa": "cerrada",
+  "vueltas": 3,
+  "riesgo": "alto",
+  "bloqueo": null,
+  "espera": null,
+  "historial": [
+    {
+      "etapa": "recepcion",
+      "resultado": "iniciada",
+      "fecha": "2026-12-29T18:00:26.992Z",
+      "sesion": "cse_012gisQPYKGv6UaQWtuquK3D"
+    },
+    {
+      "etapa": "recepcion",
+      "resultado": "ok",
+      "fecha": "2026-12-29T18:01:59.862Z",
+      "sesion": "cse_012gisQPYKGv6UaQWtuquK3D"
+    },
+    {
+      "etapa": "spec",
+      "resultado": "ok",
+      "fecha": "2026-12-29T18:14:48.817Z",
+      "sesion": "cse_012gisQPYKGv6UaQWtuquK3D"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "en espera: archivos reservados por #82, #89, #90, #91, #92, #93, #94: capabase_core/README.md, capabase_core/src/engine/capabase.ts, capabase_core/src/types.ts, capausuario_nicho_juridico/lib/pack.ts",
+      "fecha": "2026-12-29T18:15:01.323Z",
+      "sesion": "cse_012gisQPYKGv6UaQWtuquK3D"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "en espera: archivos reservados por #82, #89, #90, #91, #92, #93, #94, #95: capabase_core/README.md, capabase_core/src/engine/capabase.ts, capabase_core/src/types.ts, capausuario_nicho_juridico/lib/pack.ts",
+      "fecha": "2026-12-29T18:24:43.257Z",
+      "sesion": "cse_012gisQLuVAAiBBgUBxsJZ3v"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "en espera: archivos reservados por #89, #90, #91, #92, #93, #94, #95: capausuario_nicho_juridico/lib/pack.ts, capabase_core/src/engine/capabase.ts, capabase_core/src/types.ts",
+      "fecha": "2026-12-29T19:55:29.087Z",
+      "sesion": "cse_019NUuk9cK61rQsSrGqdxNxe"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "en espera: archivos reservados por #90, #91, #92, #93, #94, #95: capabase_core/src/engine/capabase.ts, capabase_core/src/types.ts, capausuario_nicho_juridico/lib/pack.ts",
+      "fecha": "2026-12-29T20:24:24.976Z",
+      "sesion": "cse_012gisQPRXycaw3jBo2PGEAz"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "en espera: archivos reservados por #92, #93, #94, #95: capabase_core/src/types.ts, capabase_core/src/engine/capabase.ts, capausuario_nicho_juridico/lib/pack.ts",
+      "fecha": "2026-12-29T21:24:00.436Z",
+      "sesion": "cse_012gisQKtbJomhAmZUGgFaL8"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "en espera: archivos reservados por #93, #94, #95: capabase_core/src/engine/capabase.ts, capabase_core/src/types.ts, capausuario_nicho_juridico/lib/pack.ts",
+      "fecha": "2026-12-30T00:24:05.585Z",
+      "sesion": "cse_012gisQLS2uLmn2jBhVDLksK"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "en espera: archivos reservados por #94, #95: capabase_core/src/engine/capabase.ts, capabase_core/src/types.ts, capausuario_nicho_juridico/lib/pack.ts",
+      "fecha": "2026-12-30T00:53:40.098Z",
+      "sesion": "cse_019NUukBFUWxd2MRDjoh293T"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "en espera: archivos reservados por #95: capabase_core/src/engine/capabase.ts, capabase_core/src/types.ts, capausuario_nicho_juridico/lib/pack.ts",
+      "fecha": "2027-01-01T16:53:07.516Z",
+      "sesion": "cse_019NUukBPcuKSknwLgDFq4sR"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "en espera: archivos reservados por #95: capabase_core/src/engine/capabase.ts, capabase_core/src/types.ts, capausuario_nicho_juridico/lib/pack.ts · se sigue sin esperar por orden del responsable (smorales-ia, 1-ene-2027), en paralelo con #95 y #108 (comparten capabase.ts, types.ts, pack.ts, capabase_core/README.md)",
+      "fecha": "2027-01-01T17:07:29.001Z",
+      "sesion": "cse_012gisQQM5sAnjYBeHPgQMSi"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "reanudada",
+      "fecha": "2027-01-01T17:07:29.038Z",
+      "sesion": "cse_012gisQQM5sAnjYBeHPgQMSi"
+    },
+    {
+      "etapa": "spec",
+      "resultado": "respuestas: el issue cambió; se rehace la spec",
+      "fecha": "2027-01-01T17:07:38.887Z",
+      "sesion": "cse_012gisQQM5sAnjYBeHPgQMSi"
+    },
+    {
+      "etapa": "spec",
+      "resultado": "ok",
+      "fecha": "2027-01-01T17:15:31.919Z",
+      "sesion": "cse_012gisQQM5sAnjYBeHPgQMSi"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "rojo",
+      "fecha": "2027-01-01T17:20:06.721Z",
+      "sesion": "cse_012gisQQM5sAnjYBeHPgQMSi"
+    },
+    {
+      "etapa": "construccion",
+      "resultado": "ok",
+      "fecha": "2027-01-01T17:30:22.807Z",
+      "sesion": "cse_012gisQQM5sAnjYBeHPgQMSi"
+    },
+    {
+      "etapa": "gate",
+      "resultado": "verde",
+      "fecha": "2027-01-01T17:36:32.300Z",
+      "sesion": "cse_012gisQQM5sAnjYBeHPgQMSi"
+    },
+    {
+      "etapa": "revision",
+      "resultado": "aprobado 1 · cambios 3 · bloqueante 0",
+      "fecha": "2027-01-01T17:39:25.792Z",
+      "sesion": "cse_012gisQQM5sAnjYBeHPgQMSi"
+    },
+    {
+      "etapa": "aprobacion",
+      "resultado": "otra_vuelta 2",
+      "fecha": "2027-01-01T17:41:35.594Z",
+      "sesion": "cse_012gisQQM5sAnjYBeHPgQMSi"
+    },
+    {
+      "etapa": "construccion",
+      "resultado": "ok",
+      "fecha": "2027-01-01T17:47:06.038Z",
+      "sesion": "cse_012gisQQM5sAnjYBeHPgQMSi"
+    },
+    {
+      "etapa": "gate",
+      "resultado": "verde",
+      "fecha": "2027-01-01T17:53:07.159Z",
+      "sesion": "cse_012gisQQM5sAnjYBeHPgQMSi"
+    },
+    {
+      "etapa": "revision",
+      "resultado": "aprobado 4 · cambios 0 · bloqueante 0",
+      "fecha": "2027-01-01T17:56:06.409Z",
+      "sesion": "cse_012gisQQM5sAnjYBeHPgQMSi"
+    },
+    {
+      "etapa": "aprobacion",
+      "resultado": "listo",
+      "fecha": "2027-01-01T17:57:09.818Z",
+      "sesion": "cse_012gisQQM5sAnjYBeHPgQMSi"
+    },
+    {
+      "etapa": "riesgo",
+      "resultado": "alto",
+      "fecha": "2027-01-01T17:58:16.445Z",
+      "sesion": "cse_012gisQQM5sAnjYBeHPgQMSi"
+    },
+    {
+      "etapa": "auditoria",
+      "resultado": "PASA",
+      "fecha": "2027-01-01T18:06:16.619Z",
+      "sesion": "cse_012gisQQM5sAnjYBeHPgQMSi"
+    },
+    {
+      "etapa": "pr",
+      "resultado": "conflicto con dev: capabase_core/src/engine/capabase.ts, capausuario_nicho_juridico/lib/pack.ts · vuelta 3",
+      "fecha": "2027-01-01T18:06:23.924Z",
+      "sesion": "cse_012gisQQM5sAnjYBeHPgQMSi"
+    },
+    {
+      "etapa": "construccion",
+      "resultado": "ok",
+      "fecha": "2027-01-01T18:12:05.459Z",
+      "sesion": "cse_012gisQQM5sAnjYBeHPgQMSi"
+    },
+    {
+      "etapa": "gate",
+      "resultado": "verde",
+      "fecha": "2027-01-01T18:17:57.840Z",
+      "sesion": "cse_012gisQQM5sAnjYBeHPgQMSi"
+    },
+    {
+      "etapa": "revision",
+      "resultado": "aprobado 4 · cambios 0 · bloqueante 0",
+      "fecha": "2027-01-01T18:22:09.961Z",
+      "sesion": "cse_012gisQQM5sAnjYBeHPgQMSi"
+    },
+    {
+      "etapa": "aprobacion",
+      "resultado": "listo",
+      "fecha": "2027-01-01T18:23:30.113Z",
+      "sesion": "cse_012gisQQM5sAnjYBeHPgQMSi"
+    },
+    {
+      "etapa": "riesgo",
+      "resultado": "alto",
+      "fecha": "2027-01-01T18:25:06.908Z",
+      "sesion": "cse_012gisQQM5sAnjYBeHPgQMSi"
+    },
+    {
+      "etapa": "auditoria",
+      "resultado": "PASA",
+      "fecha": "2027-01-01T18:34:17.041Z",
+      "sesion": "cse_012gisQQM5sAnjYBeHPgQMSi"
+    },
+    {
+      "etapa": "pr",
+      "resultado": "https://github.com/smorales-ia/SASS/pull/143",
+      "fecha": "2027-01-01T18:36:39.643Z",
+      "sesion": "cse_012gisQQM5sAnjYBeHPgQMSi"
+    }
+  ],
+  "issue_huella": "4ca1c5a35b0d4389"
+}

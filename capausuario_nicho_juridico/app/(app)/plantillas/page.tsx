@@ -36,6 +36,11 @@ const DERIVED: Array<{ tag: string; text: string }> = [
   { tag: "{comprador.elComprador}", text: "“el comprador” o “la compradora”." },
   { tag: "{comprador.estadoCivilTexto}", text: "Estado civil con su régimen, en la forma de la escritura (por ejemplo, “casada y separada totalmente de bienes”)." },
   { tag: "{comprador.cedulaTexto}", text: "“cédula nacional de identidad” o “cédula de identidad para extranjeros”, según el tipo de cédula elegido (igual para {comprador.conyugeCedulaTexto}, {fiador.cedulaTexto} y {mandatario.cedulaTexto})." },
+  { tag: "{mandatario.don}", text: "“don” o “doña” según el tratamiento del mandatario. Sin tratamiento queda en blanco." },
+  { tag: "{mandatario.elMandatario}", text: "“el mandatario” o “la mandataria”. Sin tratamiento queda en blanco." },
+  { tag: "{mandatario.estadoCivilTexto}", text: "Estado civil del mandatario en masculino o femenino, sin régimen (por ejemplo, “casada”). Sin tratamiento queda en blanco." },
+  { tag: "{mutuaria.representanteDon}", text: "“don” o “doña” según el tratamiento del representante de la mutuaria. Sin tratamiento queda en blanco." },
+  { tag: "{mutuaria.representanteEstadoCivilTexto}", text: "Estado civil del representante de la mutuaria en masculino o femenino, sin régimen. Sin tratamiento queda en blanco." },
 ];
 
 const CONDITIONALS: Array<{ tag: string; text: string }> = [

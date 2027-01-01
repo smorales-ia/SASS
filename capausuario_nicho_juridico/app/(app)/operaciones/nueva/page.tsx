@@ -20,7 +20,7 @@ import { useTrail } from "@/components/app/trail";
 import { useSession } from "@/components/session-provider";
 import { errorMessage } from "@/lib/format";
 import { useResource } from "@/lib/use-resource";
-import { rowChoices } from "@/lib/catalog-fields";
+import { proposedRef, rowChoices } from "@/lib/catalog-fields";
 import {
   DESCRIPCION_SIN_MANTENEDORES,
   ETIQUETA_NOMBRE,
@@ -49,6 +49,8 @@ const ICONS: Record<string, typeof Scale> = { Scale, FileCheck: FileCheck2 };
 
 /** Valor del selector de fila (RF-61) para no elegir ninguna: la fila es opcional */
 const SIN_FILA = "__sin_fila__";
+/** Valor del selector de un mantenedor opcional (#96) para no elegir ninguno */
+const SIN_ITEM = "__sin_item__";
 
 /** La descripción del pack cierra con una nota técnica; la interfaz ya lo dice con sus propias palabras */
 const plainDescription = (d: string) => d.replace(/\s*Plantilla fija: la IA solo lee los datos\.?$/, "");
@@ -119,7 +121,26 @@ export default function NuevaOperacionPage() {
     const item = catalogs.data?.[catalogId]?.find((i) => i.id === selections[catalogId]);
     return item ? titleOf(pack.catalogs, catalogId, item) : null;
   };
-  const ready = !!template && name.trim().length > 1 && requires.every((r) => selections[r.catalog]);
+  // #96: lo opcional (banco alzante, apoderado) no hace falta para crear
+  const ready = !!template && name.trim().length > 1 && requires.filter((r) => r.required !== false).every((r) => selections[r.catalog]);
+
+  /** Elegir un ítem: limpia su fila y, si el ítem asocia opciones de un mantenedor opcional aún sin elegir, propone la primera que exista (#96) */
+  function choose(catalogId: string, itemId: string) {
+    const item = catalogs.data?.[catalogId]?.find((i) => i.id === itemId);
+    const refs = pack.catalogs.find((c) => c.id === catalogId)?.fields.filter((f) => f.type === "refs" && f.ref) ?? [];
+    setSelections((s) => {
+      const next = { ...s, [catalogId]: itemId };
+      for (const f of refs) {
+        const destino = f.ref!.catalog;
+        if (next[destino] || !requires.some((r) => r.catalog === destino && r.required === false)) continue;
+        const propuesto = proposedRef(item, f.key, catalogs.data?.[destino] ?? []);
+        if (propuesto) next[destino] = propuesto;
+      }
+      return next;
+    });
+    // cambiar el ítem limpia la fila elegida (RF-61)
+    setRows((x) => Object.fromEntries(Object.entries(x).filter(([k]) => !k.startsWith(`${catalogId}.`))));
+  }
 
   async function create(e: React.FormEvent) {
     e.preventDefault();
@@ -127,7 +148,7 @@ export default function NuevaOperacionPage() {
     setCreating(true);
     setError(null);
     try {
-      const picked = Object.fromEntries(requires.map((r) => [r.catalog, selections[r.catalog]]));
+      const picked = Object.fromEntries(requires.filter((r) => selections[r.catalog]).map((r) => [r.catalog, selections[r.catalog]]));
       const selectionRows: Record<string, string> = {};
       for (const r of requires) {
         const choices = choicesOf(r.catalog);
@@ -273,18 +294,12 @@ export default function NuevaOperacionPage() {
                     {requires.map((r) => (
                       <div key={r.catalog} className="flex flex-col gap-2">
                         <Label htmlFor={`sel-${r.catalog}`}>{r.label}</Label>
-                        <Select
-                          value={selections[r.catalog] ?? ""}
-                          onValueChange={(v) => {
-                            setSelections((s) => ({ ...s, [r.catalog]: v }));
-                            // cambiar el ítem limpia la fila elegida (RF-61)
-                            setRows((x) => Object.fromEntries(Object.entries(x).filter(([k]) => !k.startsWith(`${r.catalog}.`))));
-                          }}
-                        >
+                        <Select value={selections[r.catalog] ?? ""} onValueChange={(v) => choose(r.catalog, v === SIN_ITEM ? "" : v)}>
                           <SelectTrigger id={`sel-${r.catalog}`} className="h-10 w-full data-[size=default]:h-10">
                             <SelectValue placeholder={`Elige ${r.label.toLowerCase()}`} />
                           </SelectTrigger>
                           <SelectContent position="popper">
+                            {r.required === false ? <SelectItem value={SIN_ITEM}>{`Sin ${r.label.toLowerCase()}`}</SelectItem> : null}
                             {(catalogs.data?.[r.catalog] ?? []).map((item) => (
                               <SelectItem key={item.id} value={item.id}>
                                 {titleOf(pack.catalogs, r.catalog, item)}

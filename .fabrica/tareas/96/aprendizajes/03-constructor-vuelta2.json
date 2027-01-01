@@ -1,0 +1,49 @@
+{
+  "version": 3,
+  "agente": "constructor",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2027-01-01T17:50:00Z",
+  "paso": "construccion",
+  "issue": 96,
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".fabrica/tareas/96/06-aprobacion.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/96/02-pruebas.md", "seccion": "Vuelta 2 · pendiente del aprobador", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/app/(app)/operaciones/nueva/page.tsx", "seccion": "SIN_ITEM", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "constructor-v2-01",
+      "tipo": "regla_aplicada",
+      "resumen": "Una regla de confirmación que vale en dos lugares del motor (al leer y al revisar) va en un ayudante único: la vuelta 1 la escribió solo en extractFields y el recálculo de reviewFields la ignoraba",
+      "solucion": "const vacioOpcional = (f, value) => !!f.blankOk && !value, usado en extractFields y en el recálculo tras reviewFields",
+      "firma": "nucleo/requires-confirmation-dos-lugares",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "capabase_core/src/engine/capabase.ts", "extracto": "else if (!vacioOpcional(f, st.value) && (f.humanReview || (f.required && !st.value))) st.requiresConfirmation = true;" },
+        { "comando": "pnpm exec vitest run test/campos-respaldo.test.ts", "extracto": "Tests 3 passed (3)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-v2-02",
+      "tipo": "regla_aplicada",
+      "resumen": "FA-125: para vaciar un Select opcional de Radix reutilicé el patrón del centinela (SIN_ITEM) de una pantalla hermana en vez de inventar otro, con value \"\" en lugar de undefined",
+      "firma": "plataforma/radix-select-opcion-vacia",
+      "alcance": "plataforma:radix-ui",
+      "evidencia": [
+        { "ruta": "capausuario_nicho_juridico/app/(app)/mantenedores/page.tsx", "extracto": "onValueChange={(v) => set(v === SIN_ELEGIR ? \"\" : v)}" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

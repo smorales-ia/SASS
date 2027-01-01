@@ -696,3 +696,189 @@ válidas, 0 inválidas · 20 ítems · 3 «no encontrado» · 0 fugas.
 **Destino:** al PR de reglas, la propuesta RO-122 (una escritura irreversible en una pasarela deja su rastro en la base)
 y la regla de anular al contratar en la fila del cobro del índice con su pregunta de batería; issue pedido con P1, P2 y
 RF-21; `entorno/node-modules-anidado` y `git/fetch-sin-ref-remota` al buzón.
+
+### 2027-01-01 — Tarea #94 · Lector local: no tomar signos ni rótulos como datos
+**Contexto:** el lector local (`capabase_core/src/ai/heuristic.ts`) salta las celdas de signos, quita el rótulo de otro
+campo y deja ganar al rótulo más largo; ante la duda, vacío. Riesgo alto solo porque el PR tocó `engine/**`, auditoría
+PASA, PR #128. La etapa de pruebas esperó seis horas y media a que #82, #90 y #93 soltaran `engine/capabase.ts`.
+**Números:** 451,9 min (pruebas 394, casi todo en espera de archivos reservados; auditoría 9,3) · gate 2 verdes / 0
+rojos · revisión 3 aprobado, 1 cambios, 0 omitidas · otra vuelta del aprobador 1 · retomas 0 · esperas 4 · 0
+relanzados · capturas 15 válidas, 1 inválida (`00-recepcion`: falta «issue») · 29 ítems · 3 «no encontrado» · 0 fugas.
+**Inconvenientes:**
+- `dato/cita-literal-del-texto-leido` (y `tests/cita-literal-sin-prueba`): al saltar la celda «:» la cita juntaba solo
+  rótulo y valor, dejaba de estar en el texto de la planilla y bajaba el nivel de RF-65; costó la vuelta 1. La vuelta 2
+  la armó con el tramo de celdas y el separador de `readers/index.ts`, pero sin prueba en el repo
+  (`06-aprobador-vuelta1:aprobador-01`, `05-revisor-codigo-vuelta1:revisor-codigo-01`, `03-constructor-vuelta2:constructor-02`).
+- `factory/pendiente-seguridad-sin-test` (8.ª tarea): ese arreglo no pudo sumar su prueba porque el archivo de la spec
+  estaba bajo candado y uno nuevo salía de §4 (`06-aprobador-vuelta2:aprobador-01`, `07-revisor-riesgo:revisor-riesgo-03`,
+  `09-director:director-02`, `03-constructor-vuelta2:constructor-01`).
+- `factory/riesgo-avisos-sin-regla`: `capabase_core/src/ai/**`, que el motor y el ingreso importan para leer cada dato,
+  no tiene regla de riesgo; la recepción lo estimó bajo midiendo solo el archivo y no a sus llamadores
+  (`07-revisor-riesgo:revisor-riesgo-02`, `01-redactor-spec:redactor-spec-03`, alias de `spec/nivel-riesgo-esperado`).
+- `spec/lector-local-sin-requisito` y `spec/cita-del-pedido-no-coincide` (2.ª tarea): el issue citaba RN-10 y RF-63,
+  que tratan de otra cosa; las reglas del lector local solo están en el issue, `CLAUDE.md` y ADR-013, y el índice no
+  tiene fila para `src/ai/` (`01-redactor-spec:redactor-spec-01..02`, «no encontrado»). Un campo de opciones acepta un
+  texto fuera de su lista, conducta previa (`spec/enum-fuera-de-options`, `08-auditor-ciego:auditor-ciego-03`).
+- `spec/alcance-no-cambio-colateral`: unificar la posición del valor con el calce del rótulo cambió una lectura no
+  pedida (un alias dentro de otra palabra antes del rótulo real); la sonda del auditor lo vio, ninguna prueba lo fija
+  (`08-auditor-ciego:auditor-ciego-02`).
+- `api/origen-del-dato-en-regex` (2.ª tarea, con #65): la regex nueva se revisó por el origen de su patrón (alias del
+  pack escapados con `aliasRegex`, alias vacío filtrado) y por backtracking sobre el texto subido
+  (`05-revisor-seguridad-vuelta1:revisor-seguridad-03`, `05-revisor-seguridad-vuelta2:revisor-seguridad-02`).
+- Una vez cada una, ya en el libro mayor: `node_modules` atrasado al retomar (`entorno/node-modules-desfasado`, FA-138),
+  comandos de la spec escritos sin correr (`factory/redactor-sin-bash-ni-edit`), `issue.md` sucio antes de mezclar
+  (`director/issue-md-fecha-ensucia-arbol`, 2.ª tarea), el guardia que no se rodea (`factory/candado-no-se-rodea`, FA-141).
+**Destino:** al PR de reglas, la propuesta RO-123 (una regex del núcleo toma su patrón del pack y no se cuelga con el
+texto del usuario), riesgo alto para `capabase_core/src/ai/**` y la fila del lector local en el índice con sus
+preguntas de batería; issue pedido de las dos pruebas del lector y otro con las preguntas de la Spec.
+
+### 2027-01-01 — Tarea #95 · Escritura: exigir solo lo que usa la matriz y respetar los números
+**Contexto:** la escritura deja de exigir los datos que la matriz vigente no usa (van a una sección aparte de la
+revisión), respeta los decimales de los dividendos (`keepDecimals`), escribe «No tiene» sin bodega ni estacionamiento y
+pone la nacionalidad en femenino. Riesgo alto (motor y plantilla fija), auditoría PASA, PR #133. La etapa de pruebas
+esperó casi tres días a que #82 y #89 a #94 soltaran `engine/capabase.ts`, `types.ts` y `lib/pack.ts`; al volver, el
+issue traía un agregado y la spec se rehizo.
+**Números:** 4295,3 min (pruebas 4213,7, casi todo en espera de archivos reservados) · gate 2 verdes / 0 rojos ·
+revisión 5 aprobado, 3 cambios, 0 omitidas · otra vuelta del aprobador 1 · retomas 0 · esperas 6 · 1 relanzado
+(redactor-spec, dos veces, para sumar archivos a §4) · capturas 20 válidas, 0 inválidas · 37 ítems · 4 «no
+encontrado» · 1 fuga.
+**Inconvenientes:**
+- `api/premisa-de-llamador-se-verifica-en-cada-llamador` (3.ª tarea, con #67 y #93): el núcleo cambió dos propiedades
+  de un campo y la app siguió leyendo la vieja. La fila de la revisión leía `field.required` del pack y pintaba
+  obligatorio un dato que el núcleo ya no exige; `toEditable` llamaba a `formatNumber` sin `keepZeros` y un cruce
+  guardaba el dividendo sin sus ceros. La spec listó el núcleo y el pack, no a sus lectores en la app; costó la vuelta
+  1 (`06-aprobador-vuelta1:aprobador-01..02`, `05-revisor-ui-vuelta1:revisor-ui-01..02`,
+  `05-revisor-ux-vuelta1:revisor-ux-01`, `05-revisor-codigo-vuelta1:revisor-codigo-01`, `03-constructor-vuelta2:constructor-01`).
+- `tests/prueba-previa-fragil-ante-cambio-aditivo` (RO-99, 1 fuga): la spec cambió la frase de nacionalidad y no listó
+  `tests/flujo-escritura.test.ts`, que la fija (`02-probador-rojo:probador-rojo-01`); escribir siempre `unusedFields`
+  rompió una prueba que exige que un registro de antes no gane claves (`03-constructor-vuelta1:constructor-01`).
+- `tests/caso-negativo-discriminante`: la prueba «un porcentaje no cambia» usaba 4.5, que pasa con la opción aplicada o
+  sin aplicar (`05-revisor-codigo-vuelta2:revisor-codigo-01`, `06-aprobador-vuelta2:aprobador-02`).
+- `spec/reglas-escritura-fuera-de-spec` y `spec/adr-010-datos-fuera-de-matriz`: las reglas del issue no están en la
+  Spec (RF-60 y RF-61, citadas, tratan otra cosa) y ADR-010 sigue pidiendo confirmar deslindes y superficies aunque la
+  matriz no los use; gana el ADR y queda la pregunta (`01-redactor-spec:redactor-spec-01..02`).
+- `factory/riesgo-pack-bloquea-generacion` (2.ª tarea, con #93) y `factory/riesgo-avisos-sin-regla`: `lib/pack.ts` (los
+  datos que la escritura imprime) y `capabase_core/src/util/chile.ts` (montos y RUT de todos los SaaS) salen «bajo» en
+  el script de riesgo (`07-revisor-riesgo:revisor-riesgo-02..03`).
+- `factory/retomar-sin-traer-integracion` (2.ª tarea): la spec se rehízo sobre la base del 29-dic, sin lo que ya había
+  entrado a dev (`personIssues` de #93 no estaba en la rama), porque la mezcla va después (`01-redactor-spec:redactor-spec-03`,
+  `09-director:director-01`); el cambio del issue era un «Agregado» y se trató como «Respuestas»
+  (`factory/respuestas-como-agregado`, 2.ª tarea, `01-redactor-spec:redactor-spec-04`).
+- Una vez cada una, ya en el libro mayor: el candado frena `sed` con asteriscos, un `grep -E` con `*`, `vitest run`
+  con la ruta de un test bajo candado y una redirección al revisar un `.docx`
+  (`factory/escribir-solo-con-write-edit`, `comandos/comodin-bloqueado-por-candado`,
+  `factory/candado-redireccion-nombra-test`); nuevas, solo captura: un Edit que perdió el espacio final
+  (`factory/edit-espacio-final`), un commit antes de `estado.mjs vuelta` (`estado/commit-antes-de-vuelta`) y un espacio
+  tras una coma sin prettier (`tests/formato-sin-prettier`).
+**Destino:** al PR de reglas, la propuesta RO-125 (un cambio del núcleo en cómo se exige o se formatea un campo se sigue
+en cada lector de las apps), riesgo para `lib/pack.ts` y `util/chile.ts` y la fila del obligatorio por matriz en el
+índice con sus preguntas de batería; issue pedido con las preguntas de la Spec y de ADR-010;
+`factory/respuestas-como-agregado` y `tests/caso-negativo-discriminante` al buzón.
+
+### 2027-01-01 — Tarea #48 · Lección a código: el día de Santiago en un solo lugar
+**Contexto:** el issue pedía juntar cuatro copias del cálculo del día en Santiago, pero #63 ya lo había hecho el 22-dic
+(`santiagoDay` en `capabase_core/src/util/chile.ts`). La tarea quedó en la mitad que faltaba: una prueba del núcleo que
+hace de guardia en el paso test del gate (`capabase_core/test/dia-santiago-unico.test.ts`). Riesgo bajo, auditoría
+PASA, PR #141.
+**Números:** 37 min (gate 15,6, auditoría 7,4) · gate 1 verde / 0 rojos · revisión 2 aprobado, 0 cambios, 0 omitidas ·
+otra vuelta del aprobador 0 · retomas 0 · esperas 0 · 0 relanzados · capturas 11 válidas, 0 inválidas · 16 ítems · 3
+«no encontrado» · 0 fugas.
+**Inconvenientes:**
+- `factory/leccion-a-codigo-premisa-vieja`: el issue se disparó con la premisa vieja; el libro mayor ya decía que #63
+  lo había resuelto en `dev` y el issue siguió abierto sin cambio. La recepción no halló la función y dudó de cerrar el
+  pedido (`00-recepcion:recepcion-01`, `01-redactor-spec:redactor-spec-01`, `06-aprobador-vuelta1:aprobador-01`,
+  `09-director:director-01`).
+- `tests/quitador-comentarios-duplicado`: `capabase_core/test/` ya tiene dos quitadores de comentarios distintos
+  (`topes-cuerpo` de #46 y el nuevo); una tercera guardia debería usar uno común
+  (`05-revisor-codigo-vuelta1:revisor-codigo-01`, `08-auditor-ciego:auditor-02`).
+- `tests/guardia-sobre-fuente-gemelo-real` (amplía RO-119): los casos de la guardia prueban el buscador con textos de
+  una línea; el auditor inyectó la copia prohibida en cada archivo real de `src/` para descartar un verde en falso
+  (`08-auditor-ciego:auditor-01`).
+- Decisión: el «chequeo del gate» de una lección del núcleo es una prueba vitest en `capabase_core/test/`, no un paso
+  nuevo del workflow (`tests/guardia-fuente-unica`, `01-redactor-spec:redactor-spec-02`); la recepción había previsto
+  que quedaría bloqueada.
+**Destino:** al buzón para la fábrica, `factory/leccion-a-codigo-premisa-vieja`; al PR de reglas, la fila del día de
+Santiago y de las guardias del núcleo en el índice, con sus preguntas de batería; `duplicado/dia-en-santiago` pasa a
+escalón código cuando «Closes #48» llegue a `main`.
+
+### 2027-01-01 — Tarea #96 · Escritura: datos que faltan de mandatario, crédito, inmueble y proyecto
+**Contexto:** la escritura del jurídico suma unos 56 datos que pidió el issue (mandatario, representante de la mutuaria,
+crédito, gracia, unidad, proyecto, banco y apoderado) y una marca del núcleo para los vacíos opcionales (`blankOk`).
+Corrió en paralelo con #95 sobre `capabase.ts`, `types.ts` y `pack.ts`; la vuelta 3 fue la mezcla con #95. Riesgo alto,
+auditoría PASA, PR #143.
+**Números:** 4356 min (4257 en pruebas, en espera; spec 20,9, auditoría 17,2) · gate 3 verdes / 0 rojos · revisión 9
+aprobado, 3 cambios, 0 omitidas · 3 vueltas (2 extra; otra vuelta del aprobador 1) · retomas 0 · esperas 9 · 1
+relanzado · capturas 28 válidas, 0 inválidas · 49 ítems · 5 «no encontrado» · 0 fugas.
+**Inconvenientes:**
+- `spec/marca-confirmacion-dos-sitios` (costó la vuelta 1): la marca `blankOk` se aplicó al leer (`extractFields`) y no
+  en el recálculo tras `reviewFields`; el núcleo calcula `requiresConfirmation` en dos lugares y la spec los nombraba
+  como uno (`06-aprobador-vuelta1:aprobador-01`, `05-revisor-codigo-vuelta1:revisor-codigo-02`,
+  `02-probador-rojo-vuelta2:probador-rojo-03`). La vuelta 2 lo llevó a un ayudante único (`03-constructor-vuelta2:constructor-v2-01`).
+- `ui/opcional-sin-salida` (costó la vuelta 1): volver opcional un `requires` o sumar un enum opcional cambió pantallas
+  que la spec no midió: el vacío de Mantenedores decía «para poder crear operaciones», la pantalla de lote pinta todo
+  `requires` y un Select opcional no se podía vaciar ni mostraba un placeholder propio de lo opcional
+  (`06-aprobador-vuelta1:aprobador-02`, `05-revisor-ux-vuelta1:revisor-ux-01`, `05-revisor-ui-vuelta1:revisor-ui-01..02`,
+  `05-revisor-ui-vuelta2:revisor-ui-01`, `05-revisor-ux-vuelta2:revisor-ux-01`).
+- `api/blankok-y-required`: `blankOk` gana sobre `required` y `humanReview`; hoy ningún campo junta las marcas, pero el
+  tipo no lo impide y la mezcla sumó un tercer lugar del motor (`confirmacionesPorMatriz`) con la misma guarda
+  (`05-revisor-seguridad-vuelta1:revisor-seguridad-02`, `06-aprobador-vuelta2:aprobador-02`, `07-revisor-riesgo:revisor-riesgo-02`).
+- `mezcla/hook-cierre-revierte-archivos-de-la-integracion` (2.ª tarea): en la mezcla con conflicto,
+  `cierre-constructor.mjs` devolvió a HEAD tres archivos que solo cambió dev; el director los restauró desde
+  `origin/dev` y el aprobador midió contra el padre dev que la mezcla no revertía nada (`09-director:director-01`,
+  `06-aprobador-vuelta3:aprobador-01`, `07-revisor-riesgo:revisor-riesgo-03`, `05-revisor-seguridad-vuelta3:revisor-seguridad-01`).
+- `metodo/mezcla-propiedad-campo-nuevo`: resolver las marcas no bastó; una función nueva de #95 pisaba la regla propia
+  fuera de las marcas (C2 en rojo) y las propiedades por campo de #95 no alcanzaban los campos de #96
+  (`03-constructor-vuelta3:constructor-v3-01`, `05-revisor-codigo-vuelta3:revisor-codigo-01`, `08-auditor-ciego:auditor-01`).
+- `spec/equivalencias-campo-nuevo`: los campos nuevos de nombre o identificador no se clasificaron para las
+  equivalencias (RF-82) y la prueba no lo detecta (`05-revisor-codigo-vuelta1:revisor-codigo-01`, «no encontrado»).
+- `spec/campos-fuera-de-rf`: RF-60, RF-61 y RF-63 no enumeran los datos nuevos; entraron por el issue
+  (`01-redactor-spec:redactor-spec-01`, «no encontrado» de la recepción).
+- Una vez cada una, ya en el libro mayor: un alias corto del lector calzaba con un rótulo más largo
+  (`lectura/alias-prefijo-de-otro-campo`, 3.ª tarea), el redactor sin Bash no pudo leer la spec de #95
+  (`factory/redactor-sin-bash-ni-edit`), un «Agregado» sin «Respuestas» (`factory/respuestas-como-agregado`), el candado
+  frenó `git stash` y un vitest que nombra un test (`factory/constructor-sin-git-stash`,
+  `factory/candado-redireccion-nombra-test`); nuevas, solo captura: la matriz de prueba necesita `{mandatario.nombre}`
+  (`tests/matriz-de-prueba-sin-persona-obligatoria`), la ceguera frena un Grep con contenido desde la raíz
+  (`factory/ceguera-grep-raiz`), `estado.mjs` no anota una orden del responsable (`estado/anotar-orden-responsable`) y
+  seguir en paralelo costó la vuelta 3 (`frenos/paralelo-consume-vuelta`).
+**Destino:** al PR de reglas, RO-128 (una marca que cambia la confirmación vale en los dos caminos del núcleo), RO-129
+(un requires o un enum opcional nuevo se sigue en cada pantalla) y la fila de equivalencias en el índice; issues
+pedidos: la prueba de `blankOk` con `required`, la de equivalencias y la pregunta de la Spec; al buzón,
+`mezcla/hook-cierre-revierte-archivos-de-la-integracion`, `metodo/mezcla-propiedad-campo-nuevo` y `factory/ceguera-grep-raiz`.
+
+### 2027-01-01 — Tarea #108 · Lectura con IA: no perder datos por respuestas cortadas ni documentos largos
+**Contexto:** la lectura con IA pasa a leer por grupos de datos y por partes del documento, reintenta una respuesta
+cortada y exige al proveedor no guardar los documentos. Toca el motor común (`capabase_core/src/engine/**`,
+`src/ai/`). Riesgo alto, auditoría PASA, PR #138.
+**Números:** 4310 min (4250 en pruebas, en espera; spec 8,6, gate 12,8) · gate 2 verdes / 0 rojos · revisión 2
+aprobado, 2 cambios, 0 omitidas · 2 vueltas (1 extra; otra vuelta del aprobador 1) · retomas 0 · esperas 6 · 0
+relanzados · capturas 16 válidas, 0 inválidas · 36 ítems · 8 «no encontrado» · 1 fuga.
+**Inconvenientes:**
+- `api/cola-sin-latido` (costó la vuelta 1): la lectura por grupos y el cotejo por partes metían varias llamadas lentas
+  dentro de un trabajo de la cola sin renovar la toma ni mirar la cancelación entre llamadas; la toma y la
+  cancelación solo se revisan en `step()` y la spec no nombraba la cola (`06-aprobador-vuelta1:aprobador-01`,
+  `05-revisor-codigo-vuelta1:revisor-codigo-01`, «no encontrado» de los dos). En la vuelta 2 el corte quedó fuera del
+  `try` que absorbe las fallas de la llamada (`03-constructor-vuelta2:constructor-v2-02`,
+  `05-revisor-seguridad-vuelta2:revisor-seguridad-03`, `08-auditor-ciego:auditor-ciego-02`).
+- `api/costo-ia-sin-tope`: sin el recorte de 60.000 caracteres, un cotejo de un archivo de 25 MB son unas 437 llamadas
+  pagadas por petición; el aprobador lo dejó como decisión del responsable (`05-revisor-seguridad-vuelta2:revisor-seguridad-01`,
+  `06-aprobador-vuelta2:aprobador-01`, `07-revisor-riesgo:revisor-riesgo-03`).
+- `spec/privacidad-proveedor-ia`: ni la Spec ni ADR-013 dicen qué se exige al proveedor de IA; la exigencia de cero
+  retención va solo con OpenRouter (`01-redactor-spec:redactor-spec-01`, `05-revisor-seguridad-vuelta1:revisor-seguridad-03`).
+- `reutilizacion/tipo-duplicado-sdk` (fuga, 2.ª tarea): el tipo del dato leído con IA se escribió en línea en el motor
+  cuando el módulo nuevo ya lo exportaba (`06-aprobador-vuelta1:aprobador-02`).
+- `factory/pendiente-seguridad-sin-test`: lo que agregó la vuelta 2 (latido y corte) quedó sin prueba propia porque el
+  único archivo de prueba de la spec estaba bajo candado (`05-revisor-codigo-vuelta2:revisor-codigo-01`,
+  `07-revisor-riesgo:revisor-riesgo-02`, `06-aprobador-vuelta2:aprobador-02`).
+- `spec/readme-copiado-cita-archivo-excluido` (2.ª tarea): `README.md` y `ARQUITECTURA.md` mandan a copiar un
+  `.env.example` que no existe (`01-redactor-spec:redactor-spec-02`).
+- Una vez cada una: el issue citó RF-45 para la lectura con IA (`spec/cita-del-pedido-no-coincide`, 3.ª tarea), C10
+  traía dos RUT distintos como si calzaran (`spec/criterio-con-datos-contradictorios`), una aserción dentro del gateway
+  doble la atrapaba el motor (`tests/asercion-atrapada-por-catch-del-motor`), la respuesta cortada viaja en una
+  propiedad no enumerable del error (`secretos/propiedad-no-enumerable-en-error`), el nombre del archivo entra sin
+  escapar al prompt (`api/prompt-nombre-archivo-sin-escapar`, ya estaba en dev) y una mezcla limpia que toca un archivo
+  de la tarea no pide regate (`mezcla/limpia-archivo-compartido-sin-regate`).
+**Destino:** al PR de reglas, RO-130 (un trabajo de la cola con varias llamadas lentas renueva la toma y mira la
+cancelación entre llamadas), la fila del gateway de IA en el índice y la corrección de `README.md` y `ARQUITECTURA.md`;
+issues pedidos: la privacidad del proveedor de IA y el tope de llamadas pagadas; al buzón,
+`metodo/peor-caso-contra-limite-de-subida`.

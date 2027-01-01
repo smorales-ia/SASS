@@ -1,0 +1,34 @@
+{
+  "revisor": "codigo",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/engine/capabase.ts",
+      "linea": 2806,
+      "detalle": "Los dos pendientes media de la vuelta 1 están atendidos, pero el corte por cancelación y la renovación de la toma (seguirEnCurso y beforeAsk, capabase.ts:2806 y 2909, y la llamada de compareRead en 3895) no tienen prueba en capabase_core/test/: quitarlos dejaría la suite en verde. El constructor no podía agregarla: lectura-ia.test.ts está en el candado y §4 de la spec no nombra otro archivo de prueba.",
+      "sugerencia": "Sin otra vuelta por esto. Anotarlo en «Pendientes» del PR: prueba nueva (p. ej. capabase_core/test/lectura-ia-cola.test.ts) con un gateway doble que cancela la operación durante la primera llamada cortada y comprueba que no se piden grupos."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/engine/capabase.ts",
+      "linea": 3895,
+      "detalle": "En compareRead, seguirEnCurso queda dentro del try: si cola.renovar falla con un error del almacén (no CancelError), el catch de la línea 3907 lo trata como falla de la IA y coteja con el lector local sin dejar rastro. En step() y en readInGroups ese error sale hacia la cola.",
+      "sugerencia": "Opcional: declarar `let corte: unknown;` antes del try, usar `await this.seguirEnCurso(j.id, false).catch((e) => { corte = e; throw e; });` y en el catch `if (corte) throw corte;` en lugar del instanceof CancelError."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/ai/gateway.ts",
+      "linea": 155,
+      "detalle": "Sigue de la vuelta 1: la spec (§3) dice que los errores del gateway son «El servicio de IA respondió <status>»; en 429/5xx sigue «Servicio de IA no disponible (<status>)». No lleva cuerpo ni clave.",
+      "sugerencia": "Opcional: dejarlo (el reintento por 429/5xx está fuera del alcance) o usar new ProviderStatusError(res.status) como lastErr sin cambiar el reintento."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/ai/gateway.ts",
+      "linea": 168,
+      "detalle": "Sigue de la vuelta 1: el reintento sin temperature (igual que el de response_format) consume uno de los 3 intentos; si el 400 llega en el último, el bucle termina sin el mensaje con el status de ese 400.",
+      "sugerencia": "Opcional: attempt-- antes del continue al quitar un parámetro (cada uno se quita una sola vez, no hay bucle infinito)."
+    }
+  ]
+}

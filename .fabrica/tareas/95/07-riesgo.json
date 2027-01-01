@@ -1,0 +1,67 @@
+{
+  "nivel": "alto",
+  "motivos": [
+    "script: capabase_core/src/api/handler.ts — alto — API y permisos de todos los SaaS (capabase_core/src/api/**)",
+    "script: capabase_core/src/engine/capabase.ts — alto — motor común: un cambio afecta a todos los SaaS (capabase_core/src/engine/**)",
+    "script: capabase_core/src/engine/data.ts — alto — motor común: un cambio afecta a todos los SaaS (capabase_core/src/engine/**)",
+    "script: capabase_core/src/engine/values.ts — alto — motor común: un cambio afecta a todos los SaaS (capabase_core/src/engine/**)",
+    "script: capabase_core/src/plantillas/matrices.ts — alto — matrices y plantillas propias: escribe la base y el almacenamiento de todos los SaaS (capabase_core/src/plantillas/**)",
+    "script: capausuario_nicho_juridico/plantillas/escritura-compraventa-mutuo.docx — alto — plantilla fija de la escritura: texto legal que llega a notaría (capausuario_nicho_juridico/plantillas/**)",
+    "script: capausuario_nicho_juridico/scripts/construir-plantilla.mjs — alto — genera la plantilla fija de la escritura: su texto legal cambia aunque el .docx no esté en el diff",
+    "juicio: sin subida — el nivel queda en alto, el del script; el juicio no puede bajarlo y no hay nivel mayor (la spec §6 ya lo esperaba alto)",
+    "juicio: capabase_core/src/engine/capabase.ts (approve, openJob, reviewFields) — alto — cambia qué se exige para aprobar en todos los nichos: un obligatorio que la matriz vigente no usa deja de dar «Falta …» y de pedir confirmación (riesgo de «aprobar de menos», ADR-010). Lo acotan C1–C7 (obligatorios-por-matriz.test.ts), que humanReview sigue pidiendo confirmación y que approve vuelve a calcular con la matriz vigente",
+    "juicio: capabase_core/src/engine/capabase.ts — medio — escrituras a la base que antes no existían: unusedFields y requiresConfirmation se guardan en revalidate, en la lectura (extract), en reviewFields y en el update de approve cuando responde 409; son updates del mismo trabajo, reversibles y sin fila de auditoría. openJob (GET jobs/:id) no escribe: trabaja sobre structuredClone (S12 cumplido)",
+    "juicio: capausuario_nicho_juridico/lib/pack.ts — alto — el script lo da bajo, pero cambia datos que llegan a la escritura notarial: valueMap de nacionalidad (chileno → chilena) se aplica al leer y al escribir, keepDecimals de los dividendos y hayUnidad en prepareEscritura deciden si la escritura nombra bodega o estacionamiento; cubierto por tests/escritura-matriz-numeros.test.ts",
+    "juicio: capabase_core/src/util/chile.ts — medio — el script lo da bajo, pero parseNumber es el normalizador de montos de todos los nichos (innegociable de montos); la opción keepZeros es opt-in y sin ella el camino de hoy no cambia (valores-del-pack.test.ts)",
+    "juicio: lógica nueva con test — núcleo en capabase_core/test/obligatorios-por-matriz.test.ts y valores-del-pack.test.ts; pantalla en lib/field-values.test.ts y lib/revision-grupos.test.ts; gate verde (core 1582, jurídico 201)",
+    "juicio: descartes de 06-aprobacion.json — sin efecto — la lista está vacía; ningún hallazgo alta quedó descartado",
+    "juicio: sin autenticación, secretos, configuración del despliegue ni permisos de la factory en el diff; el gate (sha 5f3ed57) probó el mismo código: después solo cambió .fabrica/tareas/95/"
+  ],
+  "auto_merge": false,
+  "script": {
+    "nivel": "alto",
+    "auto_merge": false,
+    "motivos": [
+      {
+        "archivo": "capabase_core/src/api/handler.ts",
+        "nivel": "alto",
+        "regla": "API y permisos de todos los SaaS (capabase_core/src/api/**)"
+      },
+      {
+        "archivo": "capabase_core/src/engine/capabase.ts",
+        "nivel": "alto",
+        "regla": "motor común: un cambio afecta a todos los SaaS (capabase_core/src/engine/**)"
+      },
+      {
+        "archivo": "capabase_core/src/engine/data.ts",
+        "nivel": "alto",
+        "regla": "motor común: un cambio afecta a todos los SaaS (capabase_core/src/engine/**)"
+      },
+      {
+        "archivo": "capabase_core/src/engine/values.ts",
+        "nivel": "alto",
+        "regla": "motor común: un cambio afecta a todos los SaaS (capabase_core/src/engine/**)"
+      },
+      {
+        "archivo": "capabase_core/src/plantillas/matrices.ts",
+        "nivel": "alto",
+        "regla": "matrices y plantillas propias: escribe la base y el almacenamiento de todos los SaaS (capabase_core/src/plantillas/**)"
+      },
+      {
+        "archivo": "capausuario_nicho_juridico/plantillas/escritura-compraventa-mutuo.docx",
+        "nivel": "alto",
+        "regla": "plantilla fija de la escritura: texto legal que llega a notaría (capausuario_nicho_juridico/plantillas/**)"
+      },
+      {
+        "archivo": "capausuario_nicho_juridico/scripts/construir-plantilla.mjs",
+        "nivel": "alto",
+        "regla": "genera la plantilla fija de la escritura: su texto legal cambia aunque el .docx no esté en el diff (capausuario_nicho_juridico/scripts/construir-plantilla.mjs)"
+      }
+    ],
+    "lineas": 385,
+    "lineas_fabrica": 1709,
+    "lineas_tests": 737,
+    "archivos": 51,
+    "confirmacion": null
+  }
+}

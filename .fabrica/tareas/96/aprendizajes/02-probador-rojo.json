@@ -1,0 +1,49 @@
+{
+  "version": 3,
+  "agente": "probador-rojo",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2027-01-01T18:00:00Z",
+  "paso": "pruebas",
+  "issue": 96,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".fabrica/tareas/96/01-spec.md", "seccion": "todo", "util": "si" },
+      { "ruta": ".fabrica/tareas/96/contexto.md", "seccion": "todo", "util": "parcial" },
+      { "ruta": "capausuario_nicho_juridico/tests/cierre3-integracion.test.ts", "seccion": "mundo()", "util": "si" },
+      { "ruta": "capabase_core/test/insumos.test.ts", "seccion": "pack de prueba", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "probador-rojo-01",
+      "tipo": "leccion",
+      "resumen": "Una matriz de prueba de la escritura con la ODE de muestra debe traer {mandatario.nombre}: si no, requiredPeople impide aprobar y la spec no la listaba.",
+      "firma": "tests/matriz-de-prueba-sin-persona-obligatoria",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "capausuario_nicho_juridico/lib/pack.ts", "extracto": "requiredPeople: mandatario.nombre · «La operación tiene mandatario, pero la matriz no lo incluye.»" },
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 2635 }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "inferida"
+    },
+    {
+      "id": "probador-rojo-02",
+      "tipo": "regla_aplicada",
+      "resumen": "Los casos nuevos fallan por la aserción del comportamiento que falta: 2 en el núcleo y 17 en el nicho jurídico.",
+      "firma": "tests/rojo-medido",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "comando": "pnpm exec vitest run test/campos-respaldo.test.ts (en capabase_core)", "extracto": "Tests  2 failed (2)" },
+        { "comando": "pnpm exec vitest run tests/datos-escritura.test.ts lib/catalog-fields.test.ts lib/lote.test.ts lib/insumos.test.ts tests/mantenedores-completos.test.ts tests/envio-notaria.test.ts tests/cierre4-integracion.test.ts (en capausuario_nicho_juridico)", "extracto": "Tests  17 failed | 37 passed (54)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

@@ -766,7 +766,9 @@ describe("INT-1 · cierre 4 · pantallas y declaraciones", () => {
     expect(vb.fields).toEqual(COTEJADOS);
     expect(vb.fieldsBy).toEqual({ catalog: "mutuarias", field: "datosCotejo" });
     expect(vb.destinatario).toBe("mutuarias.correoVistoBueno");
-    expect(mantenedores.get("mutuarias")).toEqual(["nombre", "rut", "domicilio", "representante", "representanteRut", "personeria", "correoVistoBueno", "datosCotejo", "insumosExigidos"]);
+    // RO-99: el orden de las 9 claves, sin fijar la lista entera
+    const clavesMutuaria = ["nombre", "rut", "domicilio", "representante", "representanteRut", "personeria", "correoVistoBueno", "datosCotejo", "insumosExigidos"];
+    expect(mantenedores.get("mutuarias")!.filter((k) => clavesMutuaria.includes(k))).toEqual(clavesMutuaria);
     expect(inbound).toMatchObject({ senderCatalog: "mutuarias", senderField: "correoVistoBueno", matchFields: ["comprador.rut", "comprador.nombre"], reviewPath: "/operaciones/{id}/visto-bueno" });
     expect(mantenedores.has(inbound.senderCatalog)).toBe(true);
     expect(inbound.templates).toEqual(["escritura"]);

@@ -1,0 +1,104 @@
+{
+  "version": 3,
+  "issue": 96,
+  "agente": "revisor-seguridad",
+  "modelo": "claude-fable-5-1",
+  "fecha": "2027-01-01T18:40:00Z",
+  "paso": "revision",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "FA que todo agente cumple · Vueltas · Escala de severidad", "util": "si" },
+      { "ruta": "CLAUDE.md", "seccion": "Reglas de oro", "util": "si" },
+      { "ruta": ".fabrica/tareas/96/01-spec.md", "seccion": "§3 Alcance · §6 Seguridad · C13", "util": "si" },
+      { "ruta": ".fabrica/tareas/96/03-construccion.md", "seccion": "Archivos de la vuelta 2 · Pendientes atendidos", "util": "si" },
+      { "ruta": ".fabrica/tareas/96/04-gate.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/96/06-aprobacion.json", "seccion": "pendientes de la vuelta 1", "util": "si" },
+      { "ruta": ".fabrica/tareas/96/05-rev-seguridad.json", "seccion": "hallazgo baja de la vuelta 1", "util": "si" },
+      { "ruta": ".fabrica/tareas/96/contexto.md", "util": "parcial" },
+      { "ruta": ".fabrica/brain/decisiones/DF-005-doppler-secretos.md", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-004-ambientes-dev-qa-prd.md", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-001-airtable-cerebro-make-transporte.md", "util": "parcial" },
+      { "ruta": "factory.config.json", "seccion": "riesgo.reglas_proyecto · herramientas", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-seguridad-01",
+      "tipo": "regla_aplicada",
+      "resumen": "La vuelta 2 solo movió el cálculo de `blankOk` a un ayudante y agregó «Sin elegir» al `Select` del mantenedor: ningún archivo de la fábrica, del despliegue, `.env*`, ruta del handler ni `idea_base/` en el diff",
+      "firma": "secretos/diff-sin-archivos-sensibles",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-86", "RO-118"],
+      "evidencia": [
+        { "comando": "git diff origin/dev...HEAD --name-only | grep -Ei '\\.env|idea_base|\\.data/|\\.claude/|\\.github/|hooks|railway|doppler|sentry|middleware|app/api'", "extracto": "(sin salida, exit=1)" },
+        { "comando": "git diff aed9ff8...HEAD -- . ':(exclude).fabrica' --stat", "extracto": "capabase.ts, campos-respaldo.test.ts, mantenedores/page.tsx" },
+        { "comando": "git diff origin/dev...HEAD -- . ':(exclude).fabrica' | grep -E '^\\+' | grep -nE 'process\\.env|NEXT_PUBLIC|dangerouslySetInnerHTML|eval\\(|child_process|fetch\\('", "extracto": "(sin salida, exit=1)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Los tres comandos de la evidencia, repetidos sobre la rama final.",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-02",
+      "tipo": "hallazgo_revisor",
+      "resumen": "La prueba nueva de C2 fija que `blankOk` + `required` vacío no pide confirmación: la deuda baja de la vuelta 1 pasó de implícita a contrato probado",
+      "sintoma": "`x.d` (`blankOk: true, required: true`) se espera con `requiresConfirmation: false` tras `reviewFields`; cambiar la regla después obliga a cambiar la prueba.",
+      "causa_raiz": "El pendiente del aprobador pidió cubrir el recálculo tras `reviewFields` con campos `blankOk` + `humanReview`/`required`, y el probador-rojo los probó con la regla actual (el vacío opcional gana), sin decidir si esa combinación debía existir.",
+      "prevencion": "Cuando un revisor deja una baja sobre una combinación de marcas que el tipo no impide, el aprobador la nombra en el pendiente del probador-rojo para que la prueba nueva no la cierre por omisión; o el tipo la documenta.",
+      "firma": "api/blankok-y-required",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["ADR-010"],
+      "evidencia": [
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 325, "extracto": "const vacioOpcional = (f: FieldDef, value: string | null | undefined) => !!f.blankOk && !value;" },
+        { "ruta": "capabase_core/test/campos-respaldo.test.ts", "linea": 24, "extracto": "{ key: \"x.d\", label: \"Dato D\", type: \"text\", aliases: [\"Dato D\"], blankOk: true, required: true }," },
+        { "ruta": "capabase_core/test/campos-respaldo.test.ts", "linea": 131, "extracto": "for (const key of [\"x.a\", \"x.c\", \"x.d\"]) expect(fields[key], key).toMatchObject({ value: null, requiresConfirmation: false });" },
+        { "comando": "grep -c 'blankOk: true' capausuario_nicho_juridico/lib/pack.ts; grep -n 'blankOk: true' capausuario_nicho_juridico/lib/pack.ts | grep -c 'required: true'", "extracto": "52 · 0" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Un test del pack: ningún `FieldDef` con `blankOk: true` lleva `required: true` ni `humanReview: true`.",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-03",
+      "tipo": "regla_aplicada",
+      "resumen": "Un mantenedor opcional en `requires` pasa por la misma comprobación de empresa que uno obligatorio, y los `refs` del proyecto también: C13 lo mide en las dos rutas",
+      "firma": "api/aislamiento-empresa-selecciones",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-01", "RF-61"],
+      "evidencia": [
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 1713, "extracto": "if (!item || item.orgId !== s.org.id || item.catalogId !== req.catalog) throw new HttpError(400, `${req.label}: la opción elegida no existe`);" },
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 1380, "extracto": "if (!ref || ref.catalogId !== f.ref?.catalog) throw new HttpError(400, `${f.label}: la opción elegida no existe`);" },
+        { "ruta": "capausuario_nicho_juridico/tests/datos-escritura.test.ts", "linea": 561, "extracto": "await expect(crear(ajeno.id)).rejects.toMatchObject({ status: 400, message: \"Banco alzante: la opción elegida no existe\" });" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "El test C13 de `tests/datos-escritura.test.ts` (operación y `refs` del proyecto con un banco de otra empresa).",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-04",
+      "tipo": "regla_aplicada",
+      "resumen": "Los RUT, correos y nombres del diff y de la spec son valores de prueba evidentes (repetidos, placeholder de la UI o la semilla): ningún dato de un caso real (FA-147, RN-12)",
+      "firma": "tests/datos-ficticios-y-base-en-memoria",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RN-12", "RO-86"],
+      "evidencia": [
+        { "comando": "git diff origin/dev...HEAD -- . ':(exclude).fabrica' | grep -E '^\\+' | grep -oE '\\b[0-9]{1,2}\\.[0-9]{3}\\.[0-9]{3}-[0-9kK]\\b' | sort | uniq -c", "extracto": "3 12.345.678-5 · 1 22.222.222-2 · 2 96.555.555-2" },
+        { "ruta": "capausuario_nicho_juridico/tests/datos-escritura.test.ts", "linea": 149, "extracto": "store: new MemoryStore(), storage: new LocalStorage(path.join(tmp, \"files\")), gateway: new LocalGateway()" },
+        { "comando": "grep -rn 'idea_base' capausuario_nicho_juridico/tests capabase_core/test", "extracto": "(sin salida)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Los dos grep de la evidencia sobre la rama final.",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}
