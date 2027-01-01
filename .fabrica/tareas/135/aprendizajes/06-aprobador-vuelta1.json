@@ -1,0 +1,47 @@
+{
+  "version": 3,
+  "issue": 135,
+  "agente": "aprobador",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2027-01-01T21:20:00Z",
+  "paso": "aprobacion-vuelta-1",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Escala de severidad", "util": "si" },
+      { "ruta": "CLAUDE.md", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/135/01-spec.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/135/02-pruebas.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/135/03-construccion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/135/04-gate.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/135/05-rev-codigo.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/135/05-rev-seguridad.json", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "aprobador-01",
+      "tipo": "decision_tomada",
+      "resumen": "Listo en la vuelta 1: gate verde sobre el sha probado, C1..C6 con su test en los tres almacenes, C7 con tramo @@ -164 y C8 en el paso test del gate",
+      "firma": "tests/contrato-de-almacenes",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-106"],
+      "evidencia": [
+        {
+          "comando": "git diff -U0 origin/dev...HEAD -- 'capabase_core/src/store/file-store.ts' ':(exclude).fabrica'",
+          "extracto": "@@ -164,0 +165,2 @@ export class MemoryStore implements Store {"
+        },
+        {
+          "comando": "git diff --stat fb00392dd29d0fc4de0af8f0e2e09a25f6e2728e HEAD -- . ':(exclude).fabrica'",
+          "extracto": "(vacío: ningún archivo de código cambió después del sha que probó el gate)"
+        }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "pnpm --filter @capabase/core exec vitest run test/store-contrato.test.ts",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}
