@@ -73,7 +73,8 @@ import type { EstadoCarpeta, ItemCarpeta, ProveedorCarpeta } from "../types";
 import type { Store } from "../store/store";
 import { FileStore } from "../store/file-store";
 import { type FileStorage, LocalStorage, joinRel } from "../storage/storage";
-import { type LlmGateway, gatewayFromEnv, parseJsonLoose } from "../ai/gateway";
+import { type LlmGateway, gatewayFromEnv, parseJsonLoose, TruncatedResponseError } from "../ai/gateway";
+import { readInGroups, splitText } from "../ai/lectura";
 import { type SourceDoc, findField, localDraft } from "../ai/heuristic";
 import { compareMessages, draftMessages, extractionMessages, observationsMessages, type VisionDoc } from "../ai/prompts";
 import { MOTIVO_FORMATO, isSupported, readDocument, revisarApertura } from "../readers";
@@ -2867,20 +2868,31 @@ export class Capabase {
     let classification: Record<string, string> | undefined;
     let aiValues: Record<string, { value: string | null; source?: string | null; quote?: string | null; confidence?: number; note?: string | null }> | null = null;
     let aiNote: string | undefined;
+    // #108: los datos de un grupo que agotó sus intentos salen del lector local, con el aviso
+    let localKeys = new Set<string>();
+    const localNote = "La lectura con IA falló; se usó el lector local. Revisa con más cuidado.";
     // Con `readIfMissing` (RF-61) el campo también se lee: si el mantenedor no lo trae, vale lo leído
     // Un campo `manual` lo escribe la persona: no se envía a leer
     const toExtract = fields.filter((f) => !f.manual && (!f.fromCatalog || f.fromCatalog.readIfMissing));
     if (this.gateway.configured && toExtract.length && (docs.length || vision.length)) {
-      try {
-        const raw = await this.gateway.chat(
-          extractionMessages({ fields: toExtract, docs, vision, documentTypes: this.pack.documentTypes, domainInstructions: this.pack.extractionInstructions }),
+      const ask = (subset: FieldDef[]) =>
+        this.gateway.chat(
+          extractionMessages({ fields: subset, docs, vision, documentTypes: this.pack.documentTypes, domainInstructions: this.pack.extractionInstructions }),
           { json: true, level: job.params.level },
         );
-        const parsed = parseJsonLoose<{ fields?: typeof aiValues; classification?: Record<string, string> }>(raw);
+      try {
+        const parsed = parseJsonLoose<{ fields?: typeof aiValues; classification?: Record<string, string> }>(await ask(toExtract));
         aiValues = parsed.fields ?? {};
         classification = parsed.classification;
       } catch (e) {
-        aiNote = "La lectura con IA falló; se usó el lector local. Revisa con más cuidado.";
+        if (e instanceof TruncatedResponseError) {
+          // #108: la respuesta llegó cortada; se conserva lo completo y se pide solo lo que falta, por grupos
+          const byKey = new Map(toExtract.map((f) => [f.key, f]));
+          const read = await readInGroups({ keys: toExtract.map((f) => f.key), partial: e.partial, ask: (keys) => ask(keys.map((k) => byKey.get(k)!)) });
+          aiValues = read.values;
+          classification = read.classification;
+          localKeys = new Set(read.local);
+        } else aiNote = localNote;
       }
     }
     const snapshots = job.selectionSnapshots ?? {};
@@ -2897,7 +2909,7 @@ export class Capabase {
       const delMantenedor = f.fromCatalog ? snapshots[f.fromCatalog.catalog]?.[f.fromCatalog.field] : undefined;
       if (f.fromCatalog && (delMantenedor || !f.fromCatalog.readIfMissing)) {
         if (delMantenedor) state = { ...state, value: normalizeValue(f, delMantenedor), origin: "catalog", confidence: 1, sourceName: `Mantenedor: ${this.catalogDef(f.fromCatalog.catalog).singular}` };
-      } else if (aiValues) {
+      } else if (aiValues && !localKeys.has(f.key)) {
         const a = aiValues[f.key];
         const v = a ? normalizeValue(f, a.value) : null;
         const src = a?.source ? docs.find((d) => d.name === a.source) : undefined;
@@ -2916,7 +2928,8 @@ export class Capabase {
       // Correcciones previas del usuario prevalecen
       const p = prev[f.key];
       if (p && p.origin === "user") state = { ...p };
-      if (aiNote && state.origin !== "user" && state.origin !== "catalog") state.note = state.note ?? aiNote;
+      const fieldNote = aiNote ?? (localKeys.has(f.key) ? localNote : undefined);
+      if (fieldNote && state.origin !== "user" && state.origin !== "catalog") state.note = state.note ?? fieldNote;
       if ((state.origin === "ai" || state.origin === "heuristic") && state.value !== null) this.provenance(f, state, docs, job.files, fields);
       // #67 RF-82 · S8: después de la cita y el nivel de lo leído, y antes de las validaciones y los cruces
       if (aceptadas.length && eligibleField(this.pack, f)) state = applyEquivalence(state, f.key, aceptadas);
@@ -3584,7 +3597,7 @@ export class Capabase {
     }
     let blocks: DocBlock[];
     if (this.gateway.configured) {
-      const md = await this.gateway.chat(draftMessages({ template: t, docs, vision, params: job.params, extracted }), { level: job.params.level, temperature: 0.2, maxTokens: 12000 });
+      const md = await this.gateway.chat(draftMessages({ template: t, docs, vision, params: job.params, extracted }), { level: job.params.level, temperature: 0.2 });
       blocks = markdownToBlocks(md);
     } else {
       blocks = localDraft(t, docs, job.params, extracted);
@@ -3846,10 +3859,28 @@ export class Capabase {
       .filter((x) => x.def && x.value)
       .map((x) => ({ key: x.def.key, label: x.def.label, expected: displayValue(x.def, x.value), raw: x.value!, def: x.def }));
 
-    let aiFound: Record<string, { found: string | null; quote?: string | null }> | null = null;
+    type AiFound = Record<string, { found: string | null; quote?: string | null }>;
+    let aiFound: AiFound | null = null;
     if (this.gateway.configured) {
       try {
-        aiFound = parseJsonLoose<{ items: typeof aiFound }>(await this.gateway.chat(compareMessages({ config: cfg, expected, doc, vision }), { json: true, level: "maxima" })).items ?? {};
+        const parts = splitText(r.text);
+        if (parts.length === 1) {
+          aiFound = parseJsonLoose<{ items: AiFound | null }>(await this.gateway.chat(compareMessages({ config: cfg, expected, doc, vision }), { json: true, level: "maxima" })).items ?? {};
+        } else {
+          // #108: un documento largo se coteja parte por parte; cada una busca solo lo que las anteriores no encontraron,
+          // y un dato queda sin encontrar solo después de mirar todas. Si una parte falla, el lector local coteja el texto completo
+          const found: AiFound = {};
+          let pending = expected;
+          for (let k = 0; k < parts.length && pending.length; k++) {
+            const items =
+              parseJsonLoose<{ items: AiFound | null }>(
+                await this.gateway.chat(compareMessages({ config: cfg, expected: pending, doc: { ...doc, text: parts[k] }, vision, part: { k: k + 1, n: parts.length } }), { json: true, level: "maxima" }),
+              ).items ?? {};
+            for (const e of pending) if (items[e.key]?.found) found[e.key] = items[e.key];
+            pending = pending.filter((e) => !found[e.key]);
+          }
+          aiFound = found;
+        }
       } catch {
         aiFound = null;
       }

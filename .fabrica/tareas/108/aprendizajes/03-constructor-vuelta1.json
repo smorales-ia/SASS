@@ -1,0 +1,67 @@
+{
+  "version": 3,
+  "issue": 108,
+  "agente": "constructor",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2027-01-01T17:20:00Z",
+  "paso": "construccion",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/108/01-spec.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/108/02-pruebas.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/108/contexto.md", "util": "parcial" },
+      { "ruta": "capabase_core/test/lectura-ia.test.ts", "util": "si" },
+      { "ruta": "docs/brain/despliegue.md", "seccion": "Variables por servicio", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "constructor-01",
+      "tipo": "regla_aplicada",
+      "resumen": "Un error que lanza el gateway no cita el cuerpo del proveedor: también el SyntaxError de res.json() se cambia por un mensaje fijo, porque Node lo arma con un trozo del cuerpo.",
+      "firma": "secretos/error-con-cuerpo-del-proveedor",
+      "alcance": "plataforma:sentry",
+      "reglas_relacionadas": ["RF-48"],
+      "evidencia": [
+        { "ruta": "capabase_core/src/ai/gateway.ts", "extracto": "res.json().catch(() => { throw new Error(\"La respuesta del servicio de IA no se pudo leer\") })" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -n \"txt.slice\\|respondió \\${res.status}:\" capabase_core/src/ai/gateway.ts sin salida",
+      "severidad": "media",
+      "confianza": "inferida"
+    },
+    {
+      "id": "constructor-02",
+      "tipo": "leccion",
+      "resumen": "Un dato que no debe llegar a un registro pero que el llamador necesita (partial de una respuesta cortada) va como propiedad no enumerable: util.inspect y console.error no lo muestran.",
+      "firma": "secretos/propiedad-no-enumerable-en-error",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "capabase_core/src/ai/gateway.ts", "extracto": "Object.defineProperty(this, \"partial\", { value: partial, enumerable: false, writable: false })" },
+        { "comando": "pnpm exec vitest run test/lectura-ia.test.ts", "extracto": "Tests 18 passed (18)" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-03",
+      "tipo": "regla_aplicada",
+      "resumen": "C2 pedía grep vacío de maxTokens en capabase.ts: se quitó la opción del borrador sin nombrar la palabra en comentarios del motor.",
+      "firma": "spec/criterio-por-grep-vacio",
+      "alcance": "factory",
+      "evidencia": [
+        { "comando": "grep -n \"maxTokens\" capabase_core/src/engine/capabase.ts", "extracto": "(sin salida)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}
