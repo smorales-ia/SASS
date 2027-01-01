@@ -6,11 +6,7 @@
   "vueltas": 0,
   "riesgo": null,
   "bloqueo": null,
-  "espera": {
-    "motivo": "archivos reservados por #136: capabase_core/test/operadores.test.ts",
-    "desde": "2027-01-01T22:21:43.337Z",
-    "ultima": "2027-01-01T22:21:43.337Z"
-  },
+  "espera": null,
   "historial": [
     {
       "etapa": "recepcion",
@@ -35,6 +31,12 @@
       "resultado": "en espera: archivos reservados por #136: capabase_core/test/operadores.test.ts",
       "fecha": "2027-01-01T22:21:43.337Z",
       "sesion": "cse_012gisQLa7qRH3sFbmnYqPTt"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "reanudada",
+      "fecha": "2027-01-01T22:23:12.432Z",
+      "sesion": "cse_012gisQPdkCFD8WUxEsZcRGw"
     }
   ],
   "issue_huella": "d33c34d2cfa04443"
