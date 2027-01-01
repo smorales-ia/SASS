@@ -40,3 +40,21 @@ que responde a una ruta o el lector del núcleo (`src/ai/**`, `src/ingreso/**`).
   un bucle global avanza con un calce vacío. Síntoma: en #65 una vuelta sumó el rótulo del campo a un patrón y hubo que
   volver a trazar su origen hasta el pack; en #94 el lector local armó regex desde los alias del pack y una nueva sobre
   el texto subido (`EXTENDED_LABEL`), revisadas a mano en las dos vueltas. Desde 2027-01-01, #65 · #94.
+- **RO-128 · Una marca que cambia la confirmación de un dato vale en cada lugar del núcleo que la calcula:**
+  `requiresConfirmation` se calcula al leer (`extractFields`), otra vez al revisar (`reviewFields`) y al cambiar la
+  matriz (`confirmacionesPorMatriz`), los tres en `capabase_core/src/engine/capabase.ts`. Una marca nueva de `FieldDef`
+  que la cambia (p. ej. `blankOk`) va en un ayudante único que usan los tres (hoy `vacioOpcional`); la spec los lista
+  con `grep -n "requiresConfirmation =" capabase_core/src/engine/capabase.ts` y pone un criterio que pase por la
+  revisión, no solo por la lectura. Síntoma: en #96 `blankOk` se aplicó al leer y no al revisar, así que un vacío
+  opcional volvía a pedir confirmación al guardar otro dato (vuelta 1 del aprobador); la mezcla con #95 sumó el tercer
+  sitio. Causa: la spec nombraba «el cálculo de requiresConfirmation» como si fuera uno. Desde 2027-01-01, #96.
+- **RO-130 · Un trabajo de la cola que encadena varias llamadas lentas renueva su toma y mira la cancelación entre
+  una y otra:** la toma vence a los 15 min sin renovar (`PLAZO_TOMA_MS`, `capabase_core/src/cola/cola.ts`) y `step()`
+  solo la renueva entre pasos. Un bucle de llamadas a la IA u otro servicio dentro de un paso llama antes de cada una a
+  `seguirEnCurso` (`capabase_core/src/engine/capabase.ts`, por `beforeAsk` de `src/ai/lectura.ts`), que renueva la toma
+  con `cola.renovar` y corta con `CancelError` si el trabajo se canceló o ya no es suyo. Ese corte va fuera del `try`
+  que convierte una falla de la llamada en otro intento o en el lector local, y fuera de la cola (API pública) no actúa.
+  La spec que convierte una llamada en varias dice cómo renueva la toma y qué pasa si se cancela a mitad. Síntoma: en
+  #108 la lectura por grupos y el cotejo por partes podían pasar los 15 min: la cola retomaba el trabajo, la lectura se
+  pagaba dos veces y un documento cancelado seguía llamando al proveedor (vuelta 1 del aprobador). Desde 2027-01-01,
+  #108.
