@@ -2,7 +2,7 @@
   "id": "96",
   "titulo": "Escritura: datos que faltan de mandatario, crédito, inmueble y proyecto",
   "rama": "fabrica/96-escritura-datos-faltan-mandatario",
-  "etapa": "revision",
+  "etapa": "aprobacion",
   "vueltas": 3,
   "riesgo": "alto",
   "bloqueo": null,
@@ -180,6 +180,12 @@
       "etapa": "gate",
       "resultado": "verde",
       "fecha": "2027-01-01T18:17:57.840Z",
+      "sesion": "cse_012gisQQM5sAnjYBeHPgQMSi"
+    },
+    {
+      "etapa": "revision",
+      "resultado": "aprobado 4 · cambios 0 · bloqueante 0",
+      "fecha": "2027-01-01T18:22:09.961Z",
       "sesion": "cse_012gisQQM5sAnjYBeHPgQMSi"
     }
   ],

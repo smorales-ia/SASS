@@ -5,9 +5,9 @@
     {
       "severidad": "baja",
       "archivo": "capabase_core/src/engine/capabase.ts",
-      "linea": 325,
-      "detalle": "`vacioOpcional(f, value)` (`blankOk` y sin valor) se evalúa antes que `required` y `humanReview` en las dos líneas que calculan `requiresConfirmation` (`:2938` al leer y `:3040` tras `reviewFields`): un `FieldDef` con `blankOk: true` y a la vez `required: true` o `humanReview: true` queda vacío sin pedir confirmación, y el tipo (`types.ts:51-55`) no lo impide. En esta vuelta la prueba nueva de C2 (`capabase_core/test/campos-respaldo.test.ts:24,131`, campo `x.d` con `blankOk` + `required`) fija ese comportamiento como contrato. Hoy ningún campo del pack combina las marcas (los 27 de la tabla, `alzante.*`, `apoderado.*`, `mutuaria.representante*` y `DEL_PROYECTO` van sin `required`), así que no hay riesgo en esta rama; es una deuda que el próximo pack pagaría sin aviso (ADR-010).",
-      "sugerencia": "Dejar dicho en el comentario de `blankOk` (`types.ts:51-54`) que no se combina con `required` ni con `humanReview`, o excluir `f.required` de `vacioOpcional` y ajustar el caso `x.d` de la prueba. Opcional; no frena la tarea."
+      "linea": 327,
+      "detalle": "`vacioOpcional(f, value)` (`blankOk` y sin valor) se evalúa antes que `required` y `humanReview` en los tres puntos que calculan `requiresConfirmation`: al leer (`:3049`), tras `reviewFields` (`:3153`) y, desde la mezcla con dev (#95) de esta vuelta 3, en `confirmacionesPorMatriz` (`:348-351`, guarda nueva con `continue`). Un `FieldDef` con `blankOk: true` y a la vez `required: true` o `humanReview: true` quedaría vacío sin pedir confirmación, incluso si la matriz vigente usa ese dato (`isRequiredFor`), y el tipo (`types.ts:61-65`) no lo impide; la prueba `capabase_core/test/campos-respaldo.test.ts:24,131` (campo `x.d`) fija ese comportamiento. Hoy ningún campo del pack combina las marcas (41 `blankOk: true` en `lib/pack.ts`, 0 con `required: true` y 0 con `humanReview: true`; los 13 de `DEL_PROYECTO` van sin `required`), así que no hay riesgo en esta rama; es una deuda que el próximo pack pagaría sin aviso (ADR-010). Misma baja de las vueltas 1 y 2, con una rama más.",
+      "sugerencia": "Dejar dicho en el comentario de `blankOk` (`types.ts:61-64`) que no se combina con `required` ni con `humanReview`, o excluir `f.required`/`f.humanReview` de `vacioOpcional` y ajustar los casos `x.c` y `x.d` de la prueba. Opcional; no frena la tarea."
     }
   ]
 }

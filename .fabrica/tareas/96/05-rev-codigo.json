@@ -5,29 +5,43 @@
     {
       "severidad": "baja",
       "archivo": "capausuario_nicho_juridico/lib/pack.ts",
-      "linea": 315,
-      "detalle": "Sigue abierto de la vuelta 1 (allí media): SIN_EQUIVALENCIA no suma los nombres e identificadores nuevos (RF-82 · S3 de la tarea 67). El aprobador lo descartó en 06-aprobacion.json por estar fuera de §4; no se cuenta de nuevo para el veredicto.",
-      "sugerencia": "No tocar en esta tarea. Va a «Pendientes» del PR como tarea aparte: sumar las 11 claves a SIN_EQUIVALENCIA y a EXCLUIDOS de tests/equivalencias.test.ts."
+      "linea": 143,
+      "detalle": "Cruce con #95 tras la mezcla (fuera de la letra de las specs 95 y 96): el valueMap NACIONALIDAD_FEMENINA y HINT_NACIONALIDAD solo están en comprador, comprador2 y fiador. Las nacionalidades nuevas (mandatario, mutuaria.representanteNacionalidad línea 228 y las dos del representante del vendedor, líneas 41 y 46) pueden imprimir «de nacionalidad chileno».",
+      "sugerencia": "Pendiente del PR (no pide otra vuelta): sumar hint: HINT_NACIONALIDAD y valueMap: NACIONALIDAD_FEMENINA a esos campos, incluidos los de DEL_PROYECTO que se llaman «...Nacionalidad»."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capausuario_nicho_juridico/lib/pack.ts",
+      "linea": 200,
+      "detalle": "Cruce con #95: las tres primas nuevas no llevan keepDecimals (líneas 200 a 202), así que pierden los ceros a la derecha. La spec 96 (S1) pide «todos sus decimales, como credito.dividendo», que desde #95 sí lo lleva. El valor numérico no cambia.",
+      "sugerencia": "Pendiente del PR: agregar keepDecimals: true a seguros.desgravamenPrima, seguros.incendioPrima y seguros.cesantiaPrima."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capausuario_nicho_juridico/lib/pack.ts",
+      "linea": 325,
+      "detalle": "Sigue abierto de la vuelta 1: SIN_EQUIVALENCIA no suma los nombres e identificadores nuevos (RF-82, S3 de la tarea 67). Descartado por el aprobador en 06-aprobacion.json (fuera de §4).",
+      "sugerencia": "No tocar en esta tarea. Pendiente del PR: sumar las 11 claves a SIN_EQUIVALENCIA y a EXCLUIDOS de tests/equivalencias.test.ts."
     },
     {
       "severidad": "baja",
       "archivo": "capausuario_nicho_juridico/app/(app)/operaciones/nueva/page.tsx",
       "linea": 128,
       "detalle": "El banco alzante asociado se propone solo desde choose(); cuando el proyecto lo elige la ODE (readOde), el selector del banco queda vacío. Cumple la letra de la spec («al elegir un proyecto»).",
-      "sugerencia": "Pendiente del PR: sacar la propuesta a una función pura en lib/ y aplicarla también a las selecciones que trae readOde, sin pisar un banco ya elegido."
+      "sugerencia": "Pendiente del PR: aplicar la misma propuesta (función pura en lib/) a las selecciones que trae readOde, sin pisar un banco ya elegido."
     },
     {
       "severidad": "baja",
       "archivo": "capausuario_nicho_juridico/app/(app)/operaciones/lote/page.tsx",
       "linea": 248,
-      "detalle": "Por los requires opcionales, el lote muestra «Banco alzante» y «Apoderado» sin la opción «Sin …». Ya descartado por el aprobador (fuera de alcance).",
+      "detalle": "El lote muestra «Banco alzante» y «Apoderado» sin la opción «Sin …». Ya descartado por el aprobador (fuera de alcance).",
       "sugerencia": "Pendiente del PR: ofrecer «Sin {rótulo}» en los selectores con r.required === false del lote."
     },
     {
       "severidad": "baja",
       "archivo": "capausuario_nicho_juridico/lib/pack.ts",
-      "linea": 217,
-      "detalle": "[\"Femenino\", \"Masculino\"] sigue escrito en cinco sitios (líneas 51, 116, 132, 217 y 704), tres de ellos de esta tarea (FA-55).",
+      "linea": 227,
+      "detalle": "[\"Femenino\", \"Masculino\"] sigue escrito en cinco sitios (líneas 60, 126, 142, 227 y 715), tres de ellos de esta tarea (FA-55).",
       "sugerencia": "Opcional: declarar una constante TRATAMIENTOS junto a TIPOS_CEDULA y usarla en los cinco."
     }
   ]
