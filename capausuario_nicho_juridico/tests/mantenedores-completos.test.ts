@@ -70,15 +70,16 @@ describe("RF-61 · nicho jurídico", () => {
 
     const proyectos = catalogo("proyectos");
     const anteriores = ["nombre", "comuna", "conservador", "antecedentes", "deslindes", "superficieTerreno", "superficieConstruida", "representanteVendedor", "representanteVendedorRut", "personeriaVendedor"];
-    expect(proyectos.fields.map((f) => f.key)).toEqual([...anteriores, "mutuarias", "vendedor", "vendedorRut", "unidades"]);
-    expect(proyectos.fields.slice(10).map(forma)).toEqual([
+    // RO-99: las 14 claves anteriores, en orden; lo que se agrega después lo prueba su tarea
+    expect(proyectos.fields.slice(0, 14).map((f) => f.key)).toEqual([...anteriores, "mutuarias", "vendedor", "vendedorRut", "unidades"]);
+    expect(proyectos.fields.slice(10, 14).map(forma)).toEqual([
       ["mutuarias", "Mutuarias asociadas", "refs", false],
       ["vendedor", "Vendedor (razón social)", "text", false],
       ["vendedorRut", "RUT del vendedor", "rut", false],
       ["unidades", "Unidades", "rows", false],
     ]);
     expect(proyectos.fields[10].ref?.catalog).toBe("mutuarias");
-    expect(proyectos.fields[13].columns?.map(forma)).toEqual([
+    expect(proyectos.fields[13].columns?.slice(0, 3).map(forma)).toEqual([
       ["unidad", "Unidad", "text", true],
       ["direccion", "Dirección", "text", false],
       ["rol", "Rol de avalúo", "text", false],
@@ -152,14 +153,22 @@ describe("RF-61 · nicho jurídico", () => {
     expect(b.fields["inmueble.direccion"]).toMatchObject({ value: "Pasaje Prueba 123", origin: "catalog" });
   }, 60_000);
 
-  it("C22 · bancos y apoderados solo se mantienen", () => {
-    const soloMantienen = ["bancos-alzantes", "apoderados"];
-    // gemelo de presencia: los dos mantenedores existen
-    expect((pack.catalogs ?? []).map((c) => c.id)).toEqual(expect.arrayContaining(soloMantienen));
-    for (const id of ["escritura", "informe-final-cierre"]) {
-      expect(pack.templates.find((t) => t.id === id)?.requires?.map((r) => r.catalog), id).toEqual(["mutuarias", "proyectos"]);
+  it("C22 · bancos y apoderados se eligen solo en la escritura", () => {
+    const opcionales = ["bancos-alzantes", "apoderados"];
+    expect((pack.catalogs ?? []).map((c) => c.id)).toEqual(expect.arrayContaining(opcionales));
+    const requiere = (id: string) => pack.templates.find((t) => t.id === id)?.requires?.map((r) => [r.catalog, r.required !== false]);
+    expect(requiere("escritura")).toEqual([
+      ["mutuarias", true],
+      ["proyectos", true],
+      ["bancos-alzantes", false],
+      ["apoderados", false],
+    ]);
+    expect(requiere("informe-final-cierre")).toEqual([
+      ["mutuarias", true],
+      ["proyectos", true],
+    ]);
+    for (const t of pack.templates.filter((x) => x.id !== "escritura")) {
+      for (const r of t.requires ?? []) expect(opcionales, t.id).not.toContain(r.catalog);
     }
-    for (const t of pack.templates) for (const r of t.requires ?? []) expect(soloMantienen, t.id).not.toContain(r.catalog);
-    for (const f of pack.fields) expect(soloMantienen, f.key).not.toContain(f.fromCatalog?.catalog);
   });
 });
