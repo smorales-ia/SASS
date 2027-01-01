@@ -1,0 +1,49 @@
+{
+  "version": 3,
+  "agente": "recepcion",
+  "modelo": "claude-haiku-5-5",
+  "fecha": "2026-12-29T18:10:00Z",
+  "paso": "recepcion",
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Carpeta de una tarea, §Candado por agente, §Contrato de riesgo", "util": "si" },
+      { "ruta": "CLAUDE.md", "seccion": "Reglas de oro", "util": "si" },
+      { "ruta": "docs/brain/INDICE.md", "seccion": "tabla de temas", "util": "parcial" },
+      { "ruta": "docs/brain/decisiones/ADR-013-gateway-ia-y-lector-local.md", "util": "si" },
+      { "ruta": "docs/brain/decisiones/ADR-045-interfaz-generica-v2.md", "util": "parcial" },
+      { "ruta": "docs/brain/spec-mapa.md", "seccion": "filas RF-63, RF-65, RN-10", "util": "si" },
+      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "seccion": "§1.13 líneas 180-196", "util": "si" },
+      { "ruta": "factory.config.json", "seccion": "commits.tipos, interfaces", "util": "si" },
+      { "ruta": ".fabrica/plantillas/00-recepcion.md", "util": "si" },
+      { "ruta": ".fabrica/aprendizajes.schema.json", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Qué fila del INDICE cubre capabase_core/src/ai/ (lector local, heuristic.ts)?",
+        "donde_busco": ["docs/brain/INDICE.md", "Grep de capabase_core en docs/brain"],
+        "respuesta_hallada_en": "Glob de capabase_core/src/ai/ y Grep de «heuristic» en el código"
+      },
+      {
+        "pregunta": "¿Dónde está la carpeta de muestras del nicho genérico que cita C6?",
+        "donde_busco": ["Glob capausuario_nicho_generico/muestras/**", "Glob */muestras/**"],
+        "respuesta_hallada_en": "no existe en el repo"
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "recepcion-01",
+      "tipo": "dato_brain_falso",
+      "resumen": "El issue cita RN-10 para «vacío antes que equivocado», pero la RN-10 de la Spec trata de la matriz vigente.",
+      "firma": "spec/rn-mal-citada",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "linea": 182, "extracto": "RN-10 · La escritura sale solo de una matriz vigente..." }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

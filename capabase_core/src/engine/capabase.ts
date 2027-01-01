@@ -2908,7 +2908,8 @@ export class Capabase {
         const fileId = src?.fileId ?? (a?.source ? job.files.find((x) => x.name === a.source)?.id : undefined);
         state = { ...state, value: v, origin: "ai", confidence: v ? conf : 0, sourceFileId: fileId, sourceName: src?.name ?? a?.source ?? undefined, quote: a?.quote ?? undefined, note: a?.note ?? undefined };
       } else {
-        const found = findField(f, docs);
+        // los rótulos de los demás campos de la plantilla no son dato de este (tarea #94)
+        const found = findField(f, docs, fields);
         if (found) state = { ...state, value: found.value, origin: "heuristic", confidence: found.confidence, sourceFileId: found.fileId, sourceName: found.fileName, quote: found.quote };
       }
       if (state.value === null && f.defaultValue !== undefined) state = { ...state, value: f.defaultValue, origin: "default", confidence: 0.6 };
@@ -2916,7 +2917,7 @@ export class Capabase {
       const p = prev[f.key];
       if (p && p.origin === "user") state = { ...p };
       if (aiNote && state.origin !== "user" && state.origin !== "catalog") state.note = state.note ?? aiNote;
-      if ((state.origin === "ai" || state.origin === "heuristic") && state.value !== null) this.provenance(f, state, docs, job.files);
+      if ((state.origin === "ai" || state.origin === "heuristic") && state.value !== null) this.provenance(f, state, docs, job.files, fields);
       // #67 RF-82 · S8: después de la cita y el nivel de lo leído, y antes de las validaciones y los cruces
       if (aceptadas.length && eligibleField(this.pack, f)) state = applyEquivalence(state, f.key, aceptadas);
       result[f.key] = state;
@@ -2942,8 +2943,9 @@ export class Capabase {
    * Página y nivel de un dato leído (RF-65), con reglas fijas y sin IA. Cita literal: la cita está en el texto de su
    * documento. Formato válido: `validFormat`. Acuerdo: ningún otro documento da, con el lector local, otro valor (las
    * lecturas débiles, confianza < 0,5, no cuentan: igual que en los cruces de RF-64). Una imagen es su página 1.
+   * `fields` son los campos de la plantilla: el rótulo de otro campo no cuenta como desacuerdo (tarea #94).
    */
-  private provenance(f: FieldDef, st: FieldState, docs: SourceDoc[], files: StoredFile[]) {
+  private provenance(f: FieldDef, st: FieldState, docs: SourceDoc[], files: StoredFile[], fields: FieldDef[]) {
     const doc = st.sourceFileId ? docs.find((d) => d.fileId === st.sourceFileId) : undefined;
     const file = st.sourceFileId ? files.find((x) => x.id === st.sourceFileId) : undefined;
     const imagen = !doc && !!file && isImageName(file.name);
@@ -2951,7 +2953,7 @@ export class Capabase {
     if (page !== undefined) st.page = page;
     const agreement = docs.every((d) => {
       if (d.fileId === st.sourceFileId) return true;
-      const r = findField(f, [d]);
+      const r = findField(f, [d], fields);
       return !r?.value || r.confidence < CONFIANZA_MINIMA_DE_LECTURA || sameReadValue(f, r.value, st.value!);
     });
     st.level = readingLevel({ literal: !!doc && quoteInText(doc.text, st.quote), validFormat: validFormat(f, st.value), agreement });

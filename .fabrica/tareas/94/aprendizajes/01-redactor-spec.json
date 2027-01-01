@@ -1,0 +1,100 @@
+{
+  "version": 3,
+  "issue": 94,
+  "agente": "redactor-spec",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-29T18:30:00Z",
+  "paso": "spec",
+  "lecturas": {
+    "archivos": [
+      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "seccion": "§1.13 RN-10, RF-63, RF-64, RF-65", "util": "parcial" },
+      { "ruta": "docs/brain/decisiones/ADR-013-gateway-ia-y-lector-local.md", "util": "si" },
+      { "ruta": "docs/brain/decisiones/ADR-045-interfaz-generica-v2.md", "util": "parcial" },
+      { "ruta": "docs/brain/reglas/tests.md", "seccion": "RO-99", "util": "si" },
+      { "ruta": "capabase_core/src/ai/heuristic.ts", "util": "si" },
+      { "ruta": "capabase_core/src/engine/capabase.ts", "seccion": "2842-2907", "util": "si" },
+      { "ruta": "capabase_core/src/engine/cross-check.ts", "util": "si" },
+      { "ruta": "capabase_core/src/ingreso/propuesta.ts", "seccion": "otherLabel", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/lib/pack.ts", "seccion": "aliases de los campos del issue", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/tests/flujo-escritura.test.ts", "seccion": "C25", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Qué regla de la Spec describe el lector local por rótulos y la regla «ante la duda, vacío»?",
+        "donde_busco": ["docs/brain/spec-mapa.md", "Spec §1.13", "docs/brain/INDICE.md"],
+        "respuesta_hallada_en": "CLAUDE.md «Reglas de oro» y ADR-013; ninguna RF ni el INDICE tienen fila para capabase_core/src/ai/"
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "redactor-spec-01",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "El issue #94 cita RN-10 y RF-63 como fuente, pero RN-10 trata de la matriz vigente y RF-63 de archivos dañados o con clave.",
+      "sintoma": "Requisitos del issue que no describen el cambio pedido; la regla «ante la duda, vacío» está en CLAUDE.md, no en RN-10.",
+      "solucion": "La spec cita CLAUDE.md, ADR-013, RF-64 y RF-65 y deja la cita como P1 no bloqueante.",
+      "firma": "spec/cita-de-requisito-equivocada",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RN-10", "RF-63", "RF-65"],
+      "evidencia": [
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "linea": 182, "extracto": "RN-10 | La escritura sale solo de una matriz vigente de la mutuaria de la operación." },
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "linea": 193, "extracto": "RF-63 | Insumos completos. Al subir se rechaza un archivo dañado o con clave" },
+        { "ruta": ".fabrica/tareas/94/issue.md", "linea": 31, "extracto": "Ante la duda, vacío. Un campo vacío es mejor que uno equivocado (RN-10)." }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-02",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "La Spec no escribe las reglas del lector local por rótulos (signos, rótulo de otro campo, rótulo extendido); solo el issue #94 las fija.",
+      "sintoma": "Las reglas R1–R4 de la spec salen del issue y de CLAUDE.md; ninguna RF las nombra.",
+      "solucion": "Quedan en «Fuera de la Spec»; si el responsable quiere que sean contrato, van a una RF o a un ADR.",
+      "firma": "spec/lector-local-sin-requisito",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["ADR-013", "RF-65"],
+      "evidencia": [
+        { "ruta": "docs/brain/decisiones/ADR-013-gateway-ia-y-lector-local.md", "linea": 8, "extracto": "Sin clave, el núcleo usa su lector local (rótulo → valor en texto y planillas)" }
+      ],
+      "destino_sugerido": "adr",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-03",
+      "tipo": "dato_brain_falso",
+      "resumen": "La recepción estimó riesgo bajo, pero el arreglo exige pasar los campos desde engine/capabase.ts y engine/cross-check.ts: riesgo alto del proyecto.",
+      "sintoma": "findField solo recibe el campo; los rótulos de otros campos tienen que llegar desde sus llamadas en engine/.",
+      "causa_raiz": "La recepción midió solo el archivo del lector (ai/heuristic.ts) y no a quién lo llama.",
+      "prevencion": "Medir los llamadores (Grep «findField(») antes de estimar el riesgo de un cambio de firma.",
+      "firma": "spec/riesgo-por-llamadores",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 2863, "extracto": "const found = findField(f, docs);" },
+        { "ruta": ".fabrica/tareas/94/00-recepcion.md", "linea": 24, "extracto": "**bajo.** Toca `capabase_core/src/ai/**`" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Grep -n \"findField\\(\" capabase_core/src",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-04",
+      "tipo": "leccion",
+      "resumen": "El redactor no tenía Bash: los comandos de C11 y C12 se escribieron sin correrlos; el probador o el auditor los confirma.",
+      "firma": "spec/criterio-comando-sin-correr",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/94/01-spec.md", "extracto": "C11 · git diff origin/dev...HEAD -U0 -- capabase_core/src ':(exclude).fabrica' | grep '^+' | grep -ciE ..." }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}
