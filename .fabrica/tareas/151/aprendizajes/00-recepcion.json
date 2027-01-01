@@ -1,0 +1,46 @@
+{
+  "version": 3,
+  "agente": "recepcion",
+  "modelo": "claude-haiku-5-5",
+  "fecha": "2027-01-01T22:30:00Z",
+  "paso": "recepcion",
+  "issue": 151,
+  "lecturas": {
+    "archivos": [
+      { "ruta": "CLAUDE.md", "seccion": "Reglas de oro", "util": "si" },
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Carpeta de una tarea y Candado", "util": "si" },
+      { "ruta": "docs/brain/INDICE.md", "seccion": "filas de Términos, Baja y Ley 21.719", "util": "si" },
+      { "ruta": "docs/brain/reglas/ui.md", "seccion": "títulos RO", "util": "no" },
+      { "ruta": "docs/brain/reglas/capa-servidor.md", "seccion": "títulos RO", "util": "no" },
+      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_1.md", "seccion": "§1.12 línea 177, RF-55", "util": "si" },
+      { "ruta": "docs/brain/spec-mapa.md", "seccion": "filas RF-55 y §1.12", "util": "si" },
+      { "ruta": ".claude/skills/reglas-proyecto/SKILL.md", "seccion": "§Mensajes", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Qué archivo de prueba es el de #115 (lib/legal.test.ts o la raíz del nicho)?",
+        "donde_busco": ["docs/brain/INDICE.md", "capausuario_nicho_juridico/lib/"]
+      },
+      {
+        "pregunta": "¿Dónde está la redacción literal de la Ley 21.719 vigente desde el 1-dic-2026?",
+        "donde_busco": ["docs/brain/INDICE.md", "capabase_core/docs/PRIVACIDAD.md"]
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "recepcion-01",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "El pedido pide una redacción legal vigente que no trae el issue y deja a elección la definición de «no disponible».",
+      "firma": "proyecto/textos-legales-pendientes",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/151/issue.md", "linea": 24, "extracto": "Devolución por servicio no disponible: definir 24 horas o quitar la parte proporcional" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida",
+      "alcance": "proyecto"
+    }
+  ]
+}

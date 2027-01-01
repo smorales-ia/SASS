@@ -1,0 +1,42 @@
+{
+  "version": 3,
+  "issue": 151,
+  "agente": "director",
+  "modelo": "claude-opus-5-5",
+  "sesion": "cse_012gisQNdVnCE9jrQZ8R69hz",
+  "fecha": "2027-01-01T22:20:00Z",
+  "paso": "recepcion",
+  "operacion": {
+    "minutos": 7,
+    "relanzados": [],
+    "bloqueos_guardia": []
+  },
+  "lecturas": {
+    "archivos": [],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "director-01",
+      "tipo": "leccion",
+      "resumen": "La recepción bloqueó toda la tarea por dos puntos de producto aunque los otros cinco no dependían de ellos.",
+      "firma": "factory/bloqueo-parcial-en-recepcion",
+      "alcance": "factory",
+      "reglas_relacionadas": [],
+      "fuga": false,
+      "evidencia": [
+        {
+          "comando": "node scripts/fabrica/estado.mjs avanzar 151 recepcion ok",
+          "extracto": "00-recepcion.md declara BLOQUEADO: usa «bloquear» con su motivo"
+        }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida",
+      "sintoma": "avanzar recepcion rechaza por BLOQUEADO y la tarea entera se detiene en la etapa 0.",
+      "causa_raiz": "La recepción solo puede declarar BLOQUEADO para toda la tarea; no hay forma de marcar criterios puntuales como pendientes.",
+      "prevencion": "Permitir que la recepción marque dudas bloqueantes por punto y que la spec construya el resto con supuestos escritos."
+    }
+  ]
+}
