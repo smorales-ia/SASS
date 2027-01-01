@@ -80,9 +80,9 @@ borrador → documentos_cargados → extrayendo → pendiente_revision → gener
 
 | Tema | Qué se necesita | Dónde se enchufa |
 |---|---|---|
-| IA en producción | `LLM_API_KEY` y `LLM_MODEL` (OpenRouter u otro compatible) | `.env` de cada app |
-| Base de datos administrada | `DATABASE_URL` de Postgres/Supabase (adaptador listo: `PostgresStore`, ADR-029) | `.env` de cada app |
-| Archivos en la nube | `STORAGE_S3_BUCKET` y credenciales S3 (Supabase Storage, R2, AWS S3, MinIO; adaptador listo: `S3Storage`, ADR-030) | `.env` de cada app |
+| IA en producción | `LLM_API_KEY` y `LLM_MODEL` (OpenRouter u otro compatible) | variables del servicio: Doppler o panel de Railway (`docs/brain/despliegue.md`) |
+| Base de datos administrada | `DATABASE_URL` de Postgres/Supabase (adaptador listo: `PostgresStore`, ADR-029) | variables del servicio: Doppler o panel de Railway (`docs/brain/despliegue.md`) |
+| Archivos en la nube | `STORAGE_S3_BUCKET` y credenciales S3 (Supabase Storage, R2, AWS S3, MinIO; adaptador listo: `S3Storage`, ADR-030) | variables del servicio: Doppler o panel de Railway (`docs/brain/despliegue.md`) |
 | OneDrive / Google Drive del cliente | App registrada en Microsoft Graph / Google | nuevo adaptador `FileStorage` |
 | Correo (visto bueno automático, avisos) | Cuenta de Google Workspace / SMTP | borde con n8n o adaptador de correo |
 | Despliegue | Cuenta en Railway u otro hosting Node | `pnpm build` + `pnpm start` por app |
