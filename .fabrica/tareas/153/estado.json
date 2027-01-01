@@ -1,0 +1,18 @@
+{
+  "id": "153",
+  "titulo": "Enlace de alta de operador: nunca en el log y en la respuesta solo fuera de producción (RF-14)",
+  "rama": "fabrica/153-enlace-alta-operador-log",
+  "etapa": "recepcion",
+  "vueltas": 0,
+  "riesgo": null,
+  "bloqueo": null,
+  "espera": null,
+  "historial": [
+    {
+      "etapa": "recepcion",
+      "resultado": "iniciada",
+      "fecha": "2027-01-01T22:16:03.979Z",
+      "sesion": "cse_012gisQLa7qRH3sFbmnYqPTt"
+    }
+  ]
+}
