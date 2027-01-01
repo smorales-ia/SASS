@@ -3,24 +3,23 @@
   "issue": 96,
   "agente": "auditor-ciego",
   "modelo": "claude-fable-5-1",
-  "fecha": "2027-01-01T18:05:00Z",
-  "paso": "auditoria-vuelta-2",
-  "vuelta": 2,
+  "fecha": "2027-01-01T18:40:00Z",
+  "paso": "auditoria-vuelta-3",
+  "vuelta": 3,
   "lecturas": {
     "archivos": [
-      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Carpeta de una tarea · Candado · Carril", "util": "si" },
-      { "ruta": ".fabrica/tareas/96/01-spec.md", "seccion": "§3 alcance · §4 archivos · §5 C1–C22", "util": "si" },
-      { "ruta": "docs/brain/spec-mapa.md", "seccion": "§1.13 RF-60, RF-61, RF-63", "util": "si" },
-      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "seccion": "§1.13 (líneas 178-197)", "util": "parcial" },
-      { "ruta": "docs/brain/reglas/tests.md", "seccion": "RO-99", "util": "si" },
-      { "ruta": "docs/brain/reglas/capa-servidor.md", "seccion": "RO-118", "util": "parcial" },
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Carpeta de una tarea · Candado · Carril · Dónde se compila", "util": "si" },
+      { "ruta": ".fabrica/tareas/96/01-spec.md", "seccion": "§3 alcance · §4 archivos · §5 C1–C22 · §6 S1, S10, S12", "util": "si" },
+      { "ruta": ".fabrica/tareas/96/08-auditoria.md", "seccion": "mi veredicto de la vuelta 2, para medir solo lo que cambió después", "util": "si" },
+      { "ruta": "docs/brain/spec-mapa.md", "seccion": "§1.13 RF-58, RF-60, RF-61, RF-63, RF-65, RN-10, RN-12", "util": "si" },
+      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "seccion": "§1.13 (líneas 188-196)", "util": "si" },
       { "ruta": ".fabrica/aprendizajes.schema.json", "util": "si" }
     ],
     "no_encontrado": [
       {
-        "pregunta": "¿Dónde dice el brain qué literal usa la app para vaciar un campo enum opcional en un formulario (equivalente a «Sin {rótulo}»)?",
-        "donde_busco": ["docs/brain/INDICE.md", ".claude/skills/reglas-proyecto/SKILL.md", ".claude/skills/stack-app/SKILL.md"],
-        "respuesta_hallada_en": "No existe: capausuario_nicho_juridico/app/(app)/mantenedores/page.tsx:308 lo inventa («Sin elegir»); la spec solo fija el placeholder."
+        "pregunta": "¿Qué cambió en la rama entre mi PASA anterior y esta vuelta, sin leer los informes 03–07?",
+        "donde_busco": [".claude/skills/fabrica/referencia.md", "docs/brain/INDICE.md"],
+        "respuesta_hallada_en": "git: `git diff <sha de mi 08 anterior>...HEAD -- . ':(exclude).fabrica'` y `git show <commit de la vuelta> -- . ':(exclude).fabrica'`; el commit de la vuelta 3 resultó ser la mezcla de dev tras #95."
       }
     ]
   },
@@ -28,55 +27,55 @@
     {
       "id": "auditor-01",
       "tipo": "leccion",
-      "resumen": "Un enum opcional en un formulario necesita una opción para vaciarlo; la spec dio el placeholder pero no ese literal y el constructor lo inventó («Sin elegir»).",
-      "sintoma": "app/(app)/mantenedores/page.tsx:308 agrega la opción «Sin elegir» sin cita en la spec; la spec de #96 §3 solo fija «Elige una opción» y el patrón «Sin {rótulo}» para Nueva operación.",
-      "causa_raiz": "La spec describe el control (Select de enum) pero no el camino de «dejar en blanco», que en un campo opcional existe siempre.",
-      "prevencion": "Cuando una spec pide un Select para un campo opcional, que fije también el literal de la opción vacía (p. ej. «Sin {rótulo}» o uno único de la app).",
-      "firma": "spec/literal-opcion-vacia-select",
-      "alcance": "proyecto",
-      "reglas_relacionadas": ["RF-61", "ADR-010"],
+      "resumen": "En una vuelta posterior a una mezcla con dev, el auditor acota su sospecha con `git diff <su 08 anterior>...HEAD ':(exclude).fabrica'` y mide los puntos donde las dos tareas se juntan.",
+      "sintoma": "El commit «vuelta 3» de #96 era la mezcla de dev con #95: 26 archivos cambiados frente a mi PASA anterior, pero solo 18 frente a origin/dev. Los dos cambios se juntan en capabase.ts:3153 (vacioOpcional + isRequiredFor) y :347-350 (confirmacionesPorMatriz con blankOk).",
+      "causa_raiz": "Dos tareas en paralelo (S12 de la spec) compartían capabase.ts, types.ts y pack.ts; la mezcla rehace a mano las líneas en conflicto y ese es el lugar con más riesgo de perder un comportamiento.",
+      "prevencion": "Tras una mezcla con la rama de integración, leer el `git show` del commit de mezcla (sin .fabrica) y comprobar que cada regla propia de la tarea sigue en cada rama del condicional que se juntó; volver a correr las pruebas de las dos tareas (aquí: campos-respaldo y obligatorios-por-matriz).",
+      "firma": "git/mezcla-integracion-auditor",
+      "alcance": "factory",
+      "candidata_fabrica": true,
       "fuga": false,
       "evidencia": [
-        { "ruta": "capausuario_nicho_juridico/app/(app)/mantenedores/page.tsx", "linea": 308, "extracto": "{!f.required ? <SelectItem value={SIN_ELEGIR}>Sin elegir</SelectItem> : null}" },
-        { "ruta": ".fabrica/tareas/96/01-spec.md", "linea": 184, "extracto": "en el editor de un ítem, un campo `enum` se elige con el `Select` de la app (placeholder «Elige una opción», como en `field-row.tsx`), de ancho completo" }
+        { "comando": "git diff f41790c...HEAD --stat -- . ':(exclude).fabrica'", "extracto": "26 files changed, 1117 insertions(+), 71 deletions(-) (todos de #95 salvo las 2 líneas de unión en capabase.ts)" },
+        { "comando": "git diff --stat origin/dev...HEAD -- . ':(exclude).fabrica'", "extracto": "18 files changed, 1144 insertions(+), 48 deletions(-)" },
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 3153, "extracto": "else if (!vacioOpcional(f, st.value) && (f.humanReview || (isRequiredFor(f, unused ?? []) && !st.value))) st.requiresConfirmation = true;" }
       ],
       "destino_sugerido": "ampliar_regla",
-      "destino_ruta": ".claude/skills/spec-factory/SKILL.md",
+      "destino_ruta": ".claude/agents/auditor-ciego.md",
       "verificable_con_codigo": false,
-      "severidad": "baja",
+      "severidad": "media",
       "confianza": "medida"
     },
     {
       "id": "auditor-02",
       "tipo": "regla_aplicada",
-      "resumen": "RO-99 aplicada: las pruebas que fijaban listas enteras (requires, claves de Mutuarias, campos de Proyectos) pasaron a comprobar orden o prefijo, y la suite vieja siguió en verde al agregar 56 campos.",
-      "firma": "tests/listas-fijadas-a-mano",
+      "resumen": "El editor de mantenedores manda `\"\"` por cada campo no tocado; `cleanCatalogData` lo salta, así que sumar un `enum` opcional no rompe el guardado de ítems viejos (C22: lo guardado antes abre y genera igual).",
+      "firma": "api/enum-opcional-vacio-mantenedor",
       "alcance": "proyecto",
-      "reglas_relacionadas": ["RO-99"],
+      "reglas_relacionadas": ["RF-61"],
       "fuga": false,
       "evidencia": [
-        { "ruta": "capausuario_nicho_juridico/tests/mantenedores-completos.test.ts", "linea": 74, "extracto": "expect(proyectos.fields.slice(0, 14).map((f) => f.key)).toEqual([...anteriores, \"mutuarias\", \"vendedor\", \"vendedorRut\", \"unidades\"]);" },
-        { "ruta": "capausuario_nicho_juridico/lib/insumos.test.ts", "linea": 107, "extracto": "expect(campos.map((f) => f.key).filter((k) => claves.includes(k))).toEqual(claves);" },
-        { "comando": "TZ=UTC pnpm test", "extracto": "capausuario_nicho_juridico test: Test Files 47 passed (47) · Tests 202 passed (202) · EXIT=0" }
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 1415, "extracto": "if (v === undefined || v === null || v === \"\") continue;" },
+        { "ruta": "capausuario_nicho_juridico/app/(app)/mantenedores/page.tsx", "linea": 253, "extracto": "payload[f.key] = v;" }
       ],
       "destino_sugerido": "ninguno",
       "verificable_con_codigo": true,
-      "propuesta_verificacion": "grep -c \"solo se mantienen\" capausuario_nicho_juridico/tests/mantenedores-completos.test.ts → 0",
+      "propuesta_verificacion": "Prueba del nicho: updateCatalogItem de la mutuaria de la semilla con { representanteGenero: \"\" } responde 200 y no guarda la clave.",
       "severidad": "baja",
       "confianza": "medida"
     },
     {
       "id": "auditor-03",
       "tipo": "leccion",
-      "resumen": "El hook de ceguera bloqueó un `ls` de la carpeta de la tarea; nombrar el archivo exacto (01-spec.md, 08-*) basta y no hay que rodearlo.",
-      "sintoma": "Bash `ls .fabrica/tareas/96/` → «Bloqueado por la ceguera del auditor (.claude/hooks/ceguera.mjs)».",
-      "causa_raiz": "Quise ver si ya existía una captura 08-* previa; la carpeta tiene informes ajenos, así que el hook la cierra entera.",
-      "prevencion": "El auditor comprueba su propia captura con `test -f <ruta exacta>` en su propia llamada (FA-137), nunca listando la carpeta.",
-      "firma": "factory/ceguera-listar-carpeta",
+      "resumen": "Un Grep con `output_mode: content` sobre la raíz del repo lo bloquea la ceguera aunque el patrón sea de código: hay que acotar `path` o `glob` a rutas de código desde el primer intento.",
+      "sintoma": "Grep `fromCatalog[?!]?\\.field` sobre /home/user/SASS → «Bloqueado por la ceguera del auditor: esa búsqueda con contenido abarca .fabrica/».",
+      "causa_raiz": "El hook cierra cualquier búsqueda con contenido que pueda tocar .fabrica/; un `glob` de exclusión no basta.",
+      "prevencion": "El auditor busca con `path` en capabase_core/src, capausuario_nicho_*/ o un `glob` de paquetes, nunca desde la raíz.",
+      "firma": "factory/ceguera-grep-raiz",
       "alcance": "factory",
       "fuga": false,
       "evidencia": [
-        { "comando": "ls .fabrica/tareas/96/", "extracto": "PreToolUse:Bash hook error: Bloqueado por la ceguera del auditor (.claude/hooks/ceguera.mjs): «.fabrica/tareas/96/» es una carpeta con informes que el auditor ciego no lee: nombra el archivo exacto" }
+        { "comando": "Grep pattern=fromCatalog[?!]?\\.field path=/home/user/SASS glob=!**/node_modules/** output_mode=content", "extracto": "PreToolUse:Grep hook error: Bloqueado por la ceguera del auditor (.claude/hooks/ceguera.mjs): esa búsqueda con contenido abarca .fabrica/" }
       ],
       "destino_sugerido": "ninguno",
       "verificable_con_codigo": true,
