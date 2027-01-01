@@ -13,6 +13,7 @@ import { Capabase, LocalGateway, LocalStorage, MemoryStore, createHandlers } fro
 import { listTokens } from "../src/auth/tokens";
 import type { Pack } from "../src/types";
 import { entrarComoOperador } from "./ayudantes/operador";
+import { correoCon } from "./ayudantes/correos";
 
 const APP_URL = "https://app.example.com";
 const MARCA_ENLACE = "plataforma/alta?t=";
@@ -67,6 +68,12 @@ async function motor(variables: Record<string, string>): Promise<Capabase> {
 /** El texto plano del correo enviado: `textContent` en Brevo, `texto` en el webhook */
 const textoDe = (e: Envio) => String(e.cuerpo.textContent ?? e.cuerpo.texto ?? "");
 const paraDe = (e: Envio) => (e.cuerpo.to as Array<{ email: string }> | undefined)?.[0]?.email ?? e.cuerpo.para;
+
+/** El asunto del correo enviado: `subject` en Brevo, `asunto` en el webhook */
+const asuntoDe = (e: Envio) => String(e.cuerpo.subject ?? e.cuerpo.asunto ?? "");
+const ASUNTO_ALTA = "Tu acceso a la consola de Producto Prueba";
+/** La petición del correo de alta a `para`, buscada por asunto y destinatario del cuerpo, no por posición (RO-99) */
+const altaA = (para: string) => correoCon(envios.map((e) => ({ para: String(paraDe(e)), asunto: asuntoDe(e), envio: e })), { asunto: ASUNTO_ALTA, para }).envio;
 
 /** El token del enlace que viaja en el correo; falla si el enlace no está */
 function tokenDe(e: Envio): string {
@@ -133,10 +140,11 @@ describe("RF-14 · el enlace de alta con un proveedor de correo real", () => {
 
     expect(app.correo.proveedor).toBe("brevo");
     expect(envios).toHaveLength(1);
-    expect(envios[0].url).toBe(URL_BREVO);
-    expect(paraDe(envios[0])).toBe(OPERADORA);
-    const token = tokenDe(envios[0]);
-    expect(String(envios[0].cuerpo.textContent)).toContain(`${APP_URL}/${MARCA_ENLACE}${token}`);
+    const envio = altaA(OPERADORA);
+    expect(envio.url).toBe(URL_BREVO);
+    expect(paraDe(envio)).toBe(OPERADORA);
+    const token = tokenDe(envio);
+    expect(String(envio.cuerpo.textContent)).toContain(`${APP_URL}/${MARCA_ENLACE}${token}`);
     sinEnlace(registro, token);
     expect(await coleccion(app, "tokens")).toEqual([
       expect.objectContaining({ tipo: "alta_operador", email: OPERADORA, hash: createHash("sha256").update(token).digest("hex") }),
@@ -152,10 +160,11 @@ describe("RF-14 · el enlace de alta con un proveedor de correo real", () => {
 
     expect(app.correo.proveedor).toBe("webhook");
     expect(envios).toHaveLength(1);
-    expect(envios[0].url).toBe(URL_WEBHOOK);
-    expect(envios[0].cuerpo.para).toBe(OPERADORA);
-    const token = tokenDe(envios[0]);
-    expect(String(envios[0].cuerpo.texto)).toContain(`${APP_URL}/${MARCA_ENLACE}${token}`);
+    const envio = altaA(OPERADORA);
+    expect(envio.url).toBe(URL_WEBHOOK);
+    expect(envio.cuerpo.para).toBe(OPERADORA);
+    const token = tokenDe(envio);
+    expect(String(envio.cuerpo.texto)).toContain(`${APP_URL}/${MARCA_ENLACE}${token}`);
     sinEnlace(registro, token);
     controlDelRegistro();
   });
@@ -167,9 +176,10 @@ describe("RF-14 · el enlace de alta con un proveedor de correo real", () => {
     expect(res.status).toBe(201);
     expect(await res.json()).toStrictEqual({ ok: true, email: INVITADO });
     expect(envios).toHaveLength(1);
-    expect(envios[0].url).toBe(URL_BREVO);
-    expect(paraDe(envios[0])).toBe(INVITADO);
-    const token = tokenDe(envios[0]);
+    const envio = altaA(INVITADO);
+    expect(envio.url).toBe(URL_BREVO);
+    expect(paraDe(envio)).toBe(INVITADO);
+    const token = tokenDe(envio);
     sinEnlace(registro, token);
     expect(await coleccion(app, "bitacora_plataforma")).toEqual([expect.objectContaining({ accion: "invitar-operador" })]);
     const datos = await guardado(app, ["tokens", "avisos", "bitacora_plataforma"]);
@@ -190,7 +200,7 @@ describe("RF-14 · el enlace de alta con un proveedor de correo real", () => {
     const cuerpo = await res.text();
     expect(JSON.parse(cuerpo)).toStrictEqual({ error: "No pudimos enviar el correo de acceso. Vuelve a intentar en unos minutos." });
     expect(envios).toHaveLength(1);
-    const token = tokenDe(envios[0]);
+    const token = tokenDe(altaA(INVITADO));
     expect(errores).toHaveLength(1);
     expect(errores[0]).toContain("no se pudo enviar el correo de alta de operador (brevo): Brevo respondió 500");
     sinEnlace([...registro, cuerpo], token);
@@ -204,7 +214,7 @@ describe("RF-14 · el enlace de alta con un proveedor de correo real", () => {
 
     await expect(app.whenReady()).resolves.toBeUndefined();
     expect(envios).toHaveLength(1);
-    const token = tokenDe(envios[0]);
+    const token = tokenDe(altaA(OPERADORA));
     expect(errores.filter((l) => l.includes("no se pudo enviar el correo de alta de operador (brevo): Brevo no respondió (error de red)"))).toHaveLength(1);
     sinEnlace(registro, token);
     expect(await listTokens(app.store, { tipo: "alta_operador", email: OPERADORA })).toEqual([]);

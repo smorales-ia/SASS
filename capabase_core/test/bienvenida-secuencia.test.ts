@@ -18,6 +18,7 @@ import { Capabase, LocalGateway, LocalStorage, MemoryStore, createHandlers } fro
 import { Suscripciones } from "../src/plataforma/suscripciones";
 import { TEXTOS_AVISOS, armarTexto } from "../src/avisos/textos";
 import type { Pack } from "../src/types";
+import { correoCon } from "./ayudantes/correos";
 
 const INICIO = "2026-12-01T12:00:00.000Z";
 const SECRETO = "cron-prueba-0000-0000";
@@ -175,8 +176,9 @@ describe("RF-33 · al crear la cuenta", () => {
       ["ana@prueba.test", "Confirma tu correo"],
       ["ana@prueba.test", ASUNTO_BIENVENIDA],
     ]);
-    expect(m.enviados[1].html).toContain(`href="${BIENVENIDA}"`);
-    expect(m.enviados[1].html).toContain("Abrir Producto Prueba");
+    const bienvenida = correoCon(m.enviados, { asunto: ASUNTO_BIENVENIDA, para: "ana@prueba.test" });
+    expect(bienvenida.html).toContain(`href="${BIENVENIDA}"`);
+    expect(bienvenida.html).toContain("Abrir Producto Prueba");
   });
 
   it("C2 · los días de la bienvenida salen de CAPABASE_DIAS_PRUEBA", async () => {

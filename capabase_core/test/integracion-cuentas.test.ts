@@ -14,6 +14,7 @@ import { RUTAS } from "../src/api/rutas";
 import { catalogoAvisos } from "../src/avisos/catalogo";
 import { TEXTOS_AVISOS } from "../src/avisos/textos";
 import type { Pack } from "../src/types";
+import { PUBLICAS_PERMITIDAS } from "./ayudantes/rutas-publicas";
 
 const T = Date.parse("2026-12-01T12:00:00.000Z");
 const MIN = 60_000;
@@ -501,15 +502,7 @@ describe("INT-1 · cuentas, invitaciones, correos y baja", () => {
   it("C10 · RUTAS trae las rutas de toda la tanda con su marca", () => {
     const k = (r: { metodo: string; patron: string }) => `${r.metodo} ${r.patron}`;
     const publicas = RUTAS.filter((r) => !r.sesion && !r.operador).map(k).sort();
-    expect(publicas).toEqual(
-      [
-        "GET health", "GET pack", "POST auth/login", "POST auth/register", "POST auth/logout", "POST auth/verify", "POST auth/forgot", "POST auth/reset",
-        "GET auth/invitation/:token", "POST auth/invitation/:token/accept", "GET plans",
-        "POST cobro/:proveedor/notificacion", "GET cobro/:proveedor/vuelta", "POST cobro/:proveedor/vuelta",
-        "POST auth/login/totp", "GET auth/google", "GET auth/google/vuelta", "POST auth/google/cuenta",
-        "POST contacto", "POST entrada/correo/:secreto", "GET seguimiento/:token",
-      ].sort(),
-    );
+    expect(publicas).toEqual([...PUBLICAS_PERMITIDAS].sort());
     const conSesion = RUTAS.filter((r) => r.sesion && !r.operador).map(k);
     for (const e of [
       "GET auth/sessions", "DELETE auth/sessions/:id", "POST auth/sessions/close-others", "POST auth/password", "POST auth/verify/resend", "GET notifications",

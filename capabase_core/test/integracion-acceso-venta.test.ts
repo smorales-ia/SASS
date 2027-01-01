@@ -13,6 +13,7 @@ import { RUTAS } from "../src/api/rutas";
 import { base32Decode, totp } from "../src/plataforma/totp";
 import type { Pack } from "../src/types";
 import { entrarComoOperador } from "./ayudantes/operador";
+import { PUBLICAS_PERMITIDAS } from "./ayudantes/rutas-publicas";
 
 const APP = "https://app.prueba.cl";
 const URL_CANJE = "https://oauth2.googleapis.com/token";
@@ -554,31 +555,7 @@ describe("#64 INT-1 · permisos, archivos, correos, cobro y avisos", () => {
   it("C9 · RUTAS final de la tanda", () => {
     const clave = (r: { metodo: string; patron: string }) => `${r.metodo} ${r.patron}`;
     const publicas = RUTAS.filter((r) => !r.sesion && !r.operador).map(clave).sort();
-    expect(publicas).toEqual(
-      [
-        "GET health",
-        "GET pack",
-        "POST auth/login",
-        "POST auth/register",
-        "POST auth/logout",
-        "POST auth/verify",
-        "POST auth/forgot",
-        "POST auth/reset",
-        "GET auth/invitation/:token",
-        "POST auth/invitation/:token/accept",
-        "GET plans",
-        "POST cobro/:proveedor/notificacion",
-        "GET cobro/:proveedor/vuelta",
-        "POST cobro/:proveedor/vuelta",
-        "GET auth/google",
-        "GET auth/google/vuelta",
-        "POST auth/google/cuenta",
-        "POST auth/login/totp",
-        "POST contacto",
-        "POST entrada/correo/:secreto",
-        "GET seguimiento/:token",
-      ].sort(),
-    );
+    expect(publicas).toEqual([...PUBLICAS_PERMITIDAS].sort());
     const conSesion = RUTAS.filter((r) => r.sesion && !r.operador).map(clave);
     expect(conSesion).toEqual(expect.arrayContaining(["POST auth/totp/setup", "POST auth/totp/enable", "POST auth/totp/disable", "POST auth/totp/backup-codes", "DELETE team/:id/totp"]));
     expect(RUTAS.filter((r) => r.operador).map(clave)).toEqual(expect.arrayContaining(["GET plataforma/contacts", "POST plataforma/contacts/:id/answered"]));

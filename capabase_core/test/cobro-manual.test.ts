@@ -16,6 +16,7 @@ import { RUTAS } from "../src/api/rutas";
 import type { Pack } from "../src/types";
 import type { EventoCobro, ProveedorCobro } from "../src/cobro/proveedor";
 import { entrarComoOperador } from "./ayudantes/operador";
+import { correoCon, correosCon } from "./ayudantes/correos";
 
 const T = Date.parse("2026-12-21T15:00:00.000Z");
 const IP = "203.0.113.7";
@@ -145,6 +146,8 @@ const pedidos = async (w: Mundo) => (await avisosDe(w)).filter((a) => a.evento =
 const eventosCobro = (w: Mundo) => w.store.collection<Ent>("eventos_cobro").find();
 const contratar = (w: Mundo, planId: unknown, cookie = w.admin.cookie) => llamar(w.h, "POST", "account/subscribe", { cookie, body: planId === undefined ? {} : { planId } });
 const mensajes = (w: Mundo) => (w.enviar.mock.calls as Array<[{ para: string; asunto: string; texto: string }]>).map(([m]) => m);
+/** El correo del pedido de plan al operador activo: se busca por asunto y destinatario, no por posición (RO-99) */
+const PEDIDO_A_OP1 = { asunto: "Pedido de plan con pago manual", para: "op1@ejemplo.test" };
 const sinPerfil = (w: Mundo) => w.store.collection<Ent>("orgs").update(w.oid, (x) => void delete x.perfilFacturacion);
 const usuario = (w: Mundo, id: string, email: string, role: string, extra: Reg = {}) =>
   w.store.collection<Ent>("users").insert({ id, orgId: w.oid, email, name: id, role, passwordHash: "x", createdAt: new Date(T).toISOString(), correoVerificado: true, ...extra });
@@ -205,10 +208,11 @@ describe("RF-20 · cobro manual", () => {
     expect((await contratar(w, "inicial")).status).toBe(200);
     const m = mensajes(w);
     expect(m).toHaveLength(1);
-    expect(m[0].para).toBe("op1@ejemplo.test");
-    expect(m[0].asunto).toBe("Pedido de plan con pago manual");
-    expect(m[0].texto.startsWith("Empresa Prueba pidió el plan Inicial. Coordina el pago y regístralo en la consola: https://app.ejemplo.test/plataforma")).toBe(true);
-    expect(m[0].texto.endsWith(".")).toBe(true);
+    const pedido = correoCon(m, PEDIDO_A_OP1);
+    expect(pedido.para).toBe("op1@ejemplo.test");
+    expect(pedido.asunto).toBe("Pedido de plan con pago manual");
+    expect(pedido.texto.startsWith("Empresa Prueba pidió el plan Inicial. Coordina el pago y regístralo en la consola: https://app.ejemplo.test/plataforma")).toBe(true);
+    expect(pedido.texto.endsWith(".")).toBe(true);
     const regs = await pedidos(w);
     expect(regs).toHaveLength(1);
     expect(regs[0].canal).toBe("correo");
@@ -225,7 +229,8 @@ describe("RF-20 · cobro manual", () => {
     const m = mensajes(w);
     expect(m).toHaveLength(2);
     for (const x of m) expect(x.para).toBe("op1@ejemplo.test");
-    expect(m[1].texto.startsWith("Empresa Prueba pidió el plan Profesional.")).toBe(true);
+    // dos pedidos con el mismo asunto y destinatario: dentro de ellos el orden de envío es lo que se mide
+    expect(correosCon(m, PEDIDO_A_OP1)[1].texto.startsWith("Empresa Prueba pidió el plan Profesional.")).toBe(true);
     const sub = await subDe(w);
     expect(sub.planId).toBe("profesional");
     expect(sub.planProximo).toBeUndefined();
@@ -399,8 +404,9 @@ describe("RF-20 · cobro manual", () => {
     expect((await subDe(w)).planProximo).toBe("a_convenir");
     const m = mensajes(w);
     expect(m).toHaveLength(1);
-    expect(m[0].para).toBe("op1@ejemplo.test");
-    expect(m[0].texto.startsWith("Empresa Prueba pidió el plan A convenir.")).toBe(true);
+    const pedido = correoCon(m, PEDIDO_A_OP1);
+    expect(pedido.para).toBe("op1@ejemplo.test");
+    expect(pedido.texto.startsWith("Empresa Prueba pidió el plan A convenir.")).toBe(true);
   });
 
   it("C16 · si el proveedor falla no se guarda nada", async () => {
