@@ -42,8 +42,8 @@
     "vueltas_extra_promedio": 1,
     "gates_rojos_por_tarea": 0.1,
     "auditorias_falla": 0,
-    "fugas_30d": 5,
-    "no_encontrado_por_tarea": 4.8,
+    "fugas_30d": 4,
+    "no_encontrado_por_tarea": 4.7,
     "firmas_sin_canonizar": 0,
     "bateria_ciega": {
       "puntaje": 0.951,
@@ -53,7 +53,7 @@
     },
     "fugas": 74,
     "fabrica": {
-      "enviadas": 187,
+      "enviadas": 188,
       "respondidas": 0,
       "fugas_fa": 0
     },
