@@ -1,0 +1,14 @@
+{
+  "ok": true,
+  "sha": "3cc28a6dc06c36f31a9c472c852b20e322b867f9",
+  "pasos": [
+    { "nombre": "typecheck", "ok": true, "resumen": "tsc --noEmit sin errores en capausuario_nicho_generico ni en capausuario_nicho_juridico" },
+    { "nombre": "lint", "ok": true, "resumen": "0 errores, 7 avisos (deuda conocida: no-unused-vars en capausuario_nicho_juridico); no cuentan" },
+    { "nombre": "test", "ok": true, "resumen": "TZ=UTC. generico: 6 archivos, 14/14 pruebas. juridico: 48 archivos, 197/197 pruebas; todo en verde" },
+    { "nombre": "test:hooks", "ok": true, "resumen": "node --test: 1052 pruebas, 1025 pass, 0 fail, 27 skipped" },
+    { "nombre": "brain:check", "ok": true, "resumen": "ERRORES (0); avisos de tamaño en .claude/agents (61-62 líneas) y una ruta inexistente en docs/aprendizajes.md:312 (avisos, no cuentan)" },
+    { "nombre": "spec:check", "ok": true, "resumen": "127 archivos revisados · 0 errores · 0 avisos" },
+    { "nombre": "build", "ok": true, "resumen": "pnpm -r build en generico y juridico: compila y genera las rutas (incl. /avisos y /configuracion/avisos)" }
+  ],
+  "fecha": "2027-01-01T16:58:49Z"
+}
