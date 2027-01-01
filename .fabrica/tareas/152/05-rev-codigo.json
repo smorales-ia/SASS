@@ -1,0 +1,20 @@
+{
+  "revisor": "codigo",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/README.md",
+      "linea": 71,
+      "detalle": "El README dice que un documento de más de 60.000 caracteres va entero, en partes, «a la lectura, al borrador y al cotejo». Con este cambio el cotejo con IA mira como máximo LLM_COTEJO_MAX_PARTES partes; además la lista «Variables de entorno» (línea 61) no trae la variable. La spec deja el README en «Alcance NO», así que el constructor hizo bien en no tocarlo.",
+      "sugerencia": "No cambiar en esta tarea. Anotarlo en «Pendientes» del PR: agregar LLM_COTEJO_MAX_PARTES a la lista y decir que el cotejo con IA mira como máximo ese número de partes (10 por omisión) y que lo pendiente lo coteja el lector local."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "docs/brain/INDICE.md",
+      "linea": 31,
+      "detalle": "La fila de la lectura con IA sigue diciendo «el cotejo por partes no tiene tope de llamadas (issue pedido api/costo-ia-sin-tope)», que deja de ser cierto con esta tarea. El archivo no está en §4 de la spec.",
+      "sugerencia": "No cambiar en esta tarea. Lo corrige el bibliotecario con la captura de esta revisión: el tope es LLM_COTEJO_MAX_PARTES (10 por omisión, #152)."
+    }
+  ]
+}

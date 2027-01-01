@@ -1,0 +1,62 @@
+{
+  "version": 3,
+  "issue": 152,
+  "agente": "revisor-seguridad",
+  "modelo": "claude-fable-5-1",
+  "fecha": "2027-01-01T23:20:00Z",
+  "paso": "revision",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Diff de la tarea · Escala de severidad · Vueltas", "util": "si" },
+      { "ruta": ".fabrica/tareas/152/01-spec.md", "seccion": "§3 Alcance · §4 · §6 Riesgos", "util": "si" },
+      { "ruta": ".fabrica/tareas/152/03-construccion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/152/04-gate.json", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-005-doppler-secretos.md", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-004-ambientes-dev-qa-prd.md", "util": "parcial" },
+      { "ruta": ".fabrica/brain/decisiones/DF-001-airtable-cerebro-make-transporte.md", "util": "no" },
+      { "ruta": "docs/brain/despliegue.md", "seccion": "Variables por servicio", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-seguridad-01",
+      "tipo": "regla_aplicada",
+      "resumen": "El tope LLM_COTEJO_MAX_PARTES acota el gasto que un usuario puede disparar con un archivo de 25 MB: de ~437 llamadas pagadas a 10 más la del correo",
+      "causa_raiz": "Antes de #152 cada parte de 60.000 caracteres era una llamada de máxima precisión sin tope; la acción la dispara un editor con una subida, así que el costo era controlable por el usuario final",
+      "prevencion": "Toda acción del usuario que encadene llamadas pagadas a un proveedor externo lleva un tope configurable por el operador y documentado con su costo en docs/brain/despliegue.md",
+      "firma": "api/tope-llamadas-pagadas",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-130", "ADR-013"],
+      "evidencia": [
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 4012, "extracto": "const upTo = Math.min(parts.length, compareMaxPartsFromEnv());" },
+        { "ruta": "docs/brain/despliegue.md", "linea": 48 }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "capabase_core/test/cotejo-tope.test.ts › C1 y C5 (número exacto de llamadas de cotejo)",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-02",
+      "tipo": "regla_aplicada",
+      "resumen": "Sin secretos ni datos reales en el diff: la prueba copia el armado de lectura-ia.test.ts (clave, correo y RUT de prueba evidentes) y el gateway sigue sin registrar el cuerpo del proveedor",
+      "prevencion": "Una prueba nueva del núcleo copia el armado de una hermana en vez de inventar valores: así los valores de prueba ya revisados (clave-de-prueba, admin@prueba.test, 11.111.111-1) no se multiplican en variantes",
+      "firma": "secretos/valores-de-prueba-reutilizados",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RN-12"],
+      "evidencia": [
+        { "comando": "git diff origin/dev...HEAD --name-only | grep -Ei '(^|/)\\.env|idea_base|(^|/)\\.data/|\\.claude/|\\.github/|adjuntos'", "extracto": "ninguno" },
+        { "ruta": "capabase_core/test/cotejo-tope.test.ts", "linea": 216 },
+        { "ruta": "capabase_core/src/ai/gateway.ts", "linea": 177, "extracto": "// Sin el cuerpo: puede traer texto de los documentos o la clave (RF-48)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "alcance.mjs verificar 152 (CE2) y el grep de arriba",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}
