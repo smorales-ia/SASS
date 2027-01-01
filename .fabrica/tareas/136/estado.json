@@ -2,7 +2,7 @@
   "id": "136",
   "titulo": "[lección a código] Que agregar una ruta o un correo no rompa pruebas viejas que cuentan a mano",
   "rama": "fabrica/136-rutas-correos-pruebas-viejas",
-  "etapa": "gate",
+  "etapa": "revision",
   "vueltas": 1,
   "riesgo": null,
   "bloqueo": null,
@@ -36,6 +36,12 @@
       "etapa": "construccion",
       "resultado": "ok",
       "fecha": "2027-01-01T21:13:34.085Z",
+      "sesion": "cse_012gisQMuo3Xd4tDX4XKXuQL"
+    },
+    {
+      "etapa": "gate",
+      "resultado": "verde",
+      "fecha": "2027-01-01T21:25:19.803Z",
       "sesion": "cse_012gisQMuo3Xd4tDX4XKXuQL"
     }
   ],

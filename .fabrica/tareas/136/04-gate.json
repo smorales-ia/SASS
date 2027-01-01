@@ -1,0 +1,14 @@
+{
+  "ok": true,
+  "sha": "523e5bce82ac0a25f8c8ddb0c07da5572bbca1fb",
+  "pasos": [
+    { "nombre": "typecheck", "ok": true, "resumen": "tsc --noEmit sin errores en capa_estructura_sass, capausuario_nicho_generico y capausuario_nicho_juridico (capabase_core incluido en el script)." },
+    { "nombre": "lint", "ok": true, "resumen": "0 errores; 7 avisos de deuda conocida (no cuentan), todos en capausuario_nicho_juridico (variables _x sin usar en pruebas)." },
+    { "nombre": "test", "ok": true, "resumen": "TZ=UTC. capabase_core 139/139 archivos, 1610/1610 pruebas; capa_estructura_sass 69/69 y 348/348; capausuario_nicho_generico 6/6 y 14/14; capausuario_nicho_juridico 51/51 y 226/226." },
+    { "nombre": "test:hooks", "ok": true, "resumen": "node --test: pass 1025, fail 0, cancelled 0, skipped 27, todo 0." },
+    { "nombre": "brain:check", "ok": true, "resumen": "127 archivos revisados · 0 errores · avisos de tamaño de agentes y hooks (no bloquean); ERRORES (0)." },
+    { "nombre": "spec:check", "ok": true, "resumen": "docs/brain/spec-mapa.md al día (sha 2bae5b2beb357989); 127 archivos revisados · 0 errores · 0 avisos." },
+    { "nombre": "build", "ok": true, "resumen": "pnpm run build termina con código 0 en los paquetes y nichos; rutas de Next.js generadas sin error." }
+  ],
+  "fecha": "2027-01-01T00:00:00Z"
+}
