@@ -1,0 +1,13 @@
+{
+  "revisor": "codigo",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/test/dia-santiago-unico.test.ts",
+      "linea": 23,
+      "detalle": "Es el segundo limpiador de comentarios de las pruebas del núcleo con el mismo nombre (sinComentarios): ya hay uno en capabase_core/test/topes-cuerpo.test.ts:235-238. Queda en baja porque la spec §3 pide un buscador propio del archivo, el otro es privado de una prueba fuera de §4 y el nuevo cubre además plantillas anidadas (`${x ? `https://${x}` : \"\"}`), que la expresión del otro no reconoce.",
+      "sugerencia": "Nada que cambiar en esta tarea. Si una tercera guardia necesita leer la fuente sin comentarios, mover este limpiador a un ayudante de capabase_core/test/ y usarlo desde las dos pruebas, en una tarea que liste ambos archivos."
+    }
+  ]
+}
