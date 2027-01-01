@@ -130,7 +130,7 @@ import { type ReportarError, avisarError } from "../util/errores";
 import { CAPACIDAD_POR_SERVIDOR, Cola, type TipoTrabajo, type TrabajoCola } from "../cola/cola";
 import { HttpError, jobCode, mimeFromName, newId, normalizeText, nowIso, numberedName, safeFileName, searchKey, sha256, textoTope } from "../util/misc";
 import { detectFileType } from "../util/file-type";
-import { buildTemplateData, currentValues, templateFields, validate } from "./data";
+import { buildTemplateData, currentValues, isRequiredFor, requiredIssues, templateFields, unusedFieldsOf, validate } from "./data";
 import { STAGE_BY_SYSTEM, applyStageFacts, currentStage, jobStageFacts, responsibleUserId } from "./stages";
 import { CONFIANZA_MINIMA_DE_LECTURA, crossCheck, sameReadings } from "./cross-check";
 import { compareFieldList, compareFieldsFor, compareItem } from "./cotejo";
@@ -322,6 +322,43 @@ interface Entrega {
 /** El 409 `revision_incompleta` de aprobar (documento principal o cierre) */
 function revisionIncompleta(pend: { unconfirmed: string[]; errors: string[] }): HttpError {
   return new HttpError(409, [pend.unconfirmed.length ? `Falta confirmar: ${pend.unconfirmed.join(", ")}` : "", pend.errors.length ? `Corrige: ${pend.errors.join(" · ")}` : ""].filter(Boolean).join(". "), "revision_incompleta");
+}
+/** Estados en que la revisión se puede editar (los que acepta `reviewFields`); en ellos abrir la revisión mira la matriz (#95) */
+const EN_REVISION: JobStatus[] = ["pendiente_revision", "generada", "error_generacion", "aprobada"];
+/** Lo que la matriz vigente de este momento decide de un trabajo (tarea #95) */
+interface VistaMatriz {
+  /** Las claves que no usa y ninguna regla necesita (`Job.unusedFields`); sin matriz que corresponda, `null` */
+  unused: string[] | null;
+  /** Sus etiquetas, para el aviso de persona que falta (#93); sin matriz o sin personas declaradas, `null` */
+  etiquetas: string[] | null;
+}
+/**
+ * Tarea #95: ajusta `requiresConfirmation` de los campos activos y vacíos a la matriz vigente. Uno que la matriz no usa
+ * (`ahora`) solo la pide si es de criterio profesional (ADR-010); uno que la matriz usa la pide si es obligatorio o de
+ * criterio profesional y, si vuelve a la matriz (`antes`) sin que una persona lo haya vaciado, como al leerlo
+ */
+function confirmacionesPorMatriz(x: Job, fields: FieldDef[], antes: readonly string[], ahora: readonly string[]): void {
+  const values = currentValues(x);
+  for (const f of fields) {
+    const st = x.fields[f.key];
+    if (!st || !isFieldActive(f, values) || (st.value !== null && st.value !== "")) continue;
+    if (ahora.includes(f.key)) st.requiresConfirmation = !!f.humanReview;
+    else if (f.humanReview || f.required || (antes.includes(f.key) && st.origin !== "user")) st.requiresConfirmation = true;
+  }
+}
+/**
+ * Tarea #95: ajusta las confirmaciones a la matriz y escribe `unusedFields`. Sin matriz que corresponda (`null`) el campo
+ * no queda en el trabajo: la regla es la de hoy y un registro de antes no gana claves
+ */
+function aplicarSinUso(x: Job, fields: FieldDef[], unused: string[] | null, antes: readonly string[] = x.unusedFields ?? []): void {
+  confirmacionesPorMatriz(x, fields, antes, unused ?? []);
+  if (unused) x.unusedFields = unused;
+  else delete x.unusedFields;
+}
+/** ¿Dos listas de avisos traen los mismos, sin mirar el orden? */
+function mismosAvisos(a: Issue[], b: Issue[]): boolean {
+  const clave = (l: Issue[]) => l.map((i) => JSON.stringify([i.level, i.field ?? "", i.code ?? "", i.message])).sort().join("\n");
+  return a.length === b.length && clave(a) === clave(b);
 }
 const SETTING_LABELS: Record<string, string> = {
   language: "idioma",
@@ -2603,9 +2640,66 @@ export class Capabase {
 
   /** Vuelve a calcular los avisos con los valores y cruces actuales */
   private async revalidate(job: Job): Promise<Job> {
+    const t = this.template(job.templateId);
     const ctx = await this.renderContext(job);
-    const issues = [...validate(job, ctx.fields, this.pack.validations ?? [], ctx), ...(await this.personIssues(job, this.template(job.templateId)))];
-    return this.jobs(job.orgId).update(job.id, (x) => void (x.issues = issues));
+    const unused = await this.unusedFields(job, t);
+    const issues = [...validate(job, ctx.fields, this.pack.validations ?? [], ctx, unused ?? []), ...(await this.personIssues(job, t))];
+    return this.jobs(job.orgId).update(job.id, (x) => {
+      x.issues = issues;
+      aplicarSinUso(x, ctx.fields, unused);
+    });
+  }
+
+  /**
+   * Tarea #95: las claves de la plantilla que la matriz que se usaría para generar (`Matrices.elegir`) no usa y ninguna
+   * regla necesita. Sin matriz que corresponda (plantilla sin `matrixBy`, sin selección, sin vigente), `null`: la regla es
+   * la de hoy. Un registro que no se lee tampoco frena la revisión
+   */
+  private async unusedFields(job: Job, t: OutputTemplate): Promise<string[] | null> {
+    if (t.mode !== "fixed" || !t.matrixBy) return null;
+    try {
+      const faltan = await this.matrices.faltantesDeLaElegida(job, t);
+      return faltan ? unusedFieldsOf(t, this.pack.validations ?? [], faltan) : null;
+    } catch {
+      console.error(`[capabase] no se pudo leer la matriz del trabajo ${job.id}`);
+      return null;
+    }
+  }
+
+  /** Tarea #95: lo que la matriz vigente de este momento decide del trabajo (se lee una vez y se aplica con `aplicarMatriz`) */
+  private async vistaMatriz(job: Job, t: OutputTemplate): Promise<VistaMatriz> {
+    return { unused: await this.unusedFields(job, t), etiquetas: await this.etiquetasParaPersonas(job, t) };
+  }
+
+  /**
+   * Tarea #95: aplica al trabajo `x` lo que depende de la matriz: `unusedFields`, `requiresConfirmation` de los vacíos, los
+   * «Falta …» de los obligatorios y el aviso de persona que falta (#93). Los demás avisos (reglas, cruces de RF-64,
+   * formato) quedan como están; si los avisos que dependen de la matriz no cambian, la lista no se toca
+   */
+  private aplicarMatriz(x: Job, t: OutputTemplate, v: VistaMatriz): void {
+    const fields = templateFields(this.pack, t);
+    const claves = new Set(fields.map((f) => f.key));
+    const personas = t.requiredPeople ?? [];
+    aplicarSinUso(x, fields, v.unused);
+    const dependen = (i: Issue) => (i.code === "requerido" && !!i.field && claves.has(i.field)) || personas.some((p) => p.field === i.field && p.message === i.message);
+    const antes = x.issues.filter(dependen);
+    const ahora = [...requiredIssues(x, fields, v.unused ?? []), ...this.personIssuesFrom(x, t, v.etiquetas)];
+    if (!mismosAvisos(antes, ahora)) x.issues = [...ahora.filter((i) => i.code === "requerido"), ...x.issues.filter((i) => !dependen(i)), ...ahora.filter((i) => i.code !== "requerido")];
+  }
+
+  /**
+   * `GET jobs/:id` (abrir la revisión, tarea #95 · S5): en un estado de revisión y con una plantilla con `matrixBy`, la
+   * respuesta trae lo que depende de la matriz calculado con la vigente de este momento. No guarda nada (S12): una lectura
+   * no escribe, y guardar la revisión y aprobar vuelven a calcularlo con la vigente de su momento
+   */
+  async openJob(s: Session, id: string): Promise<Job> {
+    const j = await this.getJob(s, id);
+    if (!EN_REVISION.includes(j.status)) return j;
+    const t = this.template(j.templateId);
+    if (!t.matrixBy) return j;
+    const x = structuredClone(j);
+    this.aplicarMatriz(x, t, await this.vistaMatriz(j, t));
+    return x;
   }
 
   /**
@@ -2614,19 +2708,25 @@ export class Capabase {
    * (sin matriz manda RF-58 al generar; el modelo de ejemplo de la muestra no se compara). `tags`: las de una matriz ya leída
    */
   private async personIssues(job: Job, t: OutputTemplate, tags?: string[]): Promise<Issue[]> {
-    const personas = t.requiredPeople ?? [];
-    if (!personas.length || !t.matrixBy) return [];
-    let etiquetas = tags ?? null;
-    if (!tags) {
-      // Una matriz que falta o no se lee no frena la revisión: la generación falla por su camino (`matrixDocx`)
-      try {
-        etiquetas = await this.matrices.etiquetasDeLaElegida(job, t);
-      } catch {
-        console.error(`[capabase] no se pudieron leer las etiquetas de la matriz del trabajo ${job.id}`);
-        return [];
-      }
+    return this.personIssuesFrom(job, t, tags ?? (await this.etiquetasParaPersonas(job, t)));
+  }
+
+  /** Las etiquetas de la matriz elegida para comparar las personas (#93); sin personas declaradas, sin matriz o si no se lee, `null` */
+  private async etiquetasParaPersonas(job: Job, t: OutputTemplate): Promise<string[] | null> {
+    if (!t.requiredPeople?.length || !t.matrixBy) return null;
+    // Una matriz que falta o no se lee no frena la revisión: la generación falla por su camino (`matrixDocx`)
+    try {
+      return await this.matrices.etiquetasDeLaElegida(job, t);
+    } catch {
+      console.error(`[capabase] no se pudieron leer las etiquetas de la matriz del trabajo ${job.id}`);
+      return null;
     }
-    if (!etiquetas) return [];
+  }
+
+  /** `personIssues` con las etiquetas ya leídas (`null`: ningún aviso) */
+  private personIssuesFrom(job: Job, t: OutputTemplate, etiquetas: string[] | null): Issue[] {
+    const personas = t.requiredPeople ?? [];
+    if (!personas.length || !t.matrixBy || !etiquetas) return [];
     const values = currentValues(job);
     const presente = (key: string) => {
       const def = this.pack.fields.find((f) => f.key === key);
@@ -2846,8 +2946,14 @@ export class Capabase {
     const tipos = new Map(job.files.map((f) => [f.id, f.documentType]));
     job = await this.jobs(ref.orgId).update(ref.id, (x) => this.applyCrossCheck(x, fields, docs.map((d) => ({ ...d, documentType: tipos.get(d.fileId) }))));
     const ctx = await this.renderContext(job);
-    const issues = [...validate(job, fields, this.pack.validations ?? [], ctx), ...(await this.personIssues(job, t))];
-    job = await this.jobs(ref.orgId).update(ref.id, (x) => void (x.issues = issues));
+    // tarea #95: lo que la matriz vigente no usa no da «Falta …» ni pide confirmación por estar vacío
+    const unused = await this.unusedFields(job, t);
+    const issues = [...validate(job, fields, this.pack.validations ?? [], ctx, unused ?? []), ...(await this.personIssues(job, t))];
+    // la lectura recién calculó las confirmaciones como si la matriz usara todo: no hay «antes»
+    job = await this.jobs(ref.orgId).update(ref.id, (x) => {
+      x.issues = issues;
+      aplicarSinUso(x, fields, unused, []);
+    });
     await this.step(ref, "analizar", "hecho", 50);
 
     const needsReview = t.review === "required" && fields.length > 0;
@@ -3024,7 +3130,9 @@ export class Capabase {
     const values = currentValues(job);
     const ctx = await this.renderContext(job);
     const fields = templateFields(this.pack, t);
-    const issues = [...validate(job, fields, this.pack.validations ?? [], ctx), ...(await this.personIssues(job, t))];
+    // tarea #95: con la matriz vigente de este momento
+    const unused = await this.unusedFields(job, t);
+    const issues = [...validate(job, fields, this.pack.validations ?? [], ctx, unused ?? []), ...(await this.personIssues(job, t))];
     const closingIssues = job.closing ? await this.closingIssues(job, job.closing.status !== "borrador" && job.closing.status !== "documentos_cargados") : undefined;
     job = await this.jobs(j.orgId).update(j.id, (x) => {
       x.issues = issues;
@@ -3034,8 +3142,9 @@ export class Capabase {
         if (!st) continue;
         const active = isFieldActive(f, values);
         if (!active) st.requiresConfirmation = false;
-        else if (f.humanReview || (f.required && !st.value)) st.requiresConfirmation = true;
+        else if (f.humanReview || (isRequiredFor(f, unused ?? []) && !st.value)) st.requiresConfirmation = true;
       }
+      aplicarSinUso(x, fields, unused);
     });
     return job;
   }
@@ -3379,21 +3488,21 @@ export class Capabase {
     if (j.status === "generando" || j.status === "extrayendo") return j;
     const t = this.template(j.templateId);
     if (t.review === "required" && !["pendiente_revision", "error_generacion", "generada", "aprobada"].includes(j.status)) throw new HttpError(409, "Primero hay que leer y revisar los datos");
-    // #93: las personas se comparan con la matriz vigente de este momento; el aviso guardado antes no cuenta
-    const declaradas = t.requiredPeople ?? [];
-    const issues = declaradas.length
-      ? [...j.issues.filter((i) => !declaradas.some((p) => p.field === i.field && p.message === i.message)), ...(await this.personIssues(j, t))]
-      : j.issues;
-    const pend = this.pendingApproval({ ...j, issues });
+    // #93 · #95: las personas, los obligatorios y lo que la matriz no usa se comparan con la matriz vigente de este
+    // momento; lo guardado antes no cuenta. Sin `matrixBy`, la regla es la de hoy
+    const v = t.matrixBy ? await this.vistaMatriz(j, t) : null;
+    const conMatriz = structuredClone(j);
+    if (v) this.aplicarMatriz(conMatriz, t, v);
+    const pend = this.pendingApproval(conMatriz);
     if (pend.unconfirmed.length || pend.errors.length) {
-      if (declaradas.length) await this.jobs(j.orgId).update(j.id, (x) => void (x.issues = issues));
+      if (v) await this.jobs(j.orgId).update(j.id, (x) => this.aplicarMatriz(x, t, v));
       throw revisionIncompleta(pend);
     }
     this.cancelled.delete(j.id);
     // #67 RF-80: la generación sale de los datos aprobados; la vista previa de la noche se borra con su archivo
     const previa = j.vistaPrevia;
     const job = await this.patchJob(j, (x) => {
-      if (declaradas.length) x.issues = issues;
+      if (v) this.aplicarMatriz(x, t, v);
       x.status = "generando";
       x.error = undefined;
       x.progress = Math.max(x.progress, 55);

@@ -104,7 +104,7 @@ describe("escritura de compraventa — flujo completo", () => {
 
     const md = (await app.renderOutput(s, job.id, job.outputs[0].id, "md")).data as string;
     await fs.writeFile(path.join(tmp, "escritura.md"), md);
-    expect(md).toContain("doña CAMILA ANDREA ROJAS MUÑOZ**, chilena, soltera, empleada");
+    expect(md).toContain("doña CAMILA ANDREA ROJAS MUÑOZ**, de nacionalidad chilena, soltera, empleada");
     expect(md).toContain("correspondiente al Lote número 55");
     expect(md).toContain("protocoliza bajo el número 21746-2025");
     expect(md).toContain("2.400,00 Unidades de Fomento (dos mil cuatrocientas Unidades de Fomento)");

@@ -1,0 +1,53 @@
+{
+  "version": 3,
+  "issue": 95,
+  "agente": "aprobador",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2027-01-01T17:35:00Z",
+  "paso": "aprobacion",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Escala de severidad · Carril · Vueltas", "util": "si" },
+      { "ruta": ".fabrica/tareas/95/06-aprobacion.json", "seccion": "pendientes de la vuelta 1", "util": "si" },
+      { "ruta": ".fabrica/tareas/95/03-construccion.md", "seccion": "Pendientes del aprobador (vuelta 2)", "util": "si" },
+      { "ruta": ".fabrica/tareas/95/01-spec.md", "seccion": "§4 (filas field-values)", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/lib/field-values.ts", "seccion": "toEditable", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "aprobador-01",
+      "tipo": "regla_aplicada",
+      "resumen": "Sumar a §4 de la spec los archivos nuevos antes de relanzar al constructor evitó que CE1 fallara en la auditoría",
+      "solucion": "El director agregó lib/field-values.ts y su test a §4 (commit 4444f37) antes de la vuelta 2; alcance.mjs verificar 95 da CE1 OK",
+      "firma": "factory/spec-4-antes-de-vuelta",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/95/01-spec.md", "linea": 104, "extracto": "| `capausuario_nicho_juridico/lib/field-values.ts` | modificar |" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "node scripts/fabrica/alcance.mjs verificar 95",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "aprobador-02",
+      "tipo": "leccion",
+      "resumen": "Una prueba de que una opción no cambia un tipo debe usar un valor donde la opción sí cambiaría el resultado",
+      "sintoma": "El caso «un porcentaje no cambia» de field-values.test.ts usa 4.5, que no tiene ceros a la derecha: pasaría igual si se aplicara keepZeros a percent",
+      "prevencion": "En una prueba de «no cambia», elegir un dato donde las dos ramas darían un resultado distinto (p. ej. «4.500»)",
+      "firma": "tests/caso-negativo-discriminante",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": "capausuario_nicho_juridico/lib/field-values.test.ts", "linea": 35, "extracto": "expect(toEditable(tasa, \"4.5\")).toBe(toEditable({ ...tasa, keepDecimals: true } as PackField, \"4.5\"));" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

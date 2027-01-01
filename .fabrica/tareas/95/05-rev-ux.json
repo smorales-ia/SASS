@@ -1,0 +1,20 @@
+{
+  "revisor": "ux",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "capausuario_nicho_juridico/app/(app)/operaciones/[id]/revision/page.tsx",
+      "linea": 266,
+      "detalle": "Sigue de la vuelta 1. Si la matriz vigente cambia con la pantalla abierta, Aprobar responde 409 («Corrige: Falta …») y el mensaje se muestra, pero la pantalla no vuelve a leer el trabajo: el dato sigue en «Tu matriz no usa estos datos», sin aviso en su fila y sin la marca de obligatorio.",
+      "sugerencia": "En el catch de approve, además de mostrar el mensaje, releer el trabajo (api.getJob(job.id).then(setJob)) para que avisos y secciones calcen."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capausuario_nicho_juridico/lib/pack.ts",
+      "linea": 41,
+      "detalle": "Sigue de la vuelta 1. Fuera de su grupo, etiquetas como «Nacionalidad», «Tratamiento», «Estado civil» o «Profesión u oficio» del comprador pierden el contexto de persona dentro de «Tu matriz no usa estos datos».",
+      "sugerencia": "Completar la etiqueta: «Nacionalidad del comprador», «Tratamiento del comprador», «Estado civil del comprador», «Profesión u oficio del comprador» (revisando alias y pruebas que usen el rótulo)."
+    }
+  ]
+}

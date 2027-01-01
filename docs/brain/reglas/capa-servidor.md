@@ -1,7 +1,7 @@
 # Reglas de la capa de servidor del núcleo
 
-Las lee el revisor de seguridad cuando el diff toca `capabase_core/src/api/**`, `src/store/**` o un módulo del motor
-que responde a una ruta. Numeración: la de `comandos.md`.
+Las lee el revisor de seguridad cuando el diff toca `capabase_core/src/api/**`, `src/store/**`, un módulo del motor
+que responde a una ruta o el lector del núcleo (`src/ai/**`, `src/ingreso/**`). Numeración: la de `comandos.md`.
 
 - **RO-106 · Los tres almacenes cumplen el mismo contrato:** `MemoryStore`, `FileStore` y `PostgresStore` responden
   igual a la misma operación. Hoy no: `MemoryStore.insert` sobrescribe un id repetido
@@ -33,3 +33,10 @@ que responde a una ruta. Numeración: la de `comandos.md`.
   leía ni quién la limpiaba (dos vueltas del aprobador en el bloque 3); en #65 contratar un plan manual anulaba en la
   pasarela sin rastro propio; en #123 `marcarAnulado` (`capabase_core/src/cobro/contratar.ts`) solo marca intentos, así
   que una suscripción viva sin intento se anula sin dejar marca. Desde 2026-12-30, #22 · #63 · #65 · #92 · #123.
+- **RO-123 · Una expresión regular del núcleo toma su patrón del pack y no se cuelga con el texto del usuario:** el
+  patrón sale solo de los rótulos y alias del pack, escapados con `aliasRegex` (`capabase_core/src/ai/heuristic.ts`),
+  y un alias vacío se filtra antes, porque vacío calza con todo; el texto del documento subido es solo el sujeto, nunca
+  el patrón. La que corre sobre ese texto va anclada, sin dos cuantificadores que puedan repartirse el mismo tramo, y
+  un bucle global avanza con un calce vacío. Síntoma: en #65 una vuelta sumó el rótulo del campo a un patrón y hubo que
+  volver a trazar su origen hasta el pack; en #94 el lector local armó regex desde los alias del pack y una nueva sobre
+  el texto subido (`EXTENDED_LABEL`), revisadas a mano en las dos vueltas. Desde 2027-01-01, #65 · #94.

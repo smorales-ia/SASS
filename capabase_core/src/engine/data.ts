@@ -43,11 +43,15 @@ export function buildTemplateData(job: Job, fields: FieldDef[], ctx: RenderConte
         break;
       case "number":
       case "money":
-      case "percent":
-        flat[f.key] = val === null ? null : formatNumber(val, f.decimals);
+      case "percent": {
+        const keepZeros = f.type !== "percent" && !!f.keepDecimals;
+        flat[f.key] = val === null ? null : formatNumber(val, f.decimals, { keepZeros });
         flat[`${f.key}_raw`] = val;
         flat[`${f.key}_palabras`] = val === null ? null : amountWords(val, f);
+        // tarea #95: la etiqueta corta de un monto, sin decimales si es entero («250»); si no, la misma que `<clave>`
+        if (f.type === "money") flat[`${f.key}_corto`] = val === null ? null : isWhole(val) ? formatNumber(val.split(".")[0]) : flat[f.key];
         break;
+      }
       case "date":
         flat[f.key] = val === null ? null : /^\d{4}-\d{2}-\d{2}$/.test(val) ? formatDateLong(val) : val;
         flat[`${f.key}_raw`] = val;
@@ -70,6 +74,12 @@ export function buildTemplateData(job: Job, fields: FieldDef[], ctx: RenderConte
   return data;
 }
 
+/** ¿El canónico no tiene decimales distintos de cero? («250», «250.00»; no «250.5») */
+function isWhole(val: string): boolean {
+  const dec = val.split(".")[1];
+  return !dec || /^0+$/.test(dec);
+}
+
 /** En palabras: sin decimales si son cero ("dos mil cuatrocientas"); si no, con los decimales del campo ("ciento trece coma treinta") */
 function amountWords(val: string, f: FieldDef): string {
   const o = { feminine: isFeminineUnit(f) };
@@ -87,15 +97,47 @@ export function slug(s: string): string {
     .replace(/^_|_$/g, "");
 }
 
-/** Validaciones básicas + reglas del pack + cruces entre documentos (RF-64, de `job.crossChecks` y `job.files`) */
-export function validate(job: Job, fields: FieldDef[], rules: ValidationRule[], ctx: RenderContext): Issue[] {
+/** ¿El campo es obligatorio para este trabajo? Un `required` que la matriz vigente no usa (`unused`, tarea #95) no lo es */
+export function isRequiredFor(f: FieldDef, unused: readonly string[] = []): boolean {
+  return !!f.required && !unused.includes(f.key);
+}
+
+/** El aviso «Falta …» de un obligatorio vacío */
+export function requiredIssue(f: FieldDef): Issue {
+  return { level: "error", field: f.key, code: "requerido", message: `Falta ${f.label.toLowerCase()}` };
+}
+
+/** Los avisos «Falta …» de los obligatorios activos y vacíos del trabajo, con los que la matriz no usa fuera (tarea #95) */
+export function requiredIssues(job: Job, fields: FieldDef[], unused: readonly string[] = []): Issue[] {
+  const values = currentValues(job);
+  return fields.filter((f) => isFieldActive(f, values) && isRequiredFor(f, unused) && isEmpty(values[f.key])).map(requiredIssue);
+}
+
+function isEmpty(v: FieldValue | undefined): boolean {
+  return v === null || v === undefined || v === "";
+}
+
+/**
+ * Tarea #95: las claves de la plantilla que la matriz no usa (`missingTags` de la vigente que se usaría) y ninguna regla
+ * de la plantilla necesita (`ValidationRule.fields`), en el orden de `fields` de la plantilla
+ */
+export function unusedFieldsOf(template: OutputTemplate, rules: ValidationRule[], missingTags: readonly string[]): string[] {
+  const needed = new Set(rules.filter((r) => !r.templates || r.templates.includes(template.id)).flatMap((r) => r.fields ?? []));
+  return (template.fields ?? []).filter((k) => missingTags.includes(k) && !needed.has(k));
+}
+
+/**
+ * Validaciones básicas + reglas del pack + cruces entre documentos (RF-64, de `job.crossChecks` y `job.files`). `unused`:
+ * las claves que la matriz vigente no usa (tarea #95), que no dan «Falta …»
+ */
+export function validate(job: Job, fields: FieldDef[], rules: ValidationRule[], ctx: RenderContext, unused: readonly string[] = []): Issue[] {
   const issues: Issue[] = [];
   const values = currentValues(job);
   for (const f of fields) {
     if (!isFieldActive(f, values)) continue;
     const v = values[f.key];
-    if (f.required && (v === null || v === undefined || v === "")) {
-      issues.push({ level: "error", field: f.key, code: "requerido", message: `Falta ${f.label.toLowerCase()}` });
+    if (isEmpty(v)) {
+      if (isRequiredFor(f, unused)) issues.push(requiredIssue(f));
       continue;
     }
     if (!v) continue;
