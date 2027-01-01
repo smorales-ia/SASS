@@ -36,7 +36,7 @@ momento, sin tener que guardar un dato. La regla va en el núcleo, sin términos
   sus cifras», sumas con `sumDecimals`/`equalDecimals`. `FieldDef.decimals` dice «se guardan todos»
   (`capabase_core/src/types.ts:40`) y la ayuda del dividendo, «Con todos sus decimales» (`lib/pack.ts:140`).
 - **RO-86 / RN-12:** solo datos ficticios (nada de `idea_base/`). **RO-99:** un cambio que solo agrega no rompe pruebas
-  viejas (aquí dos expectativas cambian a propósito, C24).
+  viejas (aquí tres expectativas de nacionalidad cambian a propósito, C24).
 
 ## 3. Alcance
 **SÍ**
@@ -101,6 +101,8 @@ momento, sin tener que guardar un dato. La regla va en el núcleo, sin términos
 | `capabase_core/test/obligatorios-por-matriz.test.ts` | crear | C1–C7 |
 | `capabase_core/test/valores-del-pack.test.ts` | crear | C8–C11 |
 | `capausuario_nicho_juridico/lib/pack.ts` | modificar | `fields` de las reglas, bodega y estacionamiento, `keepDecimals`, `valueMap` y ayuda de nacionalidad (C14–C19) |
+| `capausuario_nicho_juridico/lib/field-values.ts` | modificar | `toEditable` respeta `keepDecimals` (los ceros a la derecha) al mostrar el valor en la revisión y al «Usar este valor» de un cruce; parte del alcance SÍ de `keepDecimals` (C8, C17) |
+| `capausuario_nicho_juridico/lib/field-values.test.ts` | crear | prueba de ese comportamiento de `toEditable` con y sin `keepDecimals` |
 | `capausuario_nicho_juridico/lib/revision-grupos.ts` | crear | separa los campos de la revisión en los de la matriz y los de `unusedFields` (C23) |
 | `capausuario_nicho_juridico/lib/revision-grupos.test.ts` | crear | C23 |
 | `capausuario_nicho_juridico/app/(app)/operaciones/[id]/revision/page.tsx` | modificar | sección «Tu matriz no usa estos datos» (C23) |
@@ -256,11 +258,10 @@ que cuadran.
   datos el Word no cambia, salvo lo de C15–C19)
 
 ## 6. Riesgos y supuestos
-- **Premisa medida sobre una base atrasada:** la rama `fabrica/95-escritura-exigir-matriz-numeros` se abrió el 29-dic
-  (`60f4bff`) y no trae lo que entró después a `dev` (#82, #89–#94, entre ellas `personIssues` de #93, que no existe en
-  la carpeta de trabajo). Las líneas citadas de `lib/pack.ts`, `capabase.ts`, `matrices.ts` y de las pruebas son de esa
-  base y pueden haberse movido. El constructor (y el probador) parten de la rama al día con `origin/dev`; si `personIssues`
-  no se llama así o no está en `capabase.ts`, C20 y C21 apuntan al aviso de persona que falta en la matriz que dejó #93.
+- **Base medida:** la rama `fabrica/95-escritura-exigir-matriz-numeros` ya tiene `origin/dev` mezclado; `personIssues`
+  de #93 está en `capabase_core/src/engine/capabase.ts` (`private async personIssues`, línea 2616) y C20 y C21 apuntan al
+  aviso que da. Algunas líneas citadas en §2 y §6 (`lib/pack.ts`, `matrices.ts`) se midieron antes de la mezcla y pueden
+  haberse movido; ningún criterio depende de ellas.
 - **Riesgo de datos:** no hay escrituras nuevas en la base ni en un orquestador: solo cambia cómo se calcula lo que el
   trabajo ya guarda (`issues`, `requiresConfirmation`, `unusedFields`) y el valor normalizado de dos clases de dato. Lo
   guardado antes no se migra (S9). Si el constructor guarda el recálculo de `GET jobs/:id`, es un `update` del trabajo en
