@@ -1,0 +1,8 @@
+{
+  "decision": "otra_vuelta",
+  "vuelta": 1,
+  "pendientes": [
+    "[probador-rojo] capabase_core/test/cotejo-tope.test.ts:37 — el documento D12_CON_RUT pega el RUT a una letra (`RUT_ESCRITO.padEnd(99, \"y\")` da «RUT 11.111.111-1yyyy…»), y la regla R1 de RF-68 (capabase_core/src/engine/cotejo.ts:101, `isWordChar(flat[end])`) rechaza esa ocurrencia: por eso cliente.rut queda `unreadable` aunque la IA lo halle, y no por el cambio. La spec C3 solo pide «RUT 11.111.111-1» en los primeros 1.000 caracteres. Hay que separar el RUT del relleno, p. ej. `${(RUT_ESCRITO + \" \").padEnd(99, \"y\")}\\n` o `padEnd(99, \" \")` como `precioAlInicio` de C5, sin cambiar las aserciones de C3 y con el largo en 720.000 — verifica: en capabase_core/, `pnpm exec vitest run test/cotejo-tope.test.ts` 8/8 en verde; después, el gate completo con `test` en verde, también los tests de los nichos (en esta vuelta `pnpm -r` se detuvo antes de correrlos)"
+  ],
+  "descartes": []
+}
