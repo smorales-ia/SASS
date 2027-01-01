@@ -24,8 +24,9 @@ pnpm dev:juridico
 Abre http://localhost:3001 o http://localhost:3002 y entra con el usuario de prueba.
 
 Sin configurar nada funciona con el **lector local** (sin IA). Para activar la lectura y redacción con IA,
-copia `.env.example` a `.env.local` en la app y completa `LLM_API_KEY` y `LLM_MODEL` (OpenRouter u otro
-endpoint compatible con OpenAI).
+define `LLM_API_KEY` y `LLM_MODEL` (OpenRouter u otro endpoint compatible con OpenAI). Los secretos viven en
+Doppler (proyecto `sass-juridico`), nunca en un archivo `.env*` del repo; la lista de variables y qué hace cada una
+está en `docs/brain/despliegue.md`.
 
 ## Pruebas
 ```powershell
