@@ -1,0 +1,41 @@
+{
+  "version": 3,
+  "agente": "revisor-codigo",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2027-01-01T21:55:00Z",
+  "paso": "revision",
+  "vuelta": 2,
+  "issue": 136,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "severidad, carpeta de la tarea", "util": "si" },
+      { "ruta": ".fabrica/tareas/136/01-spec.md", "util": "si" },
+      { "ruta": "docs/brain/reglas/tests.md", "seccion": "RO-99", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-codigo-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "RO-99: la medición de la spec no vio «el último» por destinatario con reverse().find en integracion-cuentas; queda para otro pedido.",
+      "sintoma": "`ultimoA` en integracion-cuentas.test.ts:125 sigue igual que en origin/dev con todos los grep de la spec en verde; tampoco lo señalé en la vuelta 1.",
+      "causa_raiz": "Las búsquedas de la premisa y de C6 buscan índices numéricos y `.length`, no `reverse().find` ni `find` por destinatario.",
+      "solucion": "Filtrar también por asunto.",
+      "prevencion": "Al medir lecturas de correo, buscar además `.reverse()`, `.at(-1)` y `find((c) => c.to ===`, con los dos nombres de campo (`para` y `to`).",
+      "firma": "tests/correo-solo-por-destinatario",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-99"],
+      "fuga": true,
+      "evidencia": [
+        { "ruta": "capabase_core/test/integracion-cuentas.test.ts", "linea": 125, "extracto": "const ultimoA = (m, email) => [...m.correos()].reverse().find((c) => c.to === email)!;" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": "docs/brain/reglas/tests.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -rnP '\\.find\\(\\(\\w\\) => \\w\\.(para|to) === \\w+\\)' capabase_core/test sin salida",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}
