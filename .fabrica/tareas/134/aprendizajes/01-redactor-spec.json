@@ -1,0 +1,81 @@
+{
+  "version": 3,
+  "issue": 134,
+  "agente": "redactor-spec",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2027-01-01T18:40:00Z",
+  "paso": "spec",
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Carpeta de una tarea, §Candado por agente, §Contrato de riesgo", "util": "si" },
+      { "ruta": ".fabrica/tareas/18/issue.md", "seccion": "§Respuestas", "util": "si" },
+      { "ruta": ".fabrica/tareas/22/issue.md", "seccion": "§Respuestas", "util": "si" },
+      { "ruta": ".fabrica/tareas/27/issue.md", "seccion": "§Respuestas", "util": "si" },
+      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "seccion": "§1.1 a §1.15", "util": "si" },
+      { "ruta": ".claude/hooks/candado.mjs", "seccion": "FIJAS", "util": "si" },
+      { "ruta": ".claude/agents/constructor.md", "seccion": "§Límites", "util": "si" },
+      { "ruta": "scripts/brain/spec-mapa.mjs", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Quién escribe la Spec cuando el responsable pide que lo haga una tarea de la fábrica?",
+        "donde_busco": [".claude/skills/fabrica/referencia.md", ".claude/skills/fabrica/SKILL.md", ".fabrica/brain", "docs/brain"],
+        "respuesta_hallada_en": "Solo que no puede el constructor (.claude/hooks/candado.mjs:107 y .claude/agents/constructor.md:50); no se dice por dónde entra el cambio."
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "redactor-spec-01",
+      "tipo": "leccion",
+      "resumen": "El pie de los pedidos del bibliotecario invita a aprobar una tarea que cambie la Spec, y ningún agente de la factory puede escribirla: la tarea queda bloqueada tras la respuesta.",
+      "sintoma": "El responsable respondió «Sí, que una tarea de la fábrica actualice la Especificación» y la tarea #134 quedó bloqueada en la etapa spec.",
+      "causa_raiz": "docs/_md/** está en la tabla FIJAS del candado y no en RUTAS_ABIERTAS de la llave; la pregunta del pedido no lo dice.",
+      "solucion": "La spec deja los textos literales listos para aplicar fuera de la factory.",
+      "prevencion": "Que la pregunta del pedido diga quién puede escribir la Spec, o que recepcion bloquee un pedido cuyo único destino es docs/_md/.",
+      "firma": "factory/pedido-de-cambiar-la-spec-sin-quien-la-escriba",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": ".claude/hooks/candado.mjs", "linea": 107 },
+        { "ruta": ".claude/agents/constructor.md", "linea": 50 },
+        { "ruta": ".fabrica/tareas/134/issue.md", "linea": 29 }
+      ],
+      "destino_sugerido": "check_ci",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "En el estado: si la recepción solo lista rutas de docs/_md/ y del mapa, bloquear en recepcion con la causa.",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-02",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "Las respuestas explícitas de #18, #22 y #27 siguen fuera de la Spec §1.3 a §1.9; quedan transcritas en la spec de #134, a la espera de quien las aplique.",
+      "firma": "spec/respuestas-sin-volver-a-la-spec",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/134/01-spec.md", "extracto": "C1 a C34" },
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "linea": 44 }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-03",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "Reglas de issues posteriores (#63, #65, #90, #92, #123: mora, contratar, baja) cambian lo respondido en #22 y tampoco están en la Spec.",
+      "firma": "spec/reglas-de-issues-posteriores-sin-spec",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-21", "RF-23", "RF-24"],
+      "evidencia": [
+        { "ruta": "capabase_core/src/cobro/morosidad.ts", "linea": 167 },
+        { "ruta": "capabase_core/src/cobro/contratar.ts", "linea": 67 }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    }
+  ]
+}

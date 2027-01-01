@@ -2,10 +2,14 @@
   "id": "134",
   "titulo": "[decisión] ¿Llevamos a la Especificación lo que respondiste en las tandas #18, #22 y #27?",
   "rama": "fabrica/134-especificacion-respuestas-tandas",
-  "etapa": "spec",
+  "etapa": "bloqueada",
   "vueltas": 0,
   "riesgo": null,
-  "bloqueo": null,
+  "bloqueo": {
+    "etapa": "spec",
+    "motivo": "spec: candado de la factory — ningún agente puede escribir la Spec (docs/_md/); ¿aplicas tú los textos de §5 de 01-spec.md fuera de la factory, o decides otra vía?",
+    "fecha": "2027-01-01T18:16:02.268Z"
+  },
   "espera": null,
   "historial": [
     {
@@ -36,6 +40,12 @@
       "etapa": "recepcion",
       "resultado": "ok",
       "fecha": "2027-01-01T18:08:37.838Z",
+      "sesion": "cse_012gisQL9Fc1k3RGpJijjx5e"
+    },
+    {
+      "etapa": "spec",
+      "resultado": "BLOQUEADO: spec: candado de la factory — ningún agente puede escribir la Spec (docs/_md/); ¿aplicas tú los textos de §5 de 01-spec.md fuera de la factory, o decides otra vía?",
+      "fecha": "2027-01-01T18:16:02.268Z",
       "sesion": "cse_012gisQL9Fc1k3RGpJijjx5e"
     }
   ],

@@ -3,11 +3,11 @@
   "issue": 134,
   "agente": "director",
   "modelo": "claude-opus-5-5",
-  "sesion": "cse_012gisQNa3ukpgdadVUR9UqY",
-  "fecha": "2027-01-01T18:02:00Z",
-  "paso": "recepcion",
+  "sesion": "cse_012gisQL9Fc1k3RGpJijjx5e",
+  "fecha": "2027-01-01T19:00:00Z",
+  "paso": "spec",
   "operacion": {
-    "minutos": 6,
+    "minutos": 20,
     "relanzados": [],
     "bloqueos_guardia": []
   },
@@ -25,6 +25,20 @@
       "destino_sugerido": "check_ci",
       "verificable_con_codigo": true,
       "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "director-02",
+      "tipo": "leccion",
+      "resumen": "Un pedido cuyo único entregable es editar la Spec (docs/_md/**) no se puede construir en la factory: el candado cierra esa ruta a todo agente y el constructor debe declarar BLOQUEADO. La recepción podría detectarlo (archivos probables en docs/_md/) y bloquear ahí, antes de gastar la spec, o la fábrica podría tener un carril propio para actualizar la Spec con la revisión del responsable.",
+      "firma": "candado/spec-no-editable-por-la-factory",
+      "alcance": "factory",
+      "reglas_relacionadas": ["DF-007", "DF-108"],
+      "fuga": false,
+      "evidencia": [{ "comando": "node scripts/fabrica/estado.mjs avanzar 134 spec ok", "extracto": "01-spec.md declara BLOQUEADO: candado de la factory — ningún agente puede escribir la Spec (docs/_md/)" }],
+      "destino_sugerido": "check_ci",
+      "verificable_con_codigo": true,
+      "severidad": "media",
       "confianza": "medida"
     }
   ]
