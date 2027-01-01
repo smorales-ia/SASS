@@ -1,0 +1,14 @@
+{
+  "ok": true,
+  "sha": "b3839b70c8bf0f782697a7bf0c447596be1bbff7",
+  "pasos": [
+    { "nombre": "typecheck", "ok": true, "resumen": "pnpm run typecheck exit 0" },
+    { "nombre": "lint", "ok": true, "resumen": "exit 0; 0 errores en todos los paquetes; avisos de deuda conocida (no cuentan)" },
+    { "nombre": "test", "ok": true, "resumen": "con TZ=UTC; capabase_core 1575/1575 (134 archivos); capa_estructura_sass 348/348; nicho_generico 14/14; nicho_juridico 186/186. dia-santiago-unico.test.ts 4/4 (C1..C4); pnpm --filter @capabase/core test -- dia-santiago-unico: 4 passed" },
+    { "nombre": "test:hooks", "ok": true, "resumen": "pnpm run test:hooks exit 0" },
+    { "nombre": "brain:check", "ok": true, "resumen": "ERRORES (0); AVISOS (198) de tamaño de agentes y otros, no cuentan; exit 0" },
+    { "nombre": "spec:check", "ok": true, "resumen": "pnpm run spec:check exit 0" },
+    { "nombre": "build", "ok": true, "resumen": "pnpm run build exit 0 (sin variables de gate.entorno; TZ solo en test)" }
+  ],
+  "fecha": "2027-01-01T18:00:00Z"
+}
