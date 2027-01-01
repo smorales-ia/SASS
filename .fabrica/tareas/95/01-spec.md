@@ -109,6 +109,7 @@ momento, sin tener que guardar un dato. La regla va en el núcleo, sin términos
 | `capausuario_nicho_juridico/tests/escritura-matriz-numeros.test.ts` | crear | C12–C21 |
 | `capausuario_nicho_juridico/tests/datos-personas.test.ts` | modificar | la expectativa de nacionalidad del fiador («chileno» tras el nombre) pasa a «de nacionalidad chilena» (C19, C24) |
 | `capausuario_nicho_juridico/lib/segundo-comprador.test.ts` | modificar | la expectativa de nacionalidad («chileno» tras el nombre) pasa a «de nacionalidad chilena» (C19, C24) |
+| `capausuario_nicho_juridico/tests/flujo-escritura.test.ts` | modificar | test existente que se ajusta por C22: la expectativa de la frase del modelo de ejemplo con la nacionalidad de la compradora (línea 107) pasa a «de nacionalidad chilena» (C22, C24) |
 
 ## 5. Criterios de aceptación
 **Estándar** (toda tarea; los mide `node scripts/fabrica/alcance.mjs verificar 95`; no se repiten abajo):
@@ -247,7 +248,9 @@ que cuadran.
   imprime `1` (en la base medida, `0` y `0`)
 - **C24** · Dado el cambio completo · Cuando se corren `pnpm --filter @capabase/core test`, `pnpm --filter
   capausuario_nicho_juridico test` y `pnpm typecheck` · Entonces los tres terminan con código 0; y de las pruebas viejas solo
-  cambian las dos expectativas de nacionalidad: la salida de este comando, filtrada con `grep -E '^-[^-]' | grep -v chilen`, no imprime nada:
+  cambian las expectativas de nacionalidad de `tests/datos-personas.test.ts`, `lib/segundo-comprador.test.ts` y
+  `tests/flujo-escritura.test.ts` (esta última, la frase del modelo de ejemplo que cambia por C22): la salida de este
+  comando, filtrada con `grep -E '^-[^-]' | grep -v chilen`, no imprime nada:
   `git diff origin/dev...HEAD -- 'capabase_core/test' 'capausuario_nicho_juridico/tests' 'capausuario_nicho_juridico/lib/*.test.ts' ':(exclude).fabrica'`
   · **Verifica:** los tres comandos y el comando de arriba con su filtro (C7 del issue: con la misma matriz y los mismos
   datos el Word no cambia, salvo lo de C15–C19)

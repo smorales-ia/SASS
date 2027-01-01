@@ -2,8 +2,8 @@
   "id": "95",
   "titulo": "Escritura: exigir solo lo que usa la matriz y respetar los números",
   "rama": "fabrica/95-escritura-exigir-matriz-numeros",
-  "etapa": "pruebas",
-  "vueltas": 0,
+  "etapa": "construccion",
+  "vueltas": 1,
   "riesgo": null,
   "bloqueo": null,
   "espera": null,
@@ -78,6 +78,12 @@
       "etapa": "spec",
       "resultado": "ok",
       "fecha": "2027-01-01T16:27:37.049Z",
+      "sesion": "cse_012gisQLGm3vmZUBjtJ2xjvN"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "rojo",
+      "fecha": "2027-01-01T16:34:10.965Z",
       "sesion": "cse_012gisQLGm3vmZUBjtJ2xjvN"
     }
   ],
