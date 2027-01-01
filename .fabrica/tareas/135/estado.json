@@ -2,7 +2,7 @@
   "id": "135",
   "titulo": "[lección a código] Que los tres almacenes de datos traten igual un registro repetido",
   "rama": "fabrica/135-almacenes-registro-repetido",
-  "etapa": "pr",
+  "etapa": "cerrada",
   "vueltas": 1,
   "riesgo": "alto",
   "bloqueo": null,
@@ -66,6 +66,12 @@
       "etapa": "auditoria",
       "resultado": "PASA",
       "fecha": "2027-01-01T21:20:30.175Z",
+      "sesion": "cse_012gisQL13FSHoaXFVCf7rBg"
+    },
+    {
+      "etapa": "pr",
+      "resultado": "https://github.com/smorales-ia/SASS/pull/148",
+      "fecha": "2027-01-01T21:22:18.764Z",
       "sesion": "cse_012gisQL13FSHoaXFVCf7rBg"
     }
   ],
