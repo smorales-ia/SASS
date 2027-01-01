@@ -1,0 +1,35 @@
+{
+  "nivel": "alto",
+  "motivos": [
+    "script: capabase_core/src/cobro/baja.ts — alto — cobro y notificaciones de pago de todos los SaaS (capabase_core/src/cobro/**)",
+    "script: capabase_core/src/engine/capabase.ts — alto — motor común: un cambio afecta a todos los SaaS (capabase_core/src/engine/**)",
+    "juicio: sin subida (el script ya da alto); el juicio confirma alto por lo que sigue",
+    "juicio: capabase_core/src/engine/capabase.ts — alto — deleteOrg ahora cancela suscripciones reales en Mercado Pago, Flow o Lemon Squeezy antes de borrar la empresa: escritura irreversible en producción fuera de la base (spec §6); skill reglas-proyecto: engine/** es riesgo alto para todos los nichos",
+    "juicio: capabase_core/src/cobro/baja.ts — alto — el gate no puede verificar las pasarelas reales: las pruebas usan proveedor doble y fetch simulado; queda abierto qué responde un segundo DELETE de Lemon Squeezy sobre una suscripción ya cancelada (spec §6) y la primera baja real con pasarela la debe mirar el responsable",
+    "juicio: capabase_core/src/engine/capabase.ts:3984 — alto — suscripciones.deEmpresa puede crear una suscripción (insert) antes del 409/502 que promete no cambiar nada; hoy no ocurre (toda empresa la recibe en el alta), anotado por revisor-seguridad",
+    "juicio: capabase_core/src/cobro/baja.ts:25 — alto — con proveedor manual y suscripcionExterna viva la baja no cancela la pasarela y el diálogo dice que no hay más cobros (revisor-codigo, decisión de producto pendiente para el responsable)",
+    "juicio: capa_estructura_sass/src/componentes/configuracion/seccion-tus-datos.tsx — bajo — pantalla nueva con su test (pagina-privacidad-tus-datos.test.tsx); la lógica nueva del núcleo tiene capabase_core/test/baja-cobro.test.ts"
+  ],
+  "auto_merge": false,
+  "script": {
+    "nivel": "alto",
+    "auto_merge": false,
+    "motivos": [
+      {
+        "archivo": "capabase_core/src/cobro/baja.ts",
+        "nivel": "alto",
+        "regla": "cobro y notificaciones de pago de todos los SaaS (capabase_core/src/cobro/**)"
+      },
+      {
+        "archivo": "capabase_core/src/engine/capabase.ts",
+        "nivel": "alto",
+        "regla": "motor común: un cambio afecta a todos los SaaS (capabase_core/src/engine/**)"
+      }
+    ],
+    "lineas": 244,
+    "lineas_fabrica": 2230,
+    "lineas_tests": 542,
+    "archivos": 47,
+    "confirmacion": null
+  }
+}

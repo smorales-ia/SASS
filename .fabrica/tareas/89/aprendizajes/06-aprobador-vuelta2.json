@@ -1,0 +1,53 @@
+{
+  "version": 3,
+  "issue": 89,
+  "agente": "aprobador",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-29T19:50:00Z",
+  "paso": "aprobacion",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Escala de severidad, §Carril de la tarea", "util": "si" },
+      { "ruta": ".fabrica/tareas/89/01-spec.md", "seccion": "§5 C11, §8, Anexo A", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/lib/legal.test.ts", "seccion": "tarea 82 · C15", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "aprobador-01",
+      "tipo": "motivo_vuelta_aprobador",
+      "resumen": "Al resolver un conflicto de texto legal, la frase de otra tarea se pegó a un párrafo cuyo encabezado no la cubre («solo para prestar el servicio»)",
+      "sintoma": "La política presenta al sitio de ventas como proveedor que actúa solo para prestar el servicio, y el «los» se lee como si procesara los documentos",
+      "causa_raiz": "La resolución del conflicto conservó la ubicación que la frase tenía en dev (fin del párrafo de proveedores) aunque el párrafo nuevo del Anexo A cambió de sentido",
+      "solucion": "Dejar la frase de #82 como párrafo propio; el test de #82 la busca con includes en cualquier párrafo de la sección",
+      "prevencion": "Al mezclar un texto legal, una frase ajena entra como línea agregada, no pegada a un párrafo existente: el diff contra el anexo solo debe mostrar líneas `>`",
+      "firma": "spec/conflicto-texto-legal-frase-ajena",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "capausuario_nicho_juridico/lib/legal.ts", "linea": 204, "comando": "diff <(awk '/^```ts$/{f=1;next} /^```$/{f=0} f' .fabrica/tareas/89/01-spec.md) capausuario_nicho_juridico/lib/legal.ts", "extracto": "196a197 (párrafo agregado de #82) · 203c204 (párrafo de proveedores modificado con la frase de #82)" }
+      ],
+      "costo": { "vueltas_aprobador": 1 },
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "el comando de C11 sin líneas `<`",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "aprobador-02",
+      "tipo": "regla_aplicada",
+      "resumen": "Un criterio de Anexo literal choca con otra tarea que entra a dev antes: gana la skill (el texto legal dice lo que el código hace) y el criterio se acepta con el agregado",
+      "firma": "spec/anexo-literal-vs-tarea-paralela",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/89/01-spec.md", "linea": 103, "extracto": "§8: el issue deja la frase al PR de #82 si ese aviso entra a dev" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

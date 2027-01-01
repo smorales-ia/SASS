@@ -1,0 +1,95 @@
+{
+  "version": 3,
+  "issue": 90,
+  "agente": "aprobador",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-29T20:05:00Z",
+  "paso": "aprobacion-vuelta-1",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Escala de severidad", "util": "si" },
+      { "ruta": ".fabrica/tareas/90/01-spec.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/90/02-pruebas.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/90/03-construccion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/90/04-gate.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/90/05-rev-codigo.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/90/05-rev-seguridad.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/90/05-rev-ux.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/90/05-rev-ui.json", "util": "si" },
+      { "ruta": "capa_estructura_sass/src/ui/alert-dialog.tsx", "seccion": "AlertDialogContent", "util": "si" },
+      { "ruta": "capa_estructura_sass/src/componentes/configuracion/dialogo-invitar.tsx", "seccion": "línea 87", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿El proyecto fija un blanco de toque mínimo (44 px) en el teléfono?",
+        "donde_busco": [".claude/skills/stack-app/SKILL.md", "capa_estructura_sass/04-prompts-v0.md", "capa_estructura_sass/01-diseno-construccion.md"],
+        "respuesta_hallada_en": "Solo como costumbre del código: h-11/min-h-11 con sm: en seccion-seguridad.tsx:106, marco/trabajo-nocturno.tsx:162, marco/carpeta-pendiente.tsx:52, acceso/form-segundo-factor.tsx:97"
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "aprobador-01",
+      "tipo": "motivo_vuelta_aprobador",
+      "resumen": "Un diálogo nuevo con AlertDialogContent no trae alto máximo ni desplazamiento: con texto largo y el error se sale del alto del teléfono.",
+      "sintoma": "rev-ui (alta) y rev-ux (media) en seccion-tus-datos.tsx:96; la primitiva AlertDialogContent es fixed y centrada sin max-h.",
+      "causa_raiz": "El constructor tomó la primitiva tal cual; ConfirmarAccion (su modelo) tiene texto corto y no lo necesita. La spec C15 solo mide desborde horizontal (jsdom no mide alto).",
+      "solucion": "max-h-[calc(100dvh-2rem)] overflow-y-auto en el contenido del diálogo, como dialogo-invitar.tsx:87.",
+      "prevencion": "Agregar a la skill stack-app §Móvil: todo diálogo con más de un párrafo o con campo lleva alto máximo y desplazamiento (max-h-[calc(100dvh-2rem)] overflow-y-auto), y un grep de spec que lo mida.",
+      "firma": "ui/dialogo-sin-alto-maximo-movil",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "capa_estructura_sass/src/componentes/configuracion/seccion-tus-datos.tsx", "linea": 96, "extracto": "<AlertDialogContent className=\"data-[size=default]:sm:max-w-lg\">" },
+        { "ruta": "capa_estructura_sass/src/componentes/configuracion/dialogo-invitar.tsx", "linea": 87, "extracto": "<DialogContent className=\"max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-lg\">" }
+      ],
+      "costo": { "vueltas_aprobador": 1 },
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/stack-app/SKILL.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep de DialogContent/AlertDialogContent sin max-h en capa_estructura_sass/src/componentes",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "aprobador-02",
+      "tipo": "motivo_vuelta_aprobador",
+      "resumen": "Botones de 40 px en el teléfono y break-all en un nombre que hay que copiar: el paquete ya usa h-11 sm:h-10 y break-words, pero ninguna skill lo escribe.",
+      "sintoma": "rev-ui (dos media) en seccion-tus-datos.tsx:42,92,112,121,124.",
+      "causa_raiz": "Costumbre del código no escrita en stack-app §Móvil; el constructor no la vio.",
+      "solucion": "h-11 sm:h-10 en los botones y break-words en el nombre.",
+      "prevencion": "Escribir en stack-app §Móvil: blanco de toque de 44 px (h-11 o min-h-11 con su sm:) y break-words para nombres de quien usa la app.",
+      "firma": "ui/blanco-toque-44-movil",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "capa_estructura_sass/src/componentes/configuracion/seccion-seguridad.tsx", "linea": 106, "extracto": "className=\"w-full data-[size=default]:h-11 sm:w-56 sm:data-[size=default]:h-10\"" },
+        { "ruta": "capa_estructura_sass/src/componentes/configuracion/seccion-tus-datos.tsx", "linea": 112, "extracto": "<span className=\"break-all font-medium text-foreground\">{nombreCuenta}</span>" }
+      ],
+      "costo": { "vueltas_aprobador": 1 },
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/stack-app/SKILL.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep '\"h-10 ' en componentes nuevos de capa_estructura_sass/src sin su h-11 para el teléfono",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "aprobador-03",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "Con proveedor manual y suscripcionExterna viva (pago manual sobre cuenta con pasarela), la baja no cancela la pasarela; el diálogo dice que no hay más cobros.",
+      "sintoma": "rev-codigo (baja) en capabase_core/src/cobro/baja.ts:25; el código cumple spec §3 y S2.",
+      "causa_raiz": "La spec trata proveedor manual como «nada que cancelar» sin mirar si queda una suscripción externa viva.",
+      "solucion": "Que el responsable decida si ese caso responde 409 (revisión) en vez de borrar; va a «Pendientes» del PR.",
+      "firma": "api/baja-manual-con-pasarela-viva",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "capabase_core/src/cobro/baja.ts", "linea": 25, "extracto": "const conPagada = !!pagada && !!sus.proveedor && sus.proveedor !== \"manual\" && !canceladaEnPasarela(sus);" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "test con proveedor 'manual' y suscripcionExterna presente: decidir si espera 409",
+      "severidad": "media",
+      "confianza": "inferida"
+    }
+  ]
+}

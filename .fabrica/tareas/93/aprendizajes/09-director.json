@@ -1,0 +1,45 @@
+{
+  "version": 3,
+  "issue": 93,
+  "agente": "director",
+  "modelo": "claude-opus-5-5",
+  "sesion": "cse_019NUukBqui2KUeHFwFQbi39",
+  "fecha": "2026-12-30T00:09:13Z",
+  "paso": "pr",
+  "operacion": {
+    "minutos": 369,
+    "relanzados": [],
+    "bloqueos_guardia": []
+  },
+  "lecturas": { "archivos": [], "no_encontrado": [] },
+  "items": [
+    {
+      "id": "director-01",
+      "tipo": "leccion",
+      "resumen": "Un pendiente del aprobador (deshabilitar Confirmar con saveError) creó un alta nueva en la vuelta siguiente; el arreglo de UI pedido debe contemplar el reintento (Regla D).",
+      "firma": "aprobador/pendiente-ui-sin-reintento",
+      "alcance": "proyecto",
+      "reglas_relacionadas": [],
+      "fuga": false,
+      "evidencia": [{ "comando": "06-aprobacion.json vuelta 2", "extracto": "Este error lo causó mi pendiente 3 de la vuelta 1" }],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "director-02",
+      "tipo": "leccion",
+      "resumen": "CE1 impide sumar un test nuevo fuera de §4 en una vuelta: lógica del núcleo de la vuelta 2 quedó sin prueba en el repo y el constructor la dejó fuera.",
+      "firma": "alcance/ce1-tests-de-vuelta",
+      "alcance": "factory",
+      "reglas_relacionadas": [],
+      "fuga": false,
+      "evidencia": [{ "comando": "03-construccion.md vuelta 2", "extracto": "Los saqué del repo porque un archivo nuevo fuera de §4 de la spec rompe CE1" }],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "media",
+      "confianza": "medida"
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "revisor": "ui",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "capa_estructura_sass/src/plataforma/detalle-empresa.tsx",
+      "linea": 413,
+      "detalle": "En «Registrar pago manual» la descripción dice «procesador de pagos» y el aviso de suspender dice «pasarela»: dos nombres para lo mismo en la misma pantalla. No pide cambio en esta tarea: el texto nuevo es literal del issue y la spec deja los otros textos de la consola fuera de alcance.",
+      "sugerencia": "Unificar el término de la consola en un pedido aparte."
+    }
+  ]
+}

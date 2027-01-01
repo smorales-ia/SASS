@@ -1,0 +1,41 @@
+{
+  "version": 3,
+  "issue": 123,
+  "agente": "probador-gate",
+  "modelo": "claude-haiku-5-5",
+  "fecha": "2026-12-30T00:09:43Z",
+  "paso": "gate",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": "CLAUDE.md", "util": "si" },
+      { "ruta": "docs/brain/reglas/comandos.md", "util": "si" },
+      { "ruta": ".github/workflows/gate.yml", "util": "si" },
+      { "ruta": "factory.config.json", "seccion": "gate", "util": "si" },
+      { "ruta": ".fabrica/tareas/123/01-spec.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/123/aprendizajes/04-probador-gate-vuelta1.json", "util": "parcial" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "probador-gate-01",
+      "tipo": "leccion",
+      "resumen": "Un módulo «no encontrado» en la raíz de node_modules no prueba que falte: pnpm lo anida en el paquete de la app",
+      "sintoma": "Una captura previa dijo «@sentry/nextjs ausente de node_modules» y dio typecheck y build en rojo; en esta vuelta ambos pasan con exit 0",
+      "causa_raiz": "Se comprobó solo node_modules/ de la raíz; pnpm instala el paquete en capausuario_nicho_juridico/node_modules/@sentry/nextjs",
+      "solucion": "Antes de tomar un TS2307 o Module not found como desfase del lockfile, comprobar la carpeta de la app que lo importa (capausuario_nicho_juridico/node_modules)",
+      "prevencion": "El probador-gate contrasta un error de dependencia con node_modules de cada paquete antes de dar el paso en rojo",
+      "firma": "entorno/node-modules-anidado",
+      "alcance": "plataforma:pnpm",
+      "evidencia": [
+        { "ruta": "capausuario_nicho_juridico/node_modules/@sentry", "comando": "test -d capausuario_nicho_juridico/node_modules/@sentry/nextjs", "extracto": "sentry presente en juridico/node_modules" },
+        { "comando": "pnpm run typecheck", "extracto": "capausuario_nicho_juridico typecheck: Done (exit 0)" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

@@ -1,0 +1,181 @@
+{
+  "id": "93",
+  "titulo": "Escritura: no cortar textos largos ni generar sin una persona de la operación",
+  "rama": "fabrica/93-escritura-textos-largos-persona",
+  "etapa": "cerrada",
+  "vueltas": 3,
+  "riesgo": "alto",
+  "bloqueo": null,
+  "espera": null,
+  "historial": [
+    {
+      "etapa": "recepcion",
+      "resultado": "iniciada",
+      "fecha": "2026-12-29T18:00:20.746Z",
+      "sesion": "cse_012gisQNMAmqPxiHWoKrA6wh"
+    },
+    {
+      "etapa": "recepcion",
+      "resultado": "ok",
+      "fecha": "2026-12-29T18:01:49.611Z",
+      "sesion": "cse_012gisQNMAmqPxiHWoKrA6wh"
+    },
+    {
+      "etapa": "spec",
+      "resultado": "ok",
+      "fecha": "2026-12-29T18:13:18.560Z",
+      "sesion": "cse_012gisQNMAmqPxiHWoKrA6wh"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "en espera: archivos reservados por #82, #89, #90, #91, #92: capabase_core/src/engine/capabase.ts, capabase_core/src/types.ts, capausuario_nicho_juridico/lib/pack.ts",
+      "fecha": "2026-12-29T18:13:31.422Z",
+      "sesion": "cse_012gisQNMAmqPxiHWoKrA6wh"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "en espera: archivos reservados por #89, #90, #91, #92: capausuario_nicho_juridico/lib/pack.ts, capabase_core/src/engine/capabase.ts, capabase_core/src/types.ts",
+      "fecha": "2026-12-29T19:54:56.924Z",
+      "sesion": "cse_019NUuk9cK61rQsSrGqdxNxe"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "en espera: archivos reservados por #90, #91, #92: capabase_core/src/engine/capabase.ts, capabase_core/src/types.ts",
+      "fecha": "2026-12-29T20:23:21.885Z",
+      "sesion": "cse_012gisQPRXycaw3jBo2PGEAz"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "en espera: archivos reservados por #92: capabase_core/src/types.ts",
+      "fecha": "2026-12-29T21:23:14.030Z",
+      "sesion": "cse_012gisQKtbJomhAmZUGgFaL8"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "reanudada",
+      "fecha": "2026-12-29T22:05:34.307Z",
+      "sesion": "cse_012gisQLfXGqGwwPwbv8ffEq"
+    },
+    {
+      "etapa": "spec",
+      "resultado": "respuestas: el issue cambió; se rehace la spec",
+      "fecha": "2026-12-29T22:05:40.908Z",
+      "sesion": "cse_012gisQLfXGqGwwPwbv8ffEq"
+    },
+    {
+      "etapa": "spec",
+      "resultado": "ok",
+      "fecha": "2026-12-29T22:13:01.090Z",
+      "sesion": "cse_012gisQLfXGqGwwPwbv8ffEq"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "rojo",
+      "fecha": "2026-12-29T22:17:55.094Z",
+      "sesion": "cse_012gisQLfXGqGwwPwbv8ffEq"
+    },
+    {
+      "etapa": "construccion",
+      "resultado": "en espera: relevo de sesión · corte: límite de uso · reset 2026-12-30T00:20:00.000Z",
+      "fecha": "2026-12-29T22:21:31.378Z",
+      "sesion": "cse_012gisQLfXGqGwwPwbv8ffEq"
+    },
+    {
+      "etapa": "construccion",
+      "resultado": "reanudada",
+      "fecha": "2026-12-29T22:53:37.320Z",
+      "sesion": "cse_019NUukBqui2KUeHFwFQbi39"
+    },
+    {
+      "etapa": "construccion",
+      "resultado": "ok",
+      "fecha": "2026-12-29T23:04:20.346Z",
+      "sesion": "cse_019NUukBqui2KUeHFwFQbi39"
+    },
+    {
+      "etapa": "gate",
+      "resultado": "verde",
+      "fecha": "2026-12-29T23:13:07.385Z",
+      "sesion": "cse_019NUukBqui2KUeHFwFQbi39"
+    },
+    {
+      "etapa": "revision",
+      "resultado": "aprobado 0 · cambios 4 · bloqueante 0",
+      "fecha": "2026-12-29T23:17:24.814Z",
+      "sesion": "cse_019NUukBqui2KUeHFwFQbi39"
+    },
+    {
+      "etapa": "aprobacion",
+      "resultado": "otra_vuelta 2",
+      "fecha": "2026-12-29T23:19:40.463Z",
+      "sesion": "cse_019NUukBqui2KUeHFwFQbi39"
+    },
+    {
+      "etapa": "construccion",
+      "resultado": "ok",
+      "fecha": "2026-12-29T23:27:45.977Z",
+      "sesion": "cse_019NUukBqui2KUeHFwFQbi39"
+    },
+    {
+      "etapa": "gate",
+      "resultado": "verde",
+      "fecha": "2026-12-29T23:36:11.255Z",
+      "sesion": "cse_019NUukBqui2KUeHFwFQbi39"
+    },
+    {
+      "etapa": "revision",
+      "resultado": "aprobado 1 · cambios 3 · bloqueante 0",
+      "fecha": "2026-12-29T23:39:44.644Z",
+      "sesion": "cse_019NUukBqui2KUeHFwFQbi39"
+    },
+    {
+      "etapa": "aprobacion",
+      "resultado": "otra_vuelta 3",
+      "fecha": "2026-12-29T23:41:39.158Z",
+      "sesion": "cse_019NUukBqui2KUeHFwFQbi39"
+    },
+    {
+      "etapa": "construccion",
+      "resultado": "ok",
+      "fecha": "2026-12-29T23:44:16.522Z",
+      "sesion": "cse_019NUukBqui2KUeHFwFQbi39"
+    },
+    {
+      "etapa": "gate",
+      "resultado": "verde",
+      "fecha": "2026-12-29T23:51:38.591Z",
+      "sesion": "cse_019NUukBqui2KUeHFwFQbi39"
+    },
+    {
+      "etapa": "revision",
+      "resultado": "aprobado 4 · cambios 0 · bloqueante 0",
+      "fecha": "2026-12-29T23:55:07.339Z",
+      "sesion": "cse_019NUukBqui2KUeHFwFQbi39"
+    },
+    {
+      "etapa": "aprobacion",
+      "resultado": "listo",
+      "fecha": "2026-12-29T23:56:30.458Z",
+      "sesion": "cse_019NUukBqui2KUeHFwFQbi39"
+    },
+    {
+      "etapa": "riesgo",
+      "resultado": "alto",
+      "fecha": "2026-12-29T23:58:16.730Z",
+      "sesion": "cse_019NUukBqui2KUeHFwFQbi39"
+    },
+    {
+      "etapa": "auditoria",
+      "resultado": "PASA",
+      "fecha": "2026-12-30T00:08:47.277Z",
+      "sesion": "cse_019NUukBqui2KUeHFwFQbi39"
+    },
+    {
+      "etapa": "pr",
+      "resultado": "https://github.com/smorales-ia/SASS/pull/124",
+      "fecha": "2026-12-30T00:11:24.552Z",
+      "sesion": "cse_019NUukBqui2KUeHFwFQbi39"
+    }
+  ],
+  "issue_huella": "963a824eeb4e5746"
+}

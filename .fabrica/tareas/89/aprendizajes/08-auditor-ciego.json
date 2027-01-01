@@ -1,0 +1,105 @@
+{
+  "version": 3,
+  "issue": 89,
+  "agente": "auditor-ciego",
+  "modelo": "claude-fable-5-1",
+  "fecha": "2026-12-29T20:10:00Z",
+  "paso": "auditoria",
+  "vuelta": 3,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "FA-137 · FA-138 · Carpeta de una tarea · Vueltas", "util": "si" },
+      { "ruta": ".fabrica/tareas/89/01-spec.md", "seccion": "§3 alcance · §5 criterios · §8 fuera de la Spec · Anexo A", "util": "si" },
+      { "ruta": "factory.config.json", "seccion": "repo.rama_integracion · gate.completo · gate.entorno", "util": "si" },
+      { "ruta": ".claude/skills/reglas-proyecto/SKILL.md", "seccion": "§Mensajes (texto legal solo promete lo que el código hace)", "util": "si" },
+      { "ruta": "capabase_core/src/embudo/conversion.ts", "seccion": "cuerpo del aviso al sitio de ventas", "util": "si" },
+      { "ruta": "capa_estructura_sass/src/publico/pagina-condiciones.tsx", "seccion": "render de versión y fecha", "util": "si" },
+      { "ruta": ".fabrica/aprendizajes.schema.json", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "auditor-ciego-01",
+      "tipo": "regla_contradictoria",
+      "resumen": "C11 exige legal.ts idéntico al Anexo A, pero dev (tras #82) ya traía dos párrafos sobre el aviso al sitio de ventas que el código cumple y una prueba exige; la skill reglas-proyecto gana.",
+      "sintoma": "El comando de C11 da dos líneas (196a197, 204a206): los párrafos de #82 en «Para qué los usamos» y «Quién más los procesa». Quitarlos dejaría la política desmentida por embudo/conversion.ts y rojo el test lib/legal.test.ts (#82 · C15).",
+      "causa_raiz": "La spec fija como criterio la identidad con un anexo literal de un archivo entero, y una tarea paralela (#82) cambió ese archivo en dev antes de que esta mezclara; el Anexo A quedó viejo y solo el redactor-spec puede corregirlo.",
+      "solucion": "El constructor conservó los párrafos de #82 (uno intacto, el otro en párrafo propio) y el resto es idéntico al Anexo A; el auditor lo midió como OK con la skill y lo reportó.",
+      "prevencion": "En spec-factory: un criterio de identidad con un anexo literal dice de qué commit de dev parte y admite lo que dev ya traiga de otras tareas; o el director relanza al redactor-spec cuando una mezcla con dev deja conflicto en un archivo que un anexo fija entero.",
+      "firma": "spec/anexo-literal-vs-dev-paralelo",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "evidencia": [
+        { "comando": "diff <(awk '/^```ts$/{f=1;next} /^```$/{f=0} f' .fabrica/tareas/89/01-spec.md) capausuario_nicho_juridico/lib/legal.ts", "extracto": "196a197 > \"Si llegaste desde nuestro sitio de ventas, le avisamos a ese sitio…\" · 204a206 > \"Si llegaste desde nuestro sitio de ventas, también los procesan ese sitio y su sistema de gestión de contactos.\" · exit=1" },
+        { "ruta": "capabase_core/src/embudo/conversion.ts", "linea": 9, "extracto": "Cuerpo JSON { saas, evento, plan?, idExterno, email, token, privacidadAceptadaEn }" },
+        { "ruta": "capausuario_nicho_juridico/lib/legal.test.ts", "linea": 19, "extracto": "expect(parrafosDe(\"Para qué\")).toContain(AVISO); (tarea 82 · C15, archivo sin cambios frente a dev)" },
+        { "ruta": ".fabrica/tareas/89/01-spec.md", "linea": 103, "extracto": "La frase sobre el sistema de gestión comercial … el issue la deja al PR de #82 si ese aviso entra a dev" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/spec-factory/SKILL.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -n -E 'idéntic[oa]s? línea por línea' .fabrica/tareas/*/01-spec*.md | xargs -I{} sh -c 'grep -q \"commit de dev\\|sha de dev\" {} || echo {}' → sin salida",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "auditor-ciego-02",
+      "tipo": "leccion",
+      "resumen": "Los git grep que la spec escribe como «Verifica» (C8, C10) los bloquea la ceguera del auditor si no traen ':(exclude).fabrica' al final; git show origin/dev:<ruta> también está bloqueado.",
+      "sintoma": "«Bloqueado por la ceguera del auditor (.claude/hooks/ceguera.mjs): «git grep» mostraría también los informes de .fabrica/tareas/…»; lo mismo con «git show».",
+      "causa_raiz": "La spec acota el git grep con rutas pero el hook exige la exclusión literal de .fabrica en todo git grep y git show, aunque las rutas ya la excluyan.",
+      "solucion": "Agregar ':(exclude).fabrica' al final; para leer una versión de dev, usar las líneas «-» de git diff origin/dev...HEAD -- <ruta> ':(exclude).fabrica'.",
+      "prevencion": "Que spec-factory pida que todo comando git de un «Verifica» lleve ':(exclude).fabrica' al final, para que el auditor lo copie tal cual.",
+      "firma": "factory/git-grep-exclusion-fabrica",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/89/01-spec.md", "linea": 77, "extracto": "git grep -n -e 'listas para firmar' … -- capausuario_nicho_juridico/lib/pack.ts … (sin la exclusión)" },
+        { "comando": "git grep -n -e 'listas para firmar' -e 'listas en minutos' -e 'la baja los borra' -e 'exportar todo' -e 'transferencia con factura' -- capausuario_nicho_juridico/lib/pack.ts capausuario_nicho_juridico/lib/legal.ts capa_estructura_sass/src/publico/preguntas-frecuentes.tsx ':(exclude).fabrica'", "extracto": "sin salida · exit=1" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/spec-factory/SKILL.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -n 'git grep' .fabrica/tareas/*/01-spec*.md | grep -v \"exclude).fabrica\" → sin salida",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "auditor-ciego-03",
+      "tipo": "regla_aplicada",
+      "resumen": "El texto legal se contrastó constante por constante con el código (reglas-proyecto §Mensajes): morosidad 10/[7,3], retención 730 y el aviso al sitio de ventas de #82 con conversion.ts.",
+      "firma": "spec/texto-legal-contrastado-con-codigo",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-55", "RF-53", "RF-57", "RF-75"],
+      "evidencia": [
+        { "ruta": "capabase_core/src/cobro/morosidad.ts", "linea": 37, "extracto": "const DIAS_GRACIA = 10; … const DIAS_AVISO = [7, 3];" },
+        { "ruta": "capausuario_nicho_juridico/lib/pack.ts", "linea": 909, "extracto": "defaultRetentionDays: 730," },
+        { "ruta": "capabase_core/src/embudo/conversion.ts", "linea": 131, "extracto": "enviarConversion(cfg, { saas: cfg.saas, evento, …plan, idExterno: org.id, email: quien.email, token, privacidadAceptadaEn: fecha })" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "El test C6 de legal.test.ts ya lee DIAS_GRACIA y DIAS_AVISO del fuente; el mismo patrón serviría para los 14 días de prueba y los 90 del enlace.",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "auditor-ciego-04",
+      "tipo": "leccion",
+      "resumen": "riesgo.mjs llamado con el número de issue responde «alto» por uso incorrecto; la forma correcta es riesgo.mjs <base> <head> (origin/dev HEAD), que da bajo para esta rama.",
+      "sintoma": "node scripts/fabrica/riesgo.mjs 89 → nivel alto, regla «no pude calcular el riesgo: uso: riesgo.mjs <base> <head>…».",
+      "causa_raiz": "El script no acepta un id de tarea; el auditor lo invocó como alcance.mjs.",
+      "solucion": "node scripts/fabrica/riesgo.mjs origin/dev HEAD → { nivel: bajo, lineas: 239 }.",
+      "firma": "comandos/riesgo-mjs-base-head",
+      "alcance": "factory",
+      "evidencia": [
+        { "comando": "node scripts/fabrica/riesgo.mjs origin/dev HEAD", "extracto": "{ \"nivel\": \"bajo\", \"auto_merge\": true, \"lineas\": 239, \"lineas_tests\": 192, \"archivos\": 51 }" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "node scripts/fabrica/riesgo.mjs origin/dev HEAD | node -e 'JSON.parse(require(\"fs\").readFileSync(0)).nivel'",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

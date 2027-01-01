@@ -43,5 +43,6 @@ Skill de proyecto de nombre fijo: si choca con la spec de una tarea, gana esta s
 
 ## Qué mira cada agente
 - **revisor-seguridad:** sesión y roles en cada ruta nueva del handler; nada de `.data/`, `.env*` ni `idea_base/` en el PR.
-- **revisor-codigo:** que el cambio del núcleo tenga prueba en `capabase_core/test/` y que la prueba del jurídico siga en verde.
+- **revisor-codigo:** que el cambio del núcleo tenga prueba en `capabase_core/test/` y que la prueba del jurídico siga en verde;
+  que una prueba nueva que muta con cookie mande la cabecera `Origin` (RO-118).
 - **revisor-riesgo:** `capabase_core/src/engine/**`, `src/auth/**` y `src/api/**` son riesgo alto (afectan a todos los nichos).

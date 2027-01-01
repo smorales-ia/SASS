@@ -1,0 +1,56 @@
+{
+  "version": 3,
+  "issue": 91,
+  "agente": "aprobador",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-29T20:30:00Z",
+  "paso": "aprobacion-vuelta-3",
+  "vuelta": 3,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Escala de severidad, carril, vueltas", "util": "si" },
+      { "ruta": ".fabrica/tareas/91/06-aprobacion.json", "seccion": "pendientes y descartes de la vuelta 2", "util": "si" },
+      { "ruta": ".fabrica/tareas/91/04-gate.json", "seccion": "sha d623bc6 y pasos", "util": "si" },
+      { "ruta": ".fabrica/tareas/91/02-pruebas.md", "seccion": "tabla Cn y caso nuevo de la vuelta 3", "util": "si" },
+      { "ruta": "capabase_core/src/cobro/aplicar.ts", "seccion": "aplicar (82-102), try/catch por evento", "util": "si" },
+      { "ruta": "capabase_core/test/cobro-pagos-perdidos.test.ts", "seccion": "caso C7 · un efecto que siempre falla (301-321)", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "aprobador-01",
+      "tipo": "decision_tomada",
+      "resumen": "Vuelta 3 listo: gate verde sobre el sha que cambió el código, 4 revisores aprobados solo con bajas, y los dos pendientes de la vuelta 2 cerrados con el caso nuevo en verde",
+      "causa_raiz": "Pedir en el mismo informe el test en rojo (probador-rojo) y el cambio de código con su verificación hizo que la vuelta 3 cerrara en un solo paso",
+      "solucion": "Comprobar que entre el sha del gate y HEAD solo cambió .fabrica/ y que el bucle de aplicar y el caso nuevo están en el diff antes de dar listo",
+      "firma": "metodo/listo-con-sha-del-gate-y-diff",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": "capabase_core/src/cobro/aplicar.ts", "linea": 92, "extracto": "try { await this.efectos(proveedorId, id, ev, new Date(reg.recibido)); ... } catch (e) { fallo ??= { error: e }; }" },
+        { "ruta": "capabase_core/test/cobro-pagos-perdidos.test.ts", "linea": 301, "extracto": "it(\"C7 · un efecto que siempre falla no frena a los demás eventos del lote\"" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "git diff <sha del gate> HEAD --stat solo con .fabrica/",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "aprobador-02",
+      "tipo": "decision_tomada",
+      "resumen": "Deuda en baja para Pendientes del PR: entrega concurrente del mismo evento en vuelo, búsqueda por idExterno sin proveedor, aviso operador_pago_sin_plan con orgId sin empresa, y los dos descartes de la vuelta 2",
+      "causa_raiz": "La spec deja fuera la concurrencia (§3 NO) y la regla de qué pago gana frente a un período más nuevo; los revisores lo anotaron en baja",
+      "solucion": "Descartes repetidos en 06-aprobacion.json y bajas como deuda para el responsable",
+      "firma": "metodo/deuda-baja-al-pr",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "capabase_core/src/cobro/aplicar.ts", "linea": 164, "extracto": "registro en vuelo con terminado: false reaplicable por una segunda entrega simultánea" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

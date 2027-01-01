@@ -10,3 +10,15 @@
 4145390b2808a8128e20d13aba78a72dd29e8d9e:.fabrica/tareas/65/bloques/2/01-spec.md:generic-api-key:154
 f5b7d9cd71987d26308620c6b309721e1fc813f6:.fabrica/tareas/65/01-spec.md:generic-api-key:154
 3c496fb4e8dddc13d403067c09dc2dce375b3553:capausuario_nicho_juridico/lib/segundo-comprador.test.ts:generic-api-key:172
+# Tarea 82: la spec usa como ejemplo el token inventado «tok.Prueba-123_abc» (generic-api-key), en sus dos versiones; no es un secreto.
+0a048068bbcde9c2347bbc67c6070101b904f2df:.fabrica/tareas/82/01-spec.md:generic-api-key:130
+0a048068bbcde9c2347bbc67c6070101b904f2df:.fabrica/tareas/82/01-spec.md:generic-api-key:138
+0a048068bbcde9c2347bbc67c6070101b904f2df:.fabrica/tareas/82/01-spec.md:generic-api-key:147
+0a048068bbcde9c2347bbc67c6070101b904f2df:.fabrica/tareas/82/01-spec.md:generic-api-key:151
+a23b793b31125770785c16f524ba9b6e35dc7746:.fabrica/tareas/82/01-spec.md:generic-api-key:138
+a23b793b31125770785c16f524ba9b6e35dc7746:.fabrica/tareas/82/01-spec.md:generic-api-key:160
+a23b793b31125770785c16f524ba9b6e35dc7746:.fabrica/tareas/82/01-spec.md:generic-api-key:170
+a23b793b31125770785c16f524ba9b6e35dc7746:.fabrica/tareas/82/01-spec.md:generic-api-key:177
+# Tarea 82: el mismo token inventado «tok.Prueba-123_abc» como constante de dos pruebas (generic-api-key); el valor sigue en los archivos.
+117eff84faf7d4e4d95bf84bad5536914b82136a:capa_estructura_sass/src/rutas/crear-cuenta.test.tsx:generic-api-key:27
+117eff84faf7d4e4d95bf84bad5536914b82136a:capabase_core/test/embudo-conversion.test.ts:generic-api-key:19

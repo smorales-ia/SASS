@@ -1,0 +1,80 @@
+{
+  "version": 3,
+  "issue": 82,
+  "agente": "auditor-ciego",
+  "modelo": "claude-fable-5-1",
+  "fecha": "2026-12-29T19:05:00.000Z",
+  "paso": "auditoria",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "FA, carril, criterios estándar, candado", "util": "si" },
+      { "ruta": ".fabrica/tareas/82/01-spec.md", "seccion": "§3 alcance, §4 archivos, §5 C1–C18", "util": "si" },
+      { "ruta": "factory.config.json", "seccion": "repo, gate, riesgo.reglas_proyecto", "util": "si" },
+      { "ruta": ".claude/skills/reglas-proyecto/SKILL.md", "seccion": "Mensajes, Qué mira cada agente", "util": "si" },
+      { "ruta": ".claude/skills/plataforma-datos/SKILL.md", "seccion": "Estados de la cuenta", "util": "si" },
+      { "ruta": ".claude/skills/stack-app/SKILL.md", "seccion": "Doppler, Sentry", "util": "si" },
+      { "ruta": ".fabrica/aprendizajes.schema.json", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "auditor-01",
+      "tipo": "leccion",
+      "resumen": "El candado del auditor bloquea `pnpm --filter <carpeta>` aunque el comando solo lea: hay que filtrar por nombre de paquete o pasar el archivo exacto con `pnpm -r --no-bail test -- <archivo>`.",
+      "sintoma": "Dos bloques del auditor bloqueados por «es una carpeta con archivos que auditor-ciego no puede escribir» al correr vitest con `--filter capa_estructura_sass` y `--filter capausuario_nicho_juridico`.",
+      "causa_raiz": "El candado lee el nombre de la carpeta en el comando como intento de escritura; el filtro de pnpm por carpeta coincide con la carpeta del paquete. Cuando el nombre del paquete es igual al de la carpeta (`capausuario_nicho_juridico`) tampoco sirve filtrar por paquete.",
+      "solucion": "Usé `--filter @capabase/core` y `--filter @capabase/estructura` (nombres de paquete distintos de la carpeta) y, para el jurídico, `pnpm -r --no-bail test -- lib/legal.test.ts lib/retencion.test.ts --reporter=verbose`, que nombra solo archivos.",
+      "prevencion": "Anotar en el agente auditor-ciego o en referencia.md la forma de correr un test de un paquete sin nombrar su carpeta.",
+      "firma": "factory/candado-filter-carpeta-auditor",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "evidencia": [
+        { "comando": "pnpm --filter capausuario_nicho_juridico exec vitest run lib/legal.test.ts lib/retencion.test.ts --reporter=verbose", "extracto": "Bloqueado por el candado de auditor-ciego (.claude/hooks/candado.mjs): «capausuario_nicho_juridico» es una carpeta con archivos que auditor-ciego no puede escribir: nombra los archivos exactos." },
+        { "comando": "pnpm -r --no-bail test -- lib/legal.test.ts lib/retencion.test.ts --reporter=verbose", "extracto": "capausuario_nicho_juridico test:  ✓ lib/legal.test.ts > tarea 82 · política de privacidad y embudo > C15 · la política dice el aviso al sitio de ventas 6ms" }
+      ],
+      "destino_sugerido": "claude_carpeta",
+      "destino_ruta": ".claude/skills/fabrica/referencia.md",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "auditor-02",
+      "tipo": "leccion",
+      "resumen": "La política de privacidad del jurídico enumera correo, plan, identificador y fecha, pero el aviso real lleva además `token` y `saas`; el texto lo fijó la Respuesta P1 y C15 lo exige literal.",
+      "sintoma": "`legal.ts:79` dice «Enviamos tu correo, el plan, el identificador de la cuenta y la fecha…»; `conversion.ts:131` envía también `token` y `saas`.",
+      "causa_raiz": "La redacción legal la decidió el responsable en el issue antes de existir el código; la spec la copió literal y la prueba la fija exacta.",
+      "solucion": "No es FAIL: todo lo prometido se cumple y `PRIVACIDAD.md` sí nombra el token. Se deja al responsable decidir si la política nombra el token.",
+      "prevencion": "Cuando una respuesta del issue fija un texto legal, el redactor-spec contrasta la enumeración de datos con el cuerpo que el código enviará y anota la diferencia en §6.",
+      "firma": "spec/texto-legal-enumeracion-vs-cuerpo",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["ADR-010"],
+      "evidencia": [
+        { "ruta": "capausuario_nicho_juridico/lib/legal.ts", "linea": 79 },
+        { "ruta": "capabase_core/src/embudo/conversion.ts", "linea": 131 }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "auditor-03",
+      "tipo": "leccion",
+      "resumen": "`sinPerfil(org)` no quita `Org.embudo`: el token del embudo vuelve al navegador dentro de la sesión; no es fuga pero la sesión no lo necesita.",
+      "firma": "api/sesion-expone-campos-internos-org",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "capabase_core/src/cuentas/facturacion.ts", "linea": 84 },
+        { "ruta": "capabase_core/src/types.ts", "linea": 1197 }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "test que haga GET auth/me tras crear la cuenta con l y afirme que la respuesta no trae `embudo`",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

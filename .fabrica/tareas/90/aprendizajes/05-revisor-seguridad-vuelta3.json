@@ -1,0 +1,80 @@
+{
+  "version": 3,
+  "issue": 90,
+  "agente": "revisor-seguridad",
+  "modelo": "claude-fable-5-1",
+  "fecha": "2026-12-29T20:30:00Z",
+  "paso": "revision",
+  "vuelta": 3,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Escala de severidad · §Vueltas (un 05-rev igual vale con su captura nueva)", "util": "si" },
+      { "ruta": ".fabrica/tareas/90/01-spec.md", "seccion": "§3 Alcance · §5 C1–C17 · §6 Riesgos", "util": "si" },
+      { "ruta": ".fabrica/tareas/90/03-construccion.md", "seccion": "§Archivos (vuelta 3) · §Pendientes del aprobador", "util": "si" },
+      { "ruta": ".fabrica/tareas/90/06-aprobacion.json", "seccion": "pendientes (el de rev-ui, l. 97)", "util": "si" },
+      { "ruta": ".fabrica/tareas/90/05-rev-seguridad.json", "seccion": "vuelta 2, para contrastar líneas con el disco (FA-111)", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-005-doppler-secretos.md", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-004-ambientes-dev-qa-prd.md", "util": "parcial" },
+      { "ruta": ".fabrica/brain/decisiones/DF-001-airtable-cerebro-make-transporte.md", "util": "parcial" },
+      { "ruta": "docs/brain/reglas/capa-servidor.md", "seccion": "RO-118 · RO-110", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-seguridad-01",
+      "tipo": "regla_aplicada",
+      "resumen": "Vuelta 3 de una sola clase CSS: el diff desde el gate de la vuelta 2 se acotó a 1 línea de className y se confirmó que no hay código tras el sha del gate de la vuelta 3; los bajos se revalidaron en el disco",
+      "firma": "metodo/vuelta-sin-superficie-nueva",
+      "alcance": "factory",
+      "reglas_relacionadas": [],
+      "fuga": false,
+      "evidencia": [
+        { "comando": "git show fa4ce5e --stat -- . ':(exclude).fabrica'", "extracto": "1 file changed, 1 insertion(+), 1 deletion(-): capa_estructura_sass/src/componentes/configuracion/seccion-tus-datos.tsx" },
+        { "comando": "git diff 78d268e..HEAD -- . ':(exclude).fabrica'", "extracto": "-        <form onSubmit={confirmar} noValidate className=\"grid min-w-0 gap-4\">\n+        <form onSubmit={confirmar} noValidate className=\"grid min-w-0 grid-cols-1 gap-4\">" },
+        { "comando": "git diff fa4ce5e..HEAD --name-status -- . ':(exclude).fabrica'", "extracto": "(vacío): el sha del gate es el último commit de código" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "En una vuelta K>1: `git show <sha de 04-gate.json> --stat -- . ':(exclude).fabrica'` y `git diff <sha>..HEAD --name-status -- . ':(exclude).fabrica'` vacío antes de releer el diff entero.",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-02",
+      "tipo": "regla_aplicada",
+      "resumen": "Sin secretos ni datos reales en el diff completo: los valores con forma de clave están solo en el test del núcleo, son de prueba evidentes y van por vi.stubEnv con unstub en afterEach; ningún archivo sensible en el diff",
+      "firma": "secretos/valores-de-prueba-en-tests",
+      "alcance": "plataforma:doppler",
+      "reglas_relacionadas": ["RO-86"],
+      "fuga": false,
+      "evidencia": [
+        { "comando": "git diff origin/dev...HEAD -- . ':(exclude).fabrica' | grep -nE '^\\+' | grep -inE 'bearer |x-api-key|api[_-]?key|secret|token|password|webhook|https?://'", "extracto": "10 líneas, todas en capabase_core/test/baja-cobro.test.ts (l. 70, 78, 83, 87-88, 92, 245-248): secret de sesión y claves de Lemon Squeezy con valores de prueba, http://localhost y https://app.prueba.test" },
+        { "comando": "git diff origin/dev...HEAD --name-status | grep -iE '\\.env|\\.github|\\.claude|hooks|adjuntos|check\\.mjs|idea_base|\\.data|railway|doppler|nixpacks|instrumentation|sentry\\.'", "extracto": "(vacío)" },
+        { "comando": "grep -nE 'RUT formato|@(gmail|hotmail|outlook|yahoo|live)\\.|\\+?56 ?9|idea_base' en los dos tests nuevos", "extracto": "(vacío)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-03",
+      "tipo": "leccion",
+      "resumen": "Una lectura «de solo consulta» del núcleo puede crear un registro: deEmpresa() inserta una suscripción de prueba si falta; un camino que promete «no cambia nada» (409/502) debería usar una lectura sin creación cuando exista",
+      "firma": "api/lectura-que-crea",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-118"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 3984, "extracto": "await cancelarCobroEnBaja(this.cobro.proveedor, await this.suscripciones.deEmpresa(org.id));" },
+        { "ruta": "capabase_core/src/plataforma/suscripciones.ts", "linea": 97, "extracto": "async deEmpresa(orgId: string): Promise<Suscripcion> { … p = this.crearPrueba(orgId) … }  // `buscar` (l. 379) es privado" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -n 'deEmpresa(' capabase_core/src/engine/capabase.ts en los caminos que responden 409/502 sin escribir; si `suscripciones.ts` expone una lectura sin creación, usarla ahí.",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

@@ -1,0 +1,46 @@
+{
+  "version": 3,
+  "agente": "recepcion",
+  "modelo": "claude-haiku-5-5",
+  "fecha": "2026-12-29T18:10:00Z",
+  "paso": "recepcion",
+  "issue": 92,
+  "lecturas": {
+    "archivos": [
+      { "ruta": "CLAUDE.md", "seccion": "Cómo trabajar aquí", "util": "si" },
+      { "ruta": ".fabrica/tareas/92/issue.md", "util": "si" },
+      { "ruta": "docs/brain/INDICE.md", "seccion": "Núcleo por carpeta", "util": "si" },
+      { "ruta": "docs/brain/reglas/capa-servidor.md", "seccion": "RO-118", "util": "si" },
+      { "ruta": "docs/brain/reglas/tests.md", "seccion": "RO-99", "util": "parcial" },
+      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "seccion": "§1.6 (líneas 79-83)", "util": "si" },
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Carpeta de una tarea y contrato de riesgo", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "Dónde está la ruta HTTP de account/subscribe y su 409 de cuenta suspendida",
+        "donde_busco": ["docs/brain/INDICE.md", "docs/brain/reglas/capa-servidor.md"],
+        "respuesta_hallada_en": "no confirmada: la fila de la ruta en capabase_core/src/api/rutas.ts no se leyó en esta recepción"
+      },
+      {
+        "pregunta": "Qué ADR o RO fija la regla de una sola suscripción viva por empresa",
+        "donde_busco": ["docs/brain/INDICE.md", "docs/brain/decisiones/README.md"]
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "recepcion-01",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "Tarea con tres RF (21, 23, 24): la skill pide una RF por tarea; se propone partir.",
+      "firma": "spec/rf-multiples",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/92/issue.md", "linea": 14, "extracto": "Requisitos: RF-21, RF-23, RF-24" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida",
+      "alcance": "factory"
+    }
+  ]
+}

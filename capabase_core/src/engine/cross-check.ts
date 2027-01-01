@@ -34,12 +34,15 @@ export function shownCrossValue(field: FieldDef | undefined, value: string): str
   return field?.unit && field.type !== "percent" ? `${v} ${field.unit}` : v;
 }
 
-/** Lecturas del lector local de un dato en un documento: una por línea (o por fila de planilla) */
-function readings(field: FieldDef, doc: SourceDoc): Found[] {
+/**
+ * Lecturas del lector local de un dato en un documento: una por línea (o por fila de planilla). `fields` son los
+ * campos de la plantilla: el rótulo de otro campo no da lectura a este (tarea #94).
+ */
+function readings(field: FieldDef, doc: SourceDoc, fields: FieldDef[]): Found[] {
   const aliases = (field.aliases ?? []).map(normalizeText).filter(Boolean);
   if (!aliases.length) return [];
   const out: Found[] = [];
-  const one = (d: SourceDoc) => findField(field, [d]);
+  const one = (d: SourceDoc) => findField(field, [d], fields);
   if (doc.tables?.length) {
     for (const sheet of doc.tables) for (const row of sheet) {
       if (!aliases.some((a) => row.some((c) => normalizeText(c).includes(a)))) continue;
@@ -75,8 +78,8 @@ type Lectura = { value: string; quote: string } | null | typeof AMBIGUA;
  * El valor de un dato en un documento: el de mayor confianza; si las de mayor confianza difieren, ambigua. Las lecturas
  * débiles (confianza < 0,5, p. ej. «Monto Subsidio Base: 500» al buscar «Monto Subsidio») no cuentan: no se adivina.
  */
-function readOne(field: FieldDef, doc: SourceDoc): Lectura {
-  const rs = readings(field, doc).filter((r): r is Found & { value: string } => !!r.value && r.confidence >= CONFIANZA_MINIMA_DE_LECTURA);
+function readOne(field: FieldDef, doc: SourceDoc, fields: FieldDef[]): Lectura {
+  const rs = readings(field, doc, fields).filter((r): r is Found & { value: string } => !!r.value && r.confidence >= CONFIANZA_MINIMA_DE_LECTURA);
   if (!rs.length) return null;
   const top = Math.max(...rs.map((r) => r.confidence));
   const best = rs.filter((r) => r.confidence === top);
@@ -106,7 +109,7 @@ export function crossCheck(
   const cache = new Map<string, Lectura>();
   const leer = (field: FieldDef, doc: SourceDoc) => {
     const k = `${field.key}\u0000${doc.fileId}`;
-    if (!cache.has(k)) cache.set(k, readOne(field, doc));
+    if (!cache.has(k)) cache.set(k, readOne(field, doc, fields));
     return cache.get(k)!;
   };
 

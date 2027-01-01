@@ -1,0 +1,13 @@
+{
+  "revisor": "seguridad",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/test/cobro-baja-viva.test.ts",
+      "linea": 231,
+      "detalle": "El ayudante `llamar` manda la cookie de sesión en mutaciones (`DELETE org`, `POST account/*`, `POST plataforma/orgs/:id/*`) sin la cabecera `Origin`; el handler solo comprueba el origen cuando la cabecera viene (`capabase_core/src/api/handler.ts:120-121`), así que estas pruebas no ejercitan la protección CSRF de la baja ni de las rutas de cobro (RO-118: «una prueba que mute con cookie manda la cabecera Origin para ejercitarla»). Mismo patrón en `capabase_core/test/cobro-suscripcion-viva.test.ts:546-558`. Es el patrón de los demás tests del núcleo, no lo introduce esta tarea; no hay riesgo en producción.",
+      "sugerencia": "En una tarea aparte (o si el aprobador pide otra vuelta): que `llamar` agregue `Origin: http://localhost` en las peticiones con cookie, así el 403 de origen cruzado queda cubierto por las mismas pruebas."
+    }
+  ]
+}

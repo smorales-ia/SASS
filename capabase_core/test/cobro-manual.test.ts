@@ -296,7 +296,7 @@ describe("RF-20 · cobro manual", () => {
     expect(sub.planProximo).toBeUndefined();
   });
 
-  it("C11 · con plan contratado se responde 409; prueba y suspendida contratan", async () => {
+  it("C11 · con plan contratado se responde 409; prueba y suspendida por impago contratan; la del operador, 409 (#92)", async () => {
     for (const estado of ["activa", "pago_pendiente"]) {
       const w = await mundo();
       await fijarSub(w, { estado });
@@ -304,7 +304,13 @@ describe("RF-20 · cobro manual", () => {
       await esperar(w, await contratar(w, "inicial"), 409, "Tu cuenta ya tiene un plan contratado. Para cambiarlo usa Cambiar plan.", estado);
       await sinEfectos(w, antes, estado);
     }
-    for (const motivo of ["operador", "impago"]) {
+    // #92: la suspensión del operador manda y no contrata (RO-99)
+    const op = await mundo();
+    await fijarSub(op, { estado: "suspendida", suspendidaPor: "operador" });
+    const previa = structuredClone(await subDe(op));
+    await esperar(op, await contratar(op, "inicial"), 409, "Tu cuenta está suspendida. Escríbenos para reactivarla.", "operador");
+    await sinEfectos(op, previa, "operador");
+    for (const motivo of ["impago"]) {
       const w = await mundo();
       await fijarSub(w, { estado: "suspendida", suspendidaPor: motivo });
       const res = await contratar(w, "inicial");

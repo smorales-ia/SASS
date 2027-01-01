@@ -1,0 +1,88 @@
+{
+  "version": 3,
+  "issue": 82,
+  "agente": "constructor",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-29T18:30:00Z",
+  "paso": "construccion",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/82/01-spec.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/82/02-pruebas.md", "seccion": "Lo que el constructor necesita saber", "util": "si" },
+      { "ruta": ".fabrica/tareas/82/contexto.md", "util": "si" },
+      { "ruta": "docs/brain/reglas/comandos.md", "util": "parcial" },
+      { "ruta": "capabase_core/src/cobro/morosidad.ts", "seccion": "cobros", "util": "si" },
+      { "ruta": "capabase_core/src/plataforma/suscripciones.ts", "seccion": "pagoConfirmado", "util": "si" },
+      { "ruta": "capabase_core/src/auth/google.ts", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "constructor-01",
+      "tipo": "regla_aplicada",
+      "resumen": "plataforma-datos: el aviso al embudo va en quien llama a suscripciones (aplicar.ts y cambios.ts), después del cambio de estado, y la marca del primer plan vive en la empresa, no en la suscripción",
+      "firma": "api/estados-solo-en-suscripciones",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "capabase_core/src/cobro/aplicar.ts" },
+        { "ruta": "capabase_core/src/cobro/cambios.ts" },
+        { "comando": "pnpm exec vitest run (capabase_core)", "extracto": "Test Files 124 passed (124) · Tests 1489 passed (1489)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "git diff origin/dev -- capabase_core/src/plataforma/suscripciones.ts vacío",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-02",
+      "tipo": "regla_aplicada",
+      "resumen": "FA-125: el alta con contraseña y con Google pasan por createAccount, así el token se guarda y cuenta_creada se dispara en un solo lugar; la validación del token es una sola función (tokenEmbudo) que usan el motor y las cookies de Google",
+      "firma": "metodo/reutilizar-antes-de-crear",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": "capabase_core/src/engine/capabase.ts" },
+        { "ruta": "capabase_core/src/embudo/conversion.ts" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-03",
+      "tipo": "regla_aplicada",
+      "resumen": "stack-app §Sentry: el log del aviso fallido lleva solo el evento y el status o el nombre del error, nunca el cuerpo, el correo, el token ni la respuesta del embudo",
+      "firma": "api/log-sin-cuerpo",
+      "alcance": "plataforma:sentry",
+      "evidencia": [
+        { "ruta": "capabase_core/src/embudo/conversion.ts" },
+        { "comando": "pnpm exec vitest run test/embudo-conversion.test.ts", "extracto": "Tests 13 passed (13)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "C10 y C12 de embudo-conversion.test.ts",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-04",
+      "tipo": "leccion",
+      "resumen": "Una espera de reintento que las pruebas simulan debe usar el setTimeout global, no node:timers/promises; el tope por intento con AbortSignal.timeout no interfiere con los temporizadores simulados",
+      "firma": "tests/temporizadores-simulados-reintentos",
+      "alcance": "plataforma:vitest",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/82/02-pruebas.md" },
+        { "ruta": "capabase_core/src/embudo/conversion.ts" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "C10 de embudo-conversion.test.ts: la segunda llamada no ocurre antes de 1 000 ms",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

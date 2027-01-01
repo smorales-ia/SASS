@@ -1,0 +1,108 @@
+{
+  "version": 3,
+  "agente": "redactor-spec",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-29T19:00:00Z",
+  "paso": "spec",
+  "issue": 91,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/91/issue.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/91/00-recepcion.md", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/63/01-spec-RF-23.md", "seccion": "§2-§6", "util": "si" },
+      { "ruta": ".fabrica/tareas/63/issue.md", "seccion": "Cobro (#41) y Respuestas", "util": "si" },
+      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "seccion": "§1.6 (RF-18 a RF-24), RF-28, §1.10", "util": "si" },
+      { "ruta": "capabase_core/src/cobro/aplicar.ts", "util": "si" },
+      { "ruta": "capabase_core/src/cobro/morosidad.ts", "util": "si" },
+      { "ruta": "capabase_core/src/cobro/mercadopago.ts", "util": "si" },
+      { "ruta": "capabase_core/src/cobro/proveedor.ts", "util": "si" },
+      { "ruta": "capabase_core/src/tareas/tareas.ts", "util": "si" },
+      { "ruta": "capabase_core/src/plataforma/suscripciones.ts", "seccion": "pagoConfirmado, cerrarPrueba", "util": "si" },
+      { "ruta": "capabase_core/src/types.ts", "seccion": "Suscripcion, IntentoCobro, Cobro", "util": "si" },
+      { "ruta": "docs/brain/reglas/tests.md", "seccion": "RO-99", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Dónde están las specs de #82 y #90, que comparten archivos con #91?",
+        "donde_busco": [".fabrica/tareas/"],
+        "respuesta_hallada_en": "No tienen carpeta en esta rama; sin Bash no se pudo leer origin/dev."
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "redactor-spec-01",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "El responsable amplía RF-23 (cobros sincroniza suspendidas por fin_prueba y cancelacion) y RF-28 (cobros antes que prueba); la Spec aún dice lo contrario.",
+      "sintoma": "RF-23 dice «cada suscripción activa» y RF-28 nombra prueba antes que cobros; el issue pide lo contrario a propósito.",
+      "causa_raiz": "El pedido cambia requisitos sin una sesión que actualice la Spec en el mismo ciclo.",
+      "prevencion": "Una sesión aparte actualiza RF-23, RF-28 y la lista de estados de cobro (devuelto) con pnpm spec:mapa.",
+      "firma": "spec/rf-23-sincroniza-suspendidas",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-23", "RF-28"],
+      "evidencia": [
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "linea": 82, "extracto": "La tarea diaria `cobros` corre `sincronizar` de cada suscripción activa." },
+        { "ruta": ".fabrica/tareas/91/issue.md", "linea": 29, "extracto": "Esto cambia a propósito lo que RF-23 dejaba fuera. `cobros` corre antes que `prueba`." }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-02",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "El aviso a operadores por un pago de una empresa inexistente no tiene texto en la Spec ni en el issue; la spec reusa operador_pago_sin_plan.",
+      "sintoma": "Mensajes solo literales de la Spec o del núcleo; el issue pide el aviso sin dar su texto.",
+      "causa_raiz": "Un aviso nuevo pedido sin asunto ni cuerpo.",
+      "prevencion": "Cuando un pedido agrega un aviso, el issue trae su asunto y cuerpo o se reusa uno del núcleo con supuesto escrito.",
+      "firma": "spec/aviso-empresa-inexistente",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-30", "ADR-010"],
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/91/issue.md", "linea": 34, "extracto": "Un pago confirmado de una empresa que no existe avisa a los operadores, sin datos personales." },
+        { "ruta": "capabase_core/src/avisos/textos.ts", "linea": 97, "extracto": "{empresa} pagó {monto} y el pago no corresponde a ningún plan pedido. Revísalo en la consola: {enlace}." }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-03",
+      "tipo": "dato_brain_falso",
+      "resumen": "La recepción dio por pendientes los puntos 5 y 6 del #41 y listó postgres-store.ts; #63 ya los construyó y el store es jsonb sin migración.",
+      "sintoma": "00-recepcion.md trata los puntos 5 y 6 como no hechos y propone tocar postgres-store.ts.",
+      "causa_raiz": "La recepción no midió el código (FA-48) ni leyó la spec hermana #63.",
+      "prevencion": "Antes de listar archivos probables, abrir el código y la spec de la tarea que el issue nombra.",
+      "firma": "spec/premisa-recepcion-sin-medir",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": "capabase_core/src/cobro/morosidad.ts", "linea": 134, "extracto": "(x.estado === \"suspendida\" && x.suspendidaPor === \"impago\")" },
+        { "ruta": "capabase_core/src/store/postgres-store.ts", "linea": 78, "extracto": "data jsonb not null," }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-04",
+      "tipo": "leccion",
+      "resumen": "Sin herramienta Edit, un error tipográfico en la spec escrita no se puede corregir sin reescribirla entera; escribir el borrador temprano y revisarlo antes del Write.",
+      "sintoma": "Quedó un backtick sin cerrar en el Verifica de C2 de 01-spec.md (cobro-pagos-perdidos.test.ts›).",
+      "causa_raiz": "El agente redactor-spec solo tiene Write para su informe y el reintento pedía escribir de inmediato.",
+      "prevencion": "Dar Edit al redactor-spec o revisar el texto antes de un único Write.",
+      "firma": "factory/redactor-sin-edit",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/91/01-spec.md", "linea": 157, "extracto": "`capabase_core/test/cobro-pagos-perdidos.test.ts› «C2 · …»" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

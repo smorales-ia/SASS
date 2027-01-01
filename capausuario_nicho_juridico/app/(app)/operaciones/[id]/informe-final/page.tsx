@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import Link from "next/link";
 import { DOCUMENTO_SIN_GENERAR, api, type Job } from "@capabase/core/client";
 import { AlertCircle, CheckCircle2, ExternalLink, FileCheck2, FileText, History, Loader2, XCircle } from "lucide-react";
@@ -15,7 +15,7 @@ import { InformeDownloads } from "@/components/app/informe-downloads";
 import { OperationHeader } from "@/components/app/operation-header";
 import { EmptyState, ErrorState, LoadingState } from "@/components/app/states";
 import { useTrail } from "@/components/app/trail";
-import { FieldRow } from "@/components/review/field-row";
+import { FieldRow, sinClaves } from "@/components/review/field-row";
 import { SourceViewer } from "@/components/review/source-viewer";
 import { useSession } from "@/components/session-provider";
 import { toEditable, toSubmit, type PackField } from "@/lib/field-values";
@@ -68,6 +68,8 @@ export default function InformeFinalPage() {
 
 /** Guarda un cambio de datos por la cola; un error sale como aviso */
 type Encolar = (fn: () => Promise<Job>) => Promise<Job>;
+/** El error del último guardado de cada dato (#93), por clave */
+type SaveErrors = Record<string, string>;
 
 function Cierre({ job, onJob }: { job: Job; onJob: (j: Job) => void }) {
   const leido = !!job.closing && LEIDO.includes(job.closing.status);
@@ -88,13 +90,16 @@ function Cierre({ job, onJob }: { job: Job; onJob: (j: Job) => void }) {
     },
     [onJob],
   );
+  // #93: los guardados rechazados de «Datos del informe»; mientras haya alguno, «Generar informe final» espera (ADR-010)
+  const [saveErrors, setSaveErrors] = useState<SaveErrors>({});
+  const sinGuardar = Object.keys(saveErrors).length > 0;
   return (
     <div className="grid items-start gap-6 xl:grid-cols-[1.2fr_0.8fr]">
       <div className="flex min-w-0 flex-col gap-6">
         <Papeles job={job} onJob={onJob} />
-        {leido ? <DatosDelInforme job={job} encolar={encolar} saving={saving} /> : null}
+        {leido ? <DatosDelInforme job={job} encolar={encolar} saving={saving} saveErrors={saveErrors} setSaveErrors={setSaveErrors} /> : null}
         {leido ? <Cotejo job={job} /> : null}
-        {leido ? <Generar job={job} onJob={onJob} saving={saving} /> : null}
+        {leido ? <Generar job={job} onJob={onJob} saving={saving} sinGuardar={sinGuardar} /> : null}
       </div>
       <aside className="flex min-w-0 flex-col gap-6">
         <Caratula job={job} onJob={onJob} />
@@ -300,7 +305,20 @@ function Papeles({ job, onJob }: { job: Job; onJob: (j: Job) => void }) {
 }
 
 /** Datos propios del informe leídos de los papeles: se revisan y confirman como en la revisión */
-function DatosDelInforme({ job, encolar, saving }: { job: Job; encolar: Encolar; saving: number }) {
+function DatosDelInforme({
+  job,
+  encolar,
+  saving,
+  saveErrors,
+  setSaveErrors,
+}: {
+  job: Job;
+  encolar: Encolar;
+  saving: number;
+  /** #93: el error del último guardado de cada dato, que la fila muestra junto a su borrador (vive en `Cierre`) */
+  saveErrors: SaveErrors;
+  setSaveErrors: Dispatch<SetStateAction<SaveErrors>>;
+}) {
   const { pack, canEdit } = useSession();
   const [editing, setEditing] = useState<Record<string, string>>({});
   // la fuente de un dato leído se abre al lado, como en la revisión
@@ -310,19 +328,25 @@ function DatosDelInforme({ job, encolar, saving }: { job: Job; encolar: Encolar;
   const issues = job.closing?.issues ?? [];
   const errores = issues.filter((i) => i.level === "error");
   const readOnly = !canEdit || job.closing?.status === "generando";
+  // los borradores viven aquí y los errores en `Cierre`: al desmontar la tarjeta se van juntos
+  useEffect(() => () => setSaveErrors({}), [setSaveErrors]);
 
   const draftOf = (f: PackField) => editing[f.key] ?? toEditable(f, job.fields[f.key]?.value);
-  const clearDraft = (key: string) =>
-    setEditing((e) => {
-      const n = { ...e };
-      delete n[key];
-      return n;
-    });
+  const clearDraft = (key: string) => {
+    setEditing((e) => sinClaves(e, [key]));
+    setSaveErrors((e) => sinClaves(e, [key]));
+  };
 
+  /** Como en la revisión (#93): `after` corre solo si se guardó; con un error, el borrador queda y el mensaje va en la fila */
   function save(changes: Record<string, { value?: string | null; confirmed?: boolean }>, after?: () => void) {
+    const keys = Object.keys(changes);
+    setSaveErrors((e) => sinClaves(e, keys));
     void encolar(() => api.reviewFields(job.id, changes))
-      .catch((e) => toast.error(errorMessage(e, "No pudimos guardar el cambio. Inténtalo de nuevo.")))
-      .finally(() => after?.());
+      .then(() => after?.())
+      .catch((e) => {
+        const message = errorMessage(e, "No pudimos guardar el cambio. Inténtalo de nuevo.");
+        setSaveErrors((prev) => ({ ...prev, ...Object.fromEntries(keys.map((k) => [k, message])) }));
+      });
   }
 
   const fuenteState = fuente ? job.fields[fuente.key] : undefined;
@@ -336,7 +360,7 @@ function DatosDelInforme({ job, encolar, saving }: { job: Job; encolar: Encolar;
   }
 
   function pick(f: PackField, value: string) {
-    if (value === (job.fields[f.key]?.value ?? "")) return;
+    if (value === (job.fields[f.key]?.value ?? "")) return clearDraft(f.key);
     setEditing((e) => ({ ...e, [f.key]: value }));
     save({ [f.key]: { value } }, () => clearDraft(f.key));
   }
@@ -349,7 +373,7 @@ function DatosDelInforme({ job, encolar, saving }: { job: Job; encolar: Encolar;
         {canEdit ? (
           <p role="status" className="flex items-center gap-1.5 text-xs text-muted-foreground">
             {saving > 0 ? <Loader2 className="size-3.5 animate-spin" aria-hidden /> : null}
-            {saving > 0 ? "Guardando…" : "Cambios guardados"}
+            {saving > 0 ? "Guardando…" : Object.keys(saveErrors).length ? null : "Cambios guardados"}
           </p>
         ) : null}
       </CardHeader>
@@ -381,6 +405,7 @@ function DatosDelInforme({ job, encolar, saving }: { job: Job; encolar: Encolar;
             onConfirm={(c) => save({ [f.key]: { confirmed: c } })}
             onFocus={() => undefined}
             onShowSource={() => setFuente({ key: f.key, fileId: job.fields[f.key]?.sourceFileId })}
+            saveError={saveErrors[f.key]}
           />
         ))}
       </CardContent>
@@ -443,13 +468,14 @@ function Cotejo({ job }: { job: Job }) {
 }
 
 /** Generar el definitivo: solo con todo confirmado y sin errores; nada se envía fuera de la app */
-function Generar({ job, onJob, saving }: { job: Job; onJob: (j: Job) => void; saving: number }) {
+function Generar({ job, onJob, saving, sinGuardar }: { job: Job; onJob: (j: Job) => void; saving: number; sinGuardar: boolean }) {
   const { pack, canEdit } = useSession();
   const [approving, setApproving] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const pendientes = pendientesDelCierre(pack, job);
   const generando = job.closing?.status === "generando";
-  const habilitado = puedeGenerarInforme(job) && !pendientes.length;
+  // #93: un guardado rechazado deja el borrador en el campo y el valor anterior en el trabajo: no se genera con él
+  const habilitado = puedeGenerarInforme(job) && !pendientes.length && !sinGuardar;
   if (!canEdit) return null;
 
   async function generar() {
