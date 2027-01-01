@@ -19,6 +19,11 @@ const pack: Pack = {
     { key: "x.medida", label: "Medida", type: "number", fromCatalog: { catalog: "sitios", field: ["filas.medida", "medida"] } },
     { key: "x.a", label: "Dato A", type: "text", aliases: ["Dato A"], blankOk: true },
     { key: "x.b", label: "Dato B", type: "text", aliases: ["Dato B"] },
+    // opcionales con revisión u obligatoriedad, y sus gemelos sin `blankOk`, para el recálculo tras una revisión
+    { key: "x.c", label: "Dato C", type: "text", aliases: ["Dato C"], blankOk: true, humanReview: true },
+    { key: "x.d", label: "Dato D", type: "text", aliases: ["Dato D"], blankOk: true, required: true },
+    { key: "x.e", label: "Dato E", type: "text", aliases: ["Dato E"], humanReview: true },
+    { key: "x.f", label: "Dato F", type: "text", aliases: ["Dato F"], required: true },
   ],
   catalogs: [
     {
@@ -49,7 +54,7 @@ const pack: Pack = {
       category: "Pruebas",
       mode: "fixed",
       review: "required",
-      fields: ["x.medida", "x.a", "x.b"],
+      fields: ["x.medida", "x.a", "x.b", "x.c", "x.d", "x.e", "x.f"],
       requires: [{ catalog: "sitios", label: "Sitio" }],
       renderBlocks: () => [],
       fileName: () => "Prueba",
@@ -111,5 +116,18 @@ describe("RF-61 · campos de respaldo", () => {
     expect(b.value).toBe("algo");
     expect(a.requiresConfirmation).toBe(b.requiresConfirmation);
     expect(a.level).toBe(b.level);
+  }, 60_000);
+
+  it("C2 · un vacío opcional sigue sin pedir confirmación después de revisar otro campo", async () => {
+    const m = await mundo();
+    const leida = await procesar(m.app, m.s, m.sitio.id, "Nota sin datos");
+    for (const key of ["x.c", "x.d"]) expect(leida.fields[key], key).toMatchObject({ value: null, requiresConfirmation: false });
+
+    await m.app.reviewFields(m.s, leida.id, { "x.b": { value: "algo" } });
+    const { fields } = await m.app.getJob(m.s, leida.id);
+    expect(fields["x.b"]).toMatchObject({ value: "algo", origin: "user", confirmed: true });
+    // sin `blankOk`, un vacío con revisión humana u obligatorio sigue pidiendo confirmación
+    for (const key of ["x.e", "x.f"]) expect(fields[key], key).toMatchObject({ value: null, requiresConfirmation: true });
+    for (const key of ["x.a", "x.c", "x.d"]) expect(fields[key], key).toMatchObject({ value: null, requiresConfirmation: false });
   }, 60_000);
 });

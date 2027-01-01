@@ -55,3 +55,14 @@ Los 37 que pasan son casos anteriores, incluidos los que se relajaron por RO-99 
 - `capausuario_nicho_juridico/lib/lote.test.ts`
 - `capausuario_nicho_juridico/lib/insumos.test.ts`
 - `capausuario_nicho_juridico/lib/catalog-fields.test.ts`
+
+## Vuelta 2 · pendiente del aprobador (probador-rojo)
+
+| Cn | Archivo de test | Caso | Falla con (≤ 3 líneas) |
+|---|---|---|---|
+| C2 | `capabase_core/test/campos-respaldo.test.ts` | «C2 · un vacío opcional sigue sin pedir confirmación después de revisar otro campo» | `x.c: expected { value: null, … } to match object { value: null, … }` · `requiresConfirmation` esperado `false`, recibido `true` |
+
+- Se agregan al pack de prueba `x.c` (`blankOk` + `humanReview`), `x.d` (`blankOk` + `required`) y sus gemelos sin `blankOk`, `x.e` y `x.f`, que deben seguir pidiendo confirmación. Ningún caso anterior cambia sus aserciones.
+- Comando, en `capabase_core`, sobre el código de la vuelta 1: `pnpm exec vitest run test/campos-respaldo.test.ts` → 2 pasados · 1 fallido.
+- `pnpm typecheck` en la raíz: sin errores.
+- Candado: sin cambios en la lista; solo se tocó `capabase_core/test/campos-respaldo.test.ts`.
