@@ -1,0 +1,50 @@
+{
+  "version": 3,
+  "issue": 108,
+  "agente": "recepcion",
+  "modelo": "claude-haiku-5-5",
+  "fecha": "2026-12-29T18:20:00Z",
+  "paso": "recepcion",
+  "lecturas": {
+    "archivos": [
+      { "ruta": "CLAUDE.md", "seccion": "Cómo trabajar aquí · Reglas de oro", "util": "si" },
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Carpeta de una tarea · Contrato de riesgo", "util": "si" },
+      { "ruta": "docs/brain/INDICE.md", "seccion": "Núcleo, reglas, despliegue", "util": "parcial" },
+      { "ruta": "docs/brain/decisiones/ADR-013-gateway-ia-y-lector-local.md", "util": "si" },
+      { "ruta": "docs/brain/reglas/comandos.md", "seccion": "RO-86", "util": "si" },
+      { "ruta": "docs/brain/reglas/tests.md", "seccion": "RO-99", "util": "si" },
+      { "ruta": "docs/brain/spec-mapa.md", "seccion": "RF-45, RF-65, RF-68", "util": "si" },
+      { "ruta": ".claude/skills/reglas-proyecto/SKILL.md", "seccion": "Estructura · riesgo del revisor", "util": "si" },
+      { "ruta": ".claude/skills/stack-app/SKILL.md", "seccion": "Doppler · Railway", "util": "parcial" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿En qué fila del INDICE cae el gateway de IA (capabase_core/src/ai/)?",
+        "donde_busco": ["docs/brain/INDICE.md"],
+        "respuesta_hallada_en": "capabase_core/src/ai/gateway.ts (Glob)"
+      },
+      {
+        "pregunta": "¿Dónde se anotan las variables LLM_* y LLM_MAX_TOKENS para el despliegue?",
+        "donde_busco": ["docs/brain/INDICE.md", "docs/brain/despliegue.md"],
+        "respuesta_hallada_en": "no hay .env.example en el repo (Glob sin resultados)"
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "recepcion-01",
+      "tipo": "puntero_roto",
+      "resumen": "El issue cita RF-45 para lectura con IA; en la Spec RF-45 es archivos servidos sin riesgo.",
+      "firma": "spec/rf-citada-no-corresponde",
+      "evidencia": [
+        { "ruta": "docs/brain/spec-mapa.md", "linea": 98, "extracto": "RF-45 | Archivos servidos sin riesgo" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "destino_ruta": "",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida",
+      "alcance": "proyecto"
+    }
+  ]
+}

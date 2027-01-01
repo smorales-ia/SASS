@@ -1,0 +1,48 @@
+{
+  "version": 3,
+  "issue": 108,
+  "agente": "probador-rojo",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2027-01-01T17:15:00Z",
+  "paso": "pruebas",
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "util": "si" },
+      { "ruta": "capabase_core/test/cotejo.test.ts", "util": "si" },
+      { "ruta": "capabase_core/src/engine/cotejo.ts", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "probador-rojo-01",
+      "tipo": "leccion",
+      "resumen": "C10 de la spec pide match entre un RUT aprobado y otro distinto escrito en el documento (1111111-1 frente a 11.111.111-1); el test usa 11.111.111-1.",
+      "sintoma": "El criterio copia el dato aprobado de cotejo.test.ts, donde ese par existe para probar que no calza.",
+      "firma": "spec/criterio-con-datos-contradictorios",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "capabase_core/test/cotejo.test.ts", "extracto": "compareItem(RUT, \"1111111-1\", \"... cédula número 11.111.111-1.\") espera status unreadable" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "probador-rojo-02",
+      "tipo": "leccion",
+      "resumen": "Una aserción o un constructor que falla dentro de un gateway doble lo atrapa el motor como falla de la IA; la existencia del símbolo nuevo se afirma fuera del doble.",
+      "sintoma": "Sin la comprobación previa, el rojo saldría como número de llamadas distinto y no como símbolo ausente.",
+      "firma": "tests/asercion-atrapada-por-catch-del-motor",
+      "alcance": "factory",
+      "evidencia": [
+        { "comando": "pnpm exec vitest run test/lectura-ia.test.ts", "extracto": "gateway.ts exporta TruncatedResponseError: expected undefined to be type of 'function' · Tests 16 failed | 2 passed (18)" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

@@ -1,0 +1,31 @@
+{
+  "version": 3,
+  "issue": 48,
+  "agente": "director",
+  "modelo": "claude-opus-5-5",
+  "sesion": "cse_012gisQNY3NFzxioFqnm4oUC",
+  "fecha": "2027-01-01T18:08:13Z",
+  "paso": "pr",
+  "operacion": {
+    "minutos": 36,
+    "relanzados": [],
+    "bloqueos_guardia": []
+  },
+  "lecturas": { "archivos": [], "no_encontrado": [] },
+  "items": [
+    {
+      "id": "director-01",
+      "tipo": "leccion",
+      "resumen": "El issue de lección a código llegó con premisa vieja (#63 ya movió el código); el bibliotecario debería medirla contra dev antes de abrirlo.",
+      "firma": "bibliotecario/premisa-vieja-en-leccion-a-codigo",
+      "alcance": "factory",
+      "reglas_relacionadas": [],
+      "fuga": false,
+      "evidencia": [{ "comando": "grep diaEnSantiago capabase_core/src", "extracto": "0 definiciones fuera de util/chile.ts" }],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

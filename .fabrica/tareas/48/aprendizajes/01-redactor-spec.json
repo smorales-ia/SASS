@@ -1,0 +1,71 @@
+{
+  "version": 3,
+  "origen": "tarea",
+  "issue": 48,
+  "agente": "redactor-spec",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2027-01-01T18:00:00Z",
+  "paso": "spec",
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Candado por agente · §Contrato de riesgo · §Carril", "util": "si" },
+      { "ruta": "CLAUDE.md", "util": "parcial" },
+      { "ruta": "docs/brain/reglas/tests.md", "seccion": "RO-99 · RO-119", "util": "si" },
+      { "ruta": "docs/brain/INDICE.md", "seccion": "fila SDK del navegador", "util": "si" },
+      { "ruta": "capabase_core/src/util/chile.ts", "util": "si" },
+      { "ruta": "capabase_core/test/dia-santiago.test.ts", "util": "si" },
+      { "ruta": "capabase_core/test/integracion-cobro.test.ts", "seccion": "C10 · un solo lugar para cada pieza compartida", "util": "si" },
+      { "ruta": ".fabrica/tareas/63/01-spec-RF-28.md", "seccion": "§2 · §3 · §4 · C3", "util": "si" },
+      { "ruta": "factory.config.json", "seccion": "gate · riesgo.reglas_proyecto", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Ya se hizo el traslado de diaEnSantiago a capabase_core/src/util/?",
+        "donde_busco": ["docs/brain/INDICE.md", "docs/brain/reglas/"],
+        "respuesta_hallada_en": "capabase_core/src/util/chile.ts:305-338 (santiagoDay, tarea #63) y la spec de #63 RF-28"
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "redactor-spec-01",
+      "tipo": "dato_brain_falso",
+      "resumen": "El issue de lección a código #48 se abrió con la premisa vieja: #63 ya había quitado las copias de diaEnSantiago antes de que se pusiera la etiqueta.",
+      "sintoma": "La recepción no halló ninguna diaEnSantiago en el código y dejó la duda de cerrar el pedido.",
+      "causa_raiz": "El bibliotecario creó el issue el 2026-12-08 desde #22; #63 (22-dic-2026) resolvió la mitad «mover» y el issue no se actualizó ni se cruzó con las specs posteriores.",
+      "solucion": "La spec mide la premisa y reduce el pedido a la mitad que falta: una prueba del núcleo que hace de guardia en el paso test del gate.",
+      "prevencion": "Al abrir o disparar un issue de aprendizaje-a-codigo, buscar el nombre de la lección en las specs y auditorías posteriores a su barrido antes de construir.",
+      "firma": "factory/leccion-a-codigo-premisa-vieja",
+      "alcance": "factory",
+      "evidencia": [
+        { "comando": "Grep diaEnSantiago en capabase_core", "extracto": "0 coincidencias de definición" },
+        { "ruta": "capabase_core/src/util/chile.ts", "linea": 305, "extracto": "El único formateador de America/Santiago del núcleo (RF-28, tarea 63)" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Grep del nombre que cita la lección en el código y en las 01-spec de tareas cerradas después de la fecha del barrido.",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-02",
+      "tipo": "decision_tomada",
+      "resumen": "Un «chequeo del gate» de una lección del núcleo se escribe como prueba vitest en capabase_core/test/, que el paso test ya corre, no como paso de .github ni *.check.mjs.",
+      "sintoma": "La recepción previó que la tarea quedaría BLOQUEADA porque el chequeo tocaría .github/** o scripts/fabrica/**.",
+      "causa_raiz": "Se leyó «chequeo del gate» como un paso nuevo del workflow; gate.completo ya incluye test y pnpm -r test corre las pruebas del núcleo.",
+      "solucion": "Prueba que recorre capabase_core/src, quita comentarios (RO-119) y exige que Intl.DateTimeFormat, timeZone y la definición diaEnSantiago aparezcan solo en util/chile.ts.",
+      "firma": "tests/guardia-fuente-unica",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-119", "RO-99"],
+      "evidencia": [
+        { "ruta": "factory.config.json", "extracto": "gate.completo: typecheck, lint, test, test:hooks, brain:check, spec:check" },
+        { "ruta": "package.json", "linea": 9, "extracto": "\"test\": \"pnpm -r test\"" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "pnpm --filter @capabase/core test -- dia-santiago-unico",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

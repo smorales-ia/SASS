@@ -1,0 +1,14 @@
+{
+  "revisor": "seguridad",
+  "veredicto": "aprobado",
+  "hallazgos": [],
+  "revisado": {
+    "diff": "git diff origin/dev...HEAD · 14 archivos agregados: 13 en .fabrica/tareas/48/ y capabase_core/test/dia-santiago-unico.test.ts",
+    "secretos": "grep de api key, token, bearer, webhook, x-api-key, sk-, AKIA, JWT, cadenas de conexión y DATABASE_URL sobre las líneas agregadas: 0 coincidencias; ningún .env* en el diff (los dos .env.example del repo ya estaban en dev)",
+    "datos_personales": "grep de RUT, correo y teléfono sobre las líneas agregadas: 0; los textos de prueba son inventados (COPIA_FN, ejemplo.test, rutas ficticias)",
+    "codigo": "la prueba solo importa vitest, node:path, node:fs (readFileSync, readdirSync, statSync) y node:url; lee capabase_core/src resuelto desde import.meta.url; sin fetch, sin process.env, sin escrituras, sin cliente de base ni de orquestador",
+    "permisos_factory": "sin cambios en .claude/, .github/, hooks ni guardia",
+    "rutas_prohibidas": "sin .data/, .env*, idea_base/ en el PR (skill reglas-proyecto)",
+    "adjuntos": "no existen .fabrica/tareas/48/adjuntos/ ni 00-adjuntos.md"
+  }
+}

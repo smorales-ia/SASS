@@ -1,0 +1,109 @@
+{
+  "version": 3,
+  "issue": 108,
+  "agente": "revisor-seguridad",
+  "modelo": "claude-fable-5-1",
+  "fecha": "2027-01-01T18:05:00Z",
+  "paso": "revision",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Escala de severidad · Vueltas · Candado por agente", "util": "si" },
+      { "ruta": "CLAUDE.md", "seccion": "Reglas de oro", "util": "si" },
+      { "ruta": ".fabrica/tareas/108/01-spec.md", "seccion": "§3 Alcance · §6 Riesgos", "util": "si" },
+      { "ruta": ".fabrica/tareas/108/03-construccion.md", "seccion": "Archivos (vuelta 2) · Desvíos", "util": "si" },
+      { "ruta": ".fabrica/tareas/108/04-gate.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/108/06-aprobacion.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/108/05-rev-seguridad.json", "seccion": "vuelta 1", "util": "si" },
+      { "ruta": ".fabrica/tareas/108/contexto.md", "util": "parcial" },
+      { "ruta": ".fabrica/brain/decisiones/DF-005-doppler-secretos.md", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-004-ambientes-dev-qa-prd.md", "util": "parcial" },
+      { "ruta": ".fabrica/brain/decisiones/DF-001-airtable-cerebro-make-transporte.md", "util": "no" },
+      { "ruta": ".claude/skills/stack-app/SKILL.md", "seccion": "Doppler · Sentry · Lo propio de este proyecto", "util": "si" },
+      { "ruta": ".claude/skills/reglas-proyecto/SKILL.md", "seccion": "Qué mira cada agente", "util": "si" },
+      { "ruta": "capabase_core/src/util/errores.ts", "seccion": "filtrarEvento (lista blanca de Sentry)", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Hay un tope de texto o de llamadas al proveedor de IA por operación o por cotejo (costo), aparte del tope de bytes por archivo?",
+        "donde_busco": ["capabase_core/src/engine/capabase.ts", "capabase_core/src/plataforma/", "docs/brain/despliegue.md", ".claude/skills/reglas-proyecto/SKILL.md"],
+        "respuesta_hallada_en": "No hay: solo `maxFileBytes` (25 MB, capabase.ts:435). La spec §6 acepta «un cotejo, una por parte» sin contar ese tamaño."
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "revisor-seguridad-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Quitar el recorte de 60.000 caracteres sin un tope de partes deja el cotejo con IA en hasta ~437 llamadas pagadas por una sola petición de un editor (archivo de 25 MB).",
+      "sintoma": "El bucle por partes de `compareRead` no tiene tope y cada parte va al nivel `maxima`; el tope de subida es 25 MB. Antes del cambio el cotejo era siempre 1 llamada.",
+      "causa_raiz": "La spec estimó el costo («un cotejo, una por parte») sin contrastar con el tamaño máximo de archivo que el motor admite.",
+      "prevencion": "Cuando un cambio quita un recorte de entrada hacia un servicio pagado, buscar el límite aguas arriba (`maxFileBytes`, tope del plan) y calcular el peor caso antes de aceptarlo; poner un tope propio de partes o caracteres.",
+      "firma": "api/costo-ia-sin-tope-por-peticion",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 435, "extracto": "this.maxFileBytes = cfg.maxFileBytes ?? 25 * 1024 * 1024;" },
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 3893, "extracto": "for (let k = 0; k < parts.length && pending.length; k++) {" },
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 3898, "extracto": "compareMessages({ … doc: { ...doc, text: parts[k] }, vision, part: { k: k + 1, n: parts.length } }), { json: true, level: \"maxima\" }" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -n \"parts.length && pending.length\" capabase_core/src/engine/capabase.ts → imprime la línea mientras el bucle no tenga tope.",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-02",
+      "tipo": "leccion",
+      "resumen": "Al revisar un cambio que manda más entrada a un servicio pagado, el revisor de seguridad contrasta el peor caso con el límite de subida del proyecto, no con la estimación de la spec.",
+      "prevencion": "Agregar a la lista «Datos» del revisor de seguridad: «un cambio que quita un recorte o agrega llamadas a un servicio externo pagado por cada trozo de entrada: buscar el tope de tamaño aguas arriba y el peor caso de llamadas por petición».",
+      "firma": "metodo/peor-caso-contra-limite-de-subida",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/108/01-spec.md", "linea": 200, "extracto": "una lectura cortada hace como máximo 1 + 2 × ⌈datos/20⌉ llamadas (13 con los ~119 campos del pack jurídico) y un cotejo, una por parte." },
+        { "ruta": ".fabrica/tareas/108/05-rev-seguridad.json", "extracto": "vuelta 1: aprobado sin mirar el tope de 25 MB; vuelta 2: hallazgo media sobre el mismo código" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/agents/revisor-seguridad.md",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "inferida"
+    },
+    {
+      "id": "revisor-seguridad-03",
+      "tipo": "regla_aplicada",
+      "resumen": "La comprobación que corta un bucle de llamadas (cancelación, toma de la cola) va fuera del try que absorbe fallas; fuera de la cola no actúa, así la API pública no da 500.",
+      "solucion": "`readInGroups` espera `beforeAsk` antes del `try` (lectura.ts:141); `seguirEnCurso` solo actúa si `trabajoEnCurso.getStore()` es de este trabajo (capabase.ts:2808-2809), y `compareRead` relanza `CancelError` (capabase.ts:3907) que `correrTrabajo` trata como cancelado (capabase.ts:699).",
+      "prevencion": "Al meter una comprobación de cancelación en un bucle con catch, probar que el error de la comprobación sale del bucle y que la ruta pública (sin cola) no la dispara.",
+      "firma": "api/cancelacion-fuera-del-try",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "capabase_core/src/ai/lectura.ts", "linea": 141, "extracto": "await opts.beforeAsk?.();" },
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 2809, "extracto": "if (t && t.jobId === jobId && !(await this.cola.renovar(t.id, new Date(), t))) throw new CancelError();" },
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 3907, "extracto": "if (e instanceof CancelError) throw e;" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -n \"beforeAsk\" capabase_core/src/ai/lectura.ts → el await en la línea anterior al `try`.",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-04",
+      "tipo": "hallazgo_revisor",
+      "resumen": "El nombre del archivo que sube la persona sigue sin escapar en los atributos del bloque `<documento …>` del prompt (ya existía en dev; baja, sin cambios desde la vuelta 1).",
+      "prevencion": "Escapar `\"`, `<` y `>` en `docBlock` para `d.name` y `d.documentType`.",
+      "firma": "api/prompt-nombre-archivo-sin-escapar",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "capabase_core/src/ai/prompts.ts", "linea": 19, "extracto": "return `<documento nombre=\"${d.name}\"${part ? ` parte=\"${part.k} de ${part.n}\"` : \"\"}…" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -n 'nombre=\"${d.name}\"' capabase_core/src/ai/prompts.ts → imprime la línea mientras no se escape.",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}
