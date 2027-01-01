@@ -2,16 +2,26 @@
   "id": "134",
   "titulo": "[decisión] ¿Llevamos a la Especificación lo que respondiste en las tandas #18, #22 y #27?",
   "rama": "fabrica/134-especificacion-respuestas-tandas",
-  "etapa": "recepcion",
+  "etapa": "bloqueada",
   "vueltas": 0,
   "riesgo": null,
-  "bloqueo": null,
+  "bloqueo": {
+    "etapa": "recepcion",
+    "motivo": "recepcion: decisión de producto — ¿llevamos a la Especificación las respuestas que dio smorales-ia en las tandas #18, #22 y #27? El issue es una pregunta sin RF/RN ni § que construir",
+    "fecha": "2027-01-01T17:56:58.322Z"
+  },
   "espera": null,
   "historial": [
     {
       "etapa": "recepcion",
       "resultado": "iniciada",
       "fecha": "2027-01-01T17:56:11.204Z",
+      "sesion": "cse_012gisQNa3ukpgdadVUR9UqY"
+    },
+    {
+      "etapa": "recepcion",
+      "resultado": "BLOQUEADO: recepcion: decisión de producto — ¿llevamos a la Especificación las respuestas que dio smorales-ia en las tandas #18, #22 y #27? El issue es una pregunta sin RF/RN ni § que construir",
+      "fecha": "2027-01-01T17:56:58.322Z",
       "sesion": "cse_012gisQNa3ukpgdadVUR9UqY"
     }
   ]

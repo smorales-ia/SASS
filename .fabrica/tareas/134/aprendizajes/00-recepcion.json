@@ -1,0 +1,28 @@
+{
+  "version": 3,
+  "agente": "recepcion",
+  "modelo": "claude-haiku-5-5",
+  "fecha": "2027-01-01T18:00:00Z",
+  "paso": "recepcion",
+  "issue": 134,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Carpeta de una tarea, §Candado por agente, §Escala de severidad", "util": "si" },
+      { "ruta": ".fabrica/tareas/134/issue.md", "seccion": "Cuerpo", "util": "si" },
+      { "ruta": "CLAUDE.md", "util": "si" },
+      { "ruta": "docs/brain/INDICE.md", "seccion": "fila de Especificación", "util": "si" },
+      { "ruta": ".fabrica/plantillas/00-recepcion.md", "util": "si" },
+      { "ruta": ".fabrica/aprendizajes.schema.json", "util": "si" },
+      { "ruta": "factory.config.json", "seccion": "commits.tipos, commits.scope_por_defecto", "util": "si" },
+      { "ruta": ".claude/skills/reglas-proyecto/SKILL.md", "util": "parcial" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Por dónde entran al Spec las respuestas que el responsable deja en un issue (sección «Respuestas»)?",
+        "donde_busco": ["docs/brain/INDICE.md", ".fabrica/plantillas/00-recepcion.md"],
+        "respuesta_hallada_en": "Se menciona en referencia.md §Tanda (redactor-spec con «respuestas: issue.md»), pero no hay fila en el INDICE que diga cómo se aplica a la Spec fuera de una tanda."
+      }
+    ]
+  },
+  "items": []
+}

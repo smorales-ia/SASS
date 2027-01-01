@@ -1,0 +1,31 @@
+{
+  "version": 3,
+  "issue": 134,
+  "agente": "director",
+  "modelo": "claude-opus-5-5",
+  "sesion": "cse_012gisQNa3ukpgdadVUR9UqY",
+  "fecha": "2027-01-01T18:02:00Z",
+  "paso": "recepcion",
+  "operacion": {
+    "minutos": 6,
+    "relanzados": [],
+    "bloqueos_guardia": []
+  },
+  "lecturas": { "archivos": [], "no_encontrado": [] },
+  "items": [
+    {
+      "id": "director-01",
+      "tipo": "leccion",
+      "resumen": "Un issue [decisión] del bibliotecario (etiqueta decision-de-producto) llegó con la etiqueta de disparo y la fábrica gastó una sesión solo para bloquearlo en recepción: issue.mjs revisar podría rechazar de entrada los issues con decision-de-producto, que son preguntas para el responsable y no pedidos construibles.",
+      "firma": "disparo/issue-decision-de-producto",
+      "alcance": "factory",
+      "reglas_relacionadas": ["DF-024", "FA-189"],
+      "fuga": false,
+      "evidencia": [{ "comando": "node scripts/fabrica/issue.mjs revisar 134", "extracto": "CORRESPONDE · etiquetas: fabrica, origen:bibliotecario, decision-de-producto" }],
+      "destino_sugerido": "check_ci",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}
