@@ -1,0 +1,15 @@
+{
+  "revisor": "seguridad",
+  "veredicto": "aprobado",
+  "hallazgos": [],
+  "verificado": {
+    "diff": "git diff origin/dev...HEAD -- . ':(exclude).fabrica' → 2 archivos: capabase_core/src/store/file-store.ts (+2) y capabase_core/test/store-contrato.test.ts (+113, nuevo)",
+    "secretos": "sin claves, tokens, Bearer, x-api-key ni URLs de webhook en código, test ni en .fabrica/tareas/135/; ningún .env* agregado (git diff --name-only origin/dev...HEAD)",
+    "datos_personales": "patrones de RUT, correo, teléfono y tokens sobre las líneas agregadas de .fabrica/tareas/135/: cero coincidencias; el test usa solo valores inventados (id x1, Primero, Segundo, Otro)",
+    "produccion": "PostgresStore recibe el cliente por constructor (postgres-store.ts:38) y no lee process.env ni DATABASE_URL; la prueba usa PGlite.create() en memoria (store-contrato.test.ts:21) y una carpeta de mkdtemp borrada en afterAll (:22-26). Ningún código de capabase_core/src ni de app/ o lib/ de los nichos instancia MemoryStore (solo un .test.ts del jurídico)",
+    "capa_servidor": "RO-106 (docs/brain/reglas/capa-servidor.md:6): MemoryStore.insert ahora lanza Error `Duplicado: <id>` sin tocar el registro (file-store.ts:166), mismo contrato que FileCollection.insert (:67) y PostgresCollection.insert (postgres-store.ts:197). FileCollection y FileStore no cambian (único tramo del diff en @@ -162 dentro de MemoryStore). Sin clase de error nueva ni cambio en la interfaz Store",
+    "factory": "ningún cambio en .claude/, .github/, hooks ni en el guardia",
+    "adjuntos": "el pedido no trae adjuntos (no existe .fabrica/tareas/135/adjuntos/)",
+    "skills_vs_spec": "sin choque entre la spec y las skills reglas-proyecto, plataforma-datos, plataforma-automatizacion y stack-app"
+  }
+}

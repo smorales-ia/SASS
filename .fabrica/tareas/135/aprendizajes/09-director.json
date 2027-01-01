@@ -1,0 +1,39 @@
+{
+  "version": 3,
+  "issue": 135,
+  "agente": "director",
+  "modelo": "claude-opus-5-5",
+  "sesion": "cse_012gisQL13FSHoaXFVCf7rBg",
+  "fecha": "2027-01-01T21:21:11Z",
+  "paso": "pr",
+  "operacion": {
+    "minutos": 31,
+    "relanzados": [],
+    "bloqueos_guardia": []
+  },
+  "lecturas": {
+    "archivos": [],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "director-01",
+      "tipo": "leccion",
+      "resumen": "La recepción estimó el riesgo sin mirar riesgo.reglas_proyecto (capabase_core/src/store/** es alto); lo corrigió la spec. Debe cruzar sus archivos con esas reglas.",
+      "firma": "recepcion/riesgo-sin-reglas-proyecto",
+      "alcance": "factory",
+      "reglas_relacionadas": [],
+      "fuga": false,
+      "evidencia": [
+        {
+          "comando": "node scripts/fabrica/riesgo.mjs origin/dev HEAD",
+          "extracto": "nivel alto por capabase_core/src/store/**"
+        }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

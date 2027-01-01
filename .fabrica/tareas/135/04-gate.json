@@ -1,0 +1,14 @@
+{
+  "ok": true,
+  "sha": "fb00392dd29d0fc4de0af8f0e2e09a25f6e2728e",
+  "pasos": [
+    { "nombre": "typecheck", "ok": true, "resumen": "pnpm -r typecheck sin errores (EXIT 0)" },
+    { "nombre": "lint", "ok": true, "resumen": "0 errores y 7 avisos de deuda conocida (no cuentan): capausuario_nicho_juridico, no-unused-vars en tests y lib de prueba" },
+    { "nombre": "test", "ok": true, "resumen": "TZ=UTC. capabase_core 1625/1625 (139 archivos); capa_estructura_sass 348/348 (69); nicho_generico 14/14 (6); nicho_juridico 226/226 (51)" },
+    { "nombre": "test:hooks", "ok": true, "resumen": "node --test: 1025 pass, 0 fail, 27 skipped de 1052" },
+    { "nombre": "brain:check", "ok": true, "resumen": "0 errores; 200 avisos (no cuentan): rutas inexistentes en docs/aprendizajes.md y excepciones del núcleo" },
+    { "nombre": "spec:check", "ok": true, "resumen": "spec-mapa al día; 127 archivos revisados, 0 errores, 0 avisos" },
+    { "nombre": "build", "ok": true, "resumen": "pnpm -r build sin errores (EXIT 0); nicho_juridico compila con sus rutas y middleware" }
+  ],
+  "fecha": "2027-01-01T21:10:00Z"
+}

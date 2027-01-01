@@ -162,6 +162,8 @@ export class MemoryStore implements Store {
         return undefined;
       },
       insert: async (item) => {
+        // mismo contrato que FileStore y PostgresStore: un id repetido no pisa el registro (RO-106)
+        if (m.has(item.id)) throw new Error(`Duplicado: ${item.id}`);
         m.set(item.id, structuredClone(item));
         return structuredClone(item);
       },
