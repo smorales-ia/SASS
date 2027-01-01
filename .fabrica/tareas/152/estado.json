@@ -2,7 +2,7 @@
   "id": "152",
   "titulo": "Tope de llamadas en el cotejo con IA de documentos muy grandes (#108)",
   "rama": "fabrica/152-tope-llamadas-cotejo-ia",
-  "etapa": "pr",
+  "etapa": "cerrada",
   "vueltas": 2,
   "riesgo": "alto",
   "bloqueo": null,
@@ -102,6 +102,12 @@
       "etapa": "auditoria",
       "resultado": "PASA",
       "fecha": "2027-01-01T23:22:30.139Z",
+      "sesion": "cse_019NUuk777N2C4Zawtu1vjUe"
+    },
+    {
+      "etapa": "pr",
+      "resultado": "https://github.com/smorales-ia/SASS/pull/156",
+      "fecha": "2027-01-01T23:24:57.785Z",
       "sesion": "cse_019NUuk777N2C4Zawtu1vjUe"
     }
   ],
