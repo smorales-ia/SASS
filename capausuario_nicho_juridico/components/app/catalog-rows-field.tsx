@@ -11,6 +11,7 @@ import { Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 
 export function CatalogRowsField({
   id,
@@ -40,13 +41,19 @@ export function CatalogRowsField({
               <div className="grid gap-3 sm:grid-cols-2">
                 {columns.map((c) => {
                   const cid = `${id}-${i}-${c.key}`;
+                  // #96: una columna de texto largo (los deslindes de la unidad) ocupa el ancho de la fila
+                  const largo = c.type === "longtext";
                   return (
-                    <div key={c.key} className="min-w-0 space-y-1.5">
+                    <div key={c.key} className={largo ? "min-w-0 space-y-1.5 sm:col-span-2" : "min-w-0 space-y-1.5"}>
                       <Label htmlFor={cid}>
                         {c.label}
                         {c.required ? <span className="text-danger">*</span> : null}
                       </Label>
-                      <Input id={cid} value={row[c.key] ?? ""} onChange={(e) => cambiar(i, c.key, e.target.value)} disabled={disabled} className="h-9" />
+                      {largo ? (
+                        <Textarea id={cid} value={row[c.key] ?? ""} onChange={(e) => cambiar(i, c.key, e.target.value)} rows={3} disabled={disabled} className="font-serif" />
+                      ) : (
+                        <Input id={cid} value={row[c.key] ?? ""} onChange={(e) => cambiar(i, c.key, e.target.value)} disabled={disabled} className="h-9" />
+                      )}
                     </div>
                   );
                 })}

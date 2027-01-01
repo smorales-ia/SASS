@@ -1,0 +1,32 @@
+{
+  "version": 3,
+  "agente": "probador-rojo",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2027-01-01T18:00:00Z",
+  "paso": "pruebas",
+  "issue": 96,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".fabrica/tareas/96/06-aprobacion.json", "util": "si" },
+      { "ruta": "capabase_core/test/campos-respaldo.test.ts", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "probador-rojo-03",
+      "tipo": "leccion",
+      "resumen": "Una marca que quita la confirmación de un campo se prueba también tras reviewFields: el recálculo es un segundo camino que C2 no cubría.",
+      "firma": "tests/recalculo-tras-revision-sin-cubrir",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "comando": "pnpm exec vitest run test/campos-respaldo.test.ts (en capabase_core)", "extracto": "x.c: requiresConfirmation esperado false, recibido true · Tests 1 failed | 2 passed (3)" },
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 3040 }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "severidad": "media",
+      "confianza": "medida"
+    }
+  ]
+}

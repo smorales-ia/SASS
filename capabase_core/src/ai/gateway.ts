@@ -7,6 +7,10 @@
  *   LLM_MODEL            modelo del nivel "Equilibrado"
  *   LLM_MODEL_FAST       modelo del nivel "Rápido"            (opcional)
  *   LLM_MODEL_PRECISE    modelo del nivel "Máxima precisión"  (opcional)
+ *   LLM_MAX_TOKENS       tope de salida de cada llamada (entero positivo; 32000 si falta o no es válido)
+ *
+ * Con OpenRouter cada solicitud exige proveedores sin retención ni entrenamiento
+ * (`provider: { data_collection: "deny", zdr: true }`); si ninguno cumple, la llamada falla.
  *
  * Sin LLM_API_KEY el sistema funciona igual con el lector local (heurístico):
  * nada se inventa, los datos que no encuentra quedan vacíos y marcados.
@@ -48,6 +52,51 @@ export interface GatewayConfig {
   /** Encabezados extra (OpenRouter acepta HTTP-Referer y X-Title) */
   headers?: Record<string, string>;
   timeoutMs?: number;
+  /** Tope de salida de las llamadas que no pasan el suyo (por omisión, DEFAULT_MAX_TOKENS) */
+  maxTokens?: number;
+}
+
+/** Tope de salida cuando `LLM_MAX_TOKENS` falta o no es un entero positivo (spec #108 · S1) */
+export const DEFAULT_MAX_TOKENS = 32_000;
+
+/** Exigencia de privacidad que OpenRouter aplica al elegir proveedor: no guardar ni entrenar con los datos (#108 · S3) */
+const OPENROUTER_PRIVACY = { data_collection: "deny", zdr: true } as const;
+
+/**
+ * Una respuesta en modo JSON que el proveedor cortó por largo (`finish_reason: "length"`). `partial` es el texto que
+ * alcanzó a llegar; no es enumerable ni va en el mensaje, para que no termine en un registro.
+ */
+export class TruncatedResponseError extends Error {
+  declare readonly partial: string;
+  constructor(partial: string) {
+    super("La respuesta del servicio de IA llegó cortada");
+    this.name = "TruncatedResponseError";
+    Object.defineProperty(this, "partial", { value: partial, enumerable: false, writable: false });
+  }
+}
+
+/** Error HTTP del proveedor que no se reintenta: dice solo el status, nunca el cuerpo */
+class ProviderStatusError extends Error {
+  constructor(status: number) {
+    super(`El servicio de IA respondió ${status}`);
+    this.name = "ProviderStatusError";
+  }
+}
+
+function parseMaxTokens(v: string | undefined): number {
+  const t = v?.trim() ?? "";
+  if (!/^\d+$/.test(t)) return DEFAULT_MAX_TOKENS;
+  const n = Number(t);
+  return Number.isSafeInteger(n) && n > 0 ? n : DEFAULT_MAX_TOKENS;
+}
+
+function isOpenRouter(baseUrl: string | undefined): boolean {
+  try {
+    const host = new URL(baseUrl ?? "").hostname.toLowerCase();
+    return host === "openrouter.ai" || host.endsWith(".openrouter.ai");
+  } catch {
+    return false;
+  }
 }
 
 export function gatewayFromEnv(env: NodeJS.ProcessEnv = process.env): LlmGateway {
@@ -61,6 +110,7 @@ export function gatewayFromEnv(env: NodeJS.ProcessEnv = process.env): LlmGateway
     modelFast: env.LLM_MODEL_FAST?.trim(),
     modelPrecise: env.LLM_MODEL_PRECISE?.trim(),
     headers: env.LLM_APP_TITLE ? { "X-Title": env.LLM_APP_TITLE } : undefined,
+    maxTokens: parseMaxTokens(env.LLM_MAX_TOKENS),
   });
 }
 
@@ -80,9 +130,11 @@ export class OpenAICompatibleGateway implements LlmGateway {
       model: this.modelFor(opts.level),
       messages,
       temperature: opts.temperature ?? 0,
-      max_tokens: opts.maxTokens ?? 8000,
+      max_tokens: opts.maxTokens ?? this.cfg.maxTokens ?? DEFAULT_MAX_TOKENS,
     };
     if (opts.json) body.response_format = { type: "json_object" };
+    // OpenRouter: solo proveedores sin retención ni entrenamiento; si ninguno cumple, la llamada falla (no se relaja)
+    if (isOpenRouter(this.cfg.baseUrl)) body.provider = { ...OPENROUTER_PRIVACY };
 
     let lastErr: unknown;
     for (let attempt = 0; attempt < 3; attempt++) {
@@ -111,13 +163,25 @@ export class OpenAICompatibleGateway implements LlmGateway {
             delete body.response_format;
             continue;
           }
-          throw new Error(`El servicio de IA respondió ${res.status}: ${txt.slice(0, 300)}`);
+          // Si el modelo no acepta temperature, reintenta una vez sin ella
+          if (res.status === 400 && /temperature/i.test(txt) && "temperature" in body) {
+            delete body.temperature;
+            continue;
+          }
+          // Sin el cuerpo: puede traer texto de los documentos o la clave (RF-48)
+          throw new ProviderStatusError(res.status);
         }
-        const data = (await res.json()) as { choices?: Array<{ message?: { content?: string } }> };
-        const content = data.choices?.[0]?.message?.content;
+        const data = (await res.json().catch(() => {
+          throw new Error("La respuesta del servicio de IA no se pudo leer");
+        })) as { choices?: Array<{ message?: { content?: string | null }; finish_reason?: string }> };
+        const choice = data.choices?.[0];
+        const content = choice?.message?.content;
+        if (opts.json && choice?.finish_reason === "length") throw new TruncatedResponseError(typeof content === "string" ? content : "");
         if (typeof content !== "string") throw new Error("Respuesta vacía del servicio de IA");
         return content;
       } catch (e) {
+        // Un error del proveedor (4xx) o una respuesta cortada no se arreglan repitiendo la misma solicitud
+        if (e instanceof ProviderStatusError || e instanceof TruncatedResponseError) throw e;
         lastErr = e;
         if ((e as Error).name === "AbortError") await sleep(500);
         else if (attempt === 2) break;

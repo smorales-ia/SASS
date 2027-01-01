@@ -23,6 +23,16 @@ export function tableColumns(def: Pick<CatalogDef, "titleField" | "fields">): Ca
   return def.fields.filter((f) => f.key !== def.titleField && f.type !== "longtext" && f.type !== "refs" && f.type !== "rows").slice(0, 2);
 }
 
+/**
+ * #96: la opción que un ítem propone por su campo `refs` (p. ej. el banco alzante asociado al proyecto): el primer id
+ * guardado que existe en la lista cargada; sin ítem, sin ids o sin ninguno en la lista, `null`
+ */
+export function proposedRef(item: Pick<CatalogItem, "data"> | undefined, campo: string, lista: Array<Pick<CatalogItem, "id">>): string | null {
+  if (!item) return null;
+  const existentes = new Set(lista.map((x) => x.id));
+  return parseRefs(item.data[campo]).find((id) => existentes.has(id)) ?? null;
+}
+
 /** Lo que se puede elegir de un ítem: las filas de su primer campo `rows`, por su primera columna; sin filas, `null` */
 export function rowChoices(def: Pick<CatalogDef, "id" | "fields">, item: Pick<CatalogItem, "data"> | undefined): { key: string; label: string; options: string[] } | null {
   const campo = def.fields.find((f) => f.type === "rows" && f.columns?.length);

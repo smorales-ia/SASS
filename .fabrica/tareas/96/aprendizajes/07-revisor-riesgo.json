@@ -1,0 +1,82 @@
+{
+  "version": 3,
+  "issue": 96,
+  "agente": "revisor-riesgo",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2027-01-01T18:40:00Z",
+  "paso": "riesgo",
+  "vuelta": 3,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Contrato de riesgo", "util": "si" },
+      { "ruta": "factory.config.json", "seccion": "repo.rama_integracion", "util": "si" },
+      { "ruta": ".fabrica/tareas/96/01-spec.md", "seccion": "§6 Riesgos y supuestos", "util": "si" },
+      { "ruta": ".fabrica/tareas/96/03-construccion.md", "seccion": "Desvíos", "util": "si" },
+      { "ruta": ".fabrica/tareas/96/06-aprobacion.json", "seccion": "descartes", "util": "si" },
+      { "ruta": ".fabrica/tareas/96/05-rev-seguridad.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/96/05-rev-codigo.json", "util": "parcial" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-riesgo-01",
+      "tipo": "regla_aplicada",
+      "resumen": "La regla de proyecto capabase_core/src/engine/** dio alto por sí sola también en la vuelta 3. El juicio no subió nada y la spec ya lo anticipaba en §6.",
+      "firma": "factory/riesgo-motor-comun",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "comando": "node scripts/fabrica/riesgo.mjs origin/dev HEAD", "extracto": "\"nivel\": \"alto\" — capabase_core/src/engine/capabase.ts — motor común (capabase_core/src/engine/**); lineas 280, archivos 60" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Ya cubierta por riesgo.reglas_proyecto de factory.config.json.",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-riesgo-02",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Al resolver el conflicto con dev, el constructor metió una guarda blankOk en confirmacionesPorMatriz, que vino de #95, fuera de las marcas. Hay un tercer punto del motor donde un vacío no pide confirmación.",
+      "sintoma": "capabase.ts:348 agrega `if (vacioOpcional(...)) { requiresConfirmation = false; continue; }` dentro de una función de otra tarea. Sin esa guarda, C2 queda en rojo después de la mezcla.",
+      "causa_raiz": "Dos tareas en paralelo tocan el mismo cálculo de requiresConfirmation (S12 de la spec). La mezcla sin marcas dejó un choque de fondo que solo vio la prueba.",
+      "prevencion": "Una prueba del pack que falle si un FieldDef junta blankOk con required o humanReview, para que la guarda no esconda un dato obligatorio (ADR-010).",
+      "firma": "tests/blankok-sin-required",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["ADR-010"],
+      "evidencia": [
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 348 },
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 3049 },
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 3153 }
+      ],
+      "destino_sugerido": "test",
+      "destino_ruta": "capausuario_nicho_juridico/tests/datos-escritura.test.ts",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Test: pack.fields.filter(f => f.blankOk && (f.required || f.humanReview)) tiene largo 0. El script de riesgo no lo necesita: el archivo ya cae en engine/** (alto).",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-riesgo-03",
+      "tipo": "leccion",
+      "resumen": "Un aviso de que una mezcla revierte cambios de dev se confirma o se descarta con un diff entre el padre dev y la mezcla. Esta vez no revertía nada.",
+      "sintoma": "03-construccion.md avisaba que el commit de la mezcla revertiría docs/aprendizajes.md, factory.config.json y .fabrica/tareas/95/*, porque el hook de cierre los había restaurado desde HEAD.",
+      "causa_raiz": "El hook de cierre del constructor restaura los archivos bajo candado aunque los haya traído una mezcla, no el constructor.",
+      "solucion": "`git diff --stat 49efa54 07d2563 -- docs factory.config.json .fabrica/aprendizajes .fabrica/metricas .fabrica/tareas/95` salió vacío: el director los devolvió antes de commitear.",
+      "prevencion": "riesgo.mjs (o el gate) podría marcar medio o alto cuando un commit de mezcla cambia, frente a su padre de la integración, un archivo que la rama nunca tocó (una reversión escondida dentro de la mezcla).",
+      "firma": "git/mezcla-revierte-integracion",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "evidencia": [
+        { "comando": "git diff --stat 49efa54 07d2563 -- docs factory.config.json .fabrica/aprendizajes .fabrica/metricas .fabrica/tareas/95", "extracto": "(sin salida)" },
+        { "ruta": ".fabrica/tareas/96/03-construccion.md", "extracto": "Tal como están ahora, el commit de la mezcla revertiría esos cambios de dev." }
+      ],
+      "destino_sugerido": "check_ci",
+      "destino_ruta": "scripts/fabrica/riesgo.mjs",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "En riesgo.mjs: por cada commit de mezcla M de la rama con padre P de la integración, los archivos de `git diff --name-only P M` que no están en `git diff --name-only <merge-base> <commits propios de la rama>`. Si alguno cambia, motivo «la mezcla revierte <archivo> de la integración» con nivel alto.",
+      "severidad": "media",
+      "confianza": "medida"
+    }
+  ]
+}

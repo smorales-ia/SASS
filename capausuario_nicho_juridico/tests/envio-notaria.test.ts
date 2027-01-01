@@ -47,7 +47,8 @@ describe("RF-81 · nicho jurídico", () => {
     const conEnvio = pack.templates.filter((t) => (t as unknown as { send?: unknown }).send);
     expect(conEnvio.map((t) => t.id)).toEqual(["escritura"]);
     expect((conEnvio[0] as unknown as { send: unknown }).send).toEqual({ catalog: "notarias", emailField: "correo", text: TEXTO_FIJO });
-    expect(conEnvio[0]!.requires?.map((r) => r.catalog)).toEqual(["mutuarias", "proyectos"]);
+    // RO-99: las dos primeras; los mantenedores opcionales van después
+    expect(conEnvio[0]!.requires?.slice(0, 2).map((r) => r.catalog)).toEqual(["mutuarias", "proyectos"]);
   });
 
   it("C21 · la escritura aprobada se envía a la notaría", async () => {

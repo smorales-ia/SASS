@@ -99,7 +99,8 @@ describe("RF-66 · lote y propuesta", () => {
   it("C16 · hasta 30 grupos completos", async () => {
     const { LIMITE_LOTE, grupoListo, puedeCrearLote, textoExcesoLote } = await cargar();
     expect(LIMITE_LOTE).toBe(30);
-    expect(requires.map((r) => r.catalog)).toEqual(["mutuarias", "proyectos"]);
+    // RO-99: las dos primeras son las obligatorias; las opcionales van después
+    expect(requires.slice(0, 2).map((r) => r.catalog)).toEqual(["mutuarias", "proyectos"]);
     const listo = grupos()[0];
     expect(grupoListo(listo, requires)).toBe(true);
     expect(grupoListo({ ...listo, nombre: "Al" }, requires)).toBe(true);
@@ -213,5 +214,25 @@ describe("RF-66 · lote y propuesta", () => {
     expect(textoPendientesPropuesta(["Proyecto"])).toBe("Completa a mano lo que no encontramos en la ODE: Proyecto.");
     expect(textoPendientesPropuesta(["Nombre del comprador", "Mutuaria", "Proyecto"])).toBe("Completa a mano lo que no encontramos en la ODE: Nombre del comprador, Mutuaria y Proyecto.");
     expect(textoPendientesPropuesta([])).toBeNull();
+  });
+});
+
+describe("Tarea 96 · mantenedores opcionales", () => {
+  it("C17 · lo opcional no falta", async () => {
+    const { mantenedoresFaltantes, pendientesPropuesta } = (await import(/* @vite-ignore */ MODULO)) as Lote & {
+      mantenedoresFaltantes(requires: Requires, catalogos: Catalogos | undefined): Requires;
+    };
+    const conOpcional: Requires = [
+      { catalog: "mutuarias", label: "Mutuaria" },
+      { catalog: "bancos-alzantes", label: "Banco alzante", required: false },
+    ];
+    const catalogos: Catalogos = { mutuarias: [{ id: "m1" }], "bancos-alzantes": [] };
+    const propuesta = lectura("ODE prueba.xlsx", "12.345.678-5", "Persona Prueba", { mutuarias: "m1" });
+    expect(mantenedoresFaltantes(conOpcional, catalogos)).toEqual([]);
+    expect(pendientesPropuesta(propuesta, conOpcional, catalogos)).toEqual([]);
+
+    const sinMutuaria: Catalogos = { mutuarias: [], "bancos-alzantes": [] };
+    expect(mantenedoresFaltantes(conOpcional, sinMutuaria)).toEqual([conOpcional[0]]);
+    expect(pendientesPropuesta(propuesta, conOpcional, sinMutuaria)).toEqual(["Mutuaria"]);
   });
 });

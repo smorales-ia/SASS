@@ -1,0 +1,65 @@
+{
+  "version": 3,
+  "issue": 96,
+  "agente": "aprobador",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2027-01-01T18:40:00Z",
+  "paso": "aprobacion-vuelta-3",
+  "vuelta": 3,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Escala de severidad", "util": "si" },
+      { "ruta": ".fabrica/tareas/96/02-pruebas.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/96/03-construccion.md", "seccion": "Desvíos", "util": "si" },
+      { "ruta": ".fabrica/tareas/96/04-gate.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/96/05-rev-codigo.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/96/05-rev-seguridad.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/96/05-rev-ux.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/96/05-rev-ui.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/96/06-aprobacion.json", "seccion": "vuelta 2", "util": "si" },
+      { "ruta": "capabase_core/src/engine/capabase.ts", "seccion": "vacioOpcional y confirmacionesPorMatriz", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "aprobador-01",
+      "tipo": "regla_aplicada",
+      "resumen": "El constructor avisó que el commit de la mezcla revertiría cambios de dev (el hook de cierre restauró archivos). Se midió contra el padre dev del merge antes de aprobar: no revierte nada.",
+      "firma": "factory/mezcla-no-revierte-integracion",
+      "alcance": "factory",
+      "reglas_relacionadas": ["FA-111"],
+      "sintoma": "03-construccion.md vuelta 3 dice que cierre-constructor.mjs restauró desde HEAD docs/aprendizajes.md, docs/brain/reglas/capa-servidor.md y factory.config.json durante una mezcla con dev.",
+      "causa_raiz": "El hook de cierre del constructor trata como propios los archivos que trae MERGE_HEAD y los devuelve a HEAD.",
+      "solucion": "Se compara el commit de mezcla con su segundo padre (el dev mezclado), excluyendo la carpeta de la tarea: solo quedan los archivos de §4. El director había repuesto la versión de dev antes del commit.",
+      "prevencion": "En una vuelta de conflicto, el aprobador mide git diff --stat <padre-dev> <merge> -- . ':(exclude).fabrica/tareas/<id>' y no aprueba si aparece un archivo fuera de §4.",
+      "evidencia": [
+        { "comando": "git diff --stat 49efa54 07d2563 -- docs factory.config.json .fabrica/aprendizajes .fabrica/metricas .fabrica/tareas/95", "extracto": "(vacío)" },
+        { "comando": "git diff --stat 49efa54 HEAD -- . ':(exclude).fabrica/tareas/96'", "extracto": "18 files changed, 1144 insertions(+), 48 deletions(-)" }
+      ],
+      "destino_sugerido": "hook",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Que cierre-constructor.mjs no restaure archivos presentes en MERGE_HEAD cuando hay una mezcla en curso.",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "aprobador-02",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Un choque de fondo sin marcas: la función nueva de dev confirmacionesPorMatriz volvía a pedir confirmación en un vacío blankOk. Solo lo detectó la prueba de C2.",
+      "firma": "api/blankok-con-matriz-vigente",
+      "alcance": "proyecto",
+      "sintoma": "El caso «C2 · … después de revisar otro campo» fallaba en campos-respaldo.test.ts:124 tras mezclar #95.",
+      "causa_raiz": "Dos tareas en paralelo (#95 y #96) calculan requiresConfirmation en sitios distintos del motor; git mezcló sin conflicto la función nueva.",
+      "solucion": "Guarda vacioOpcional al inicio del bucle de confirmacionesPorMatriz (capabase.ts:348).",
+      "evidencia": [
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 348, "extracto": "if (vacioOpcional(f, st.value)) {" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -c 'vacioOpcional(f, st.value)' capabase_core/src/engine/capabase.ts → 3",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

@@ -1,0 +1,73 @@
+{
+  "version": 3,
+  "issue": 96,
+  "agente": "aprobador",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2027-01-01T17:50:00Z",
+  "paso": "aprobacion-vuelta-1",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Escala de severidad", "util": "si" },
+      { "ruta": ".fabrica/tareas/96/01-spec.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/96/02-pruebas.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/96/03-construccion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/96/04-gate.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/96/05-rev-codigo.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/96/05-rev-seguridad.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/96/05-rev-ux.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/96/05-rev-ui.json", "util": "si" },
+      { "ruta": "capabase_core/src/engine/capabase.ts", "seccion": "extractFields 2937 y reviewFields 3040", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/app/(app)/mantenedores/page.tsx", "seccion": "EmptyState 121 y Select enum 299", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/tests/equivalencias.test.ts", "seccion": "EXCLUIDOS (C15 de la tarea 67)", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "aprobador-01",
+      "tipo": "motivo_vuelta_aprobador",
+      "resumen": "Una marca nueva que cambia requiresConfirmation (blankOk) se aplicó al extraer pero no en el recálculo tras reviewFields: el núcleo tiene dos sitios que calculan la confirmación.",
+      "firma": "spec/marca-confirmacion-dos-sitios",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["ADR-010"],
+      "sintoma": "Un campo blankOk con humanReview o required queda sin confirmación al leer, pero la vuelve a pedir al guardar cualquier otro campo.",
+      "causa_raiz": "La spec §4 nombra «el cálculo de requiresConfirmation» como si fuera uno; capabase.ts lo calcula en extractFields (2937) y otra vez en reviewFields (3040), y C2 solo prueba el primero.",
+      "solucion": "Aplicar la misma regla del vacío opcional en las dos líneas y sumar a campos-respaldo.test.ts un caso con reviewFields sobre otro campo.",
+      "prevencion": "Una spec que agrega una marca que cambia requiresConfirmation lista los dos sitios del núcleo que la calculan (extractFields y reviewFields) y pide un criterio que pase por reviewFields.",
+      "evidencia": [
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 2938, "extracto": "st.requiresConfirmation = active && !vacioOpcional && (...)" },
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 3040, "extracto": "else if (f.humanReview || (f.required && !st.value)) st.requiresConfirmation = true;" }
+      ],
+      "costo": { "vueltas_aprobador": 1 },
+      "destino_sugerido": "test",
+      "destino_ruta": "capabase_core/test/campos-respaldo.test.ts",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -n 'requiresConfirmation = ' capabase_core/src/engine/capabase.ts: cada asignación a true mira blankOk.",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "aprobador-02",
+      "tipo": "motivo_vuelta_aprobador",
+      "resumen": "Volver opcional un requires o agregar un enum opcional deja efectos en la pantalla que la spec no midió: estado vacío que dice «para poder crear operaciones» y un Select que no se vacía.",
+      "firma": "ui/opcional-sin-salida",
+      "alcance": "proyecto",
+      "sintoma": "Bancos alzantes y Apoderados dicen «Agrega el primero para poder crear operaciones.» siendo opcionales; el tratamiento o estado civil del representante, una vez elegido, no se puede quitar.",
+      "causa_raiz": "La spec agregó `required: false` y campos enum sin revisar quién lee `requires` (EmptyState de mantenedores, lote) ni el patrón «Sin {rótulo}» para lo opcional en el editor de ítems.",
+      "solucion": "Filtrar `r.required !== false` en el EmptyState y agregar un SelectItem centinela «Sin elegir» para un enum opcional, como SIN_ITEM en nueva/page.tsx.",
+      "prevencion": "Una spec que agrega un requires opcional lista con Grep de `requires?.` todas las pantallas que lo leen (y las pone en §4 o en el NO); un enum opcional nuevo en un editor lleva la opción de volver a vacío.",
+      "evidencia": [
+        { "ruta": "capausuario_nicho_juridico/app/(app)/mantenedores/page.tsx", "linea": 121, "extracto": "pack.templates.some((t) => t.requires?.some((r) => r.catalog === def.id))" },
+        { "ruta": "capausuario_nicho_juridico/app/(app)/mantenedores/page.tsx", "linea": 301, "extracto": "<Select value={data[f.key] || undefined} onValueChange={set} disabled={readOnly}>" }
+      ],
+      "costo": { "vueltas_aprobador": 1 },
+      "destino_sugerido": "skill",
+      "destino_ruta": ".claude/skills/reglas-proyecto/SKILL.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -rn 'requires?.some\\|requires?.map' capausuario_nicho_juridico/app: cada uso distingue `required !== false`.",
+      "severidad": "media",
+      "confianza": "medida"
+    }
+  ]
+}

@@ -27,9 +27,9 @@ export function titleOf(defs: Array<{ id: string; titleField: string }>, catalog
   return item.data[def?.titleField ?? "nombre"] ?? item.id;
 }
 
-/** Los mantenedores que la plantilla pide y no tienen ningún ítem (con la lista ya cargada) */
+/** Los mantenedores obligatorios que la plantilla pide y no tienen ningún ítem (con la lista ya cargada); lo opcional no falta */
 export function mantenedoresFaltantes(requires: TemplateRequirement[], catalogos: Record<string, unknown[]> | undefined): TemplateRequirement[] {
-  return requires.filter((r) => catalogos && !catalogos[r.catalog]?.length);
+  return requires.filter((r) => r.required !== false && catalogos && !catalogos[r.catalog]?.length);
 }
 
 /** «Primero agrega una mutuaria y un proyecto» */
@@ -171,10 +171,10 @@ export function reemplazarPropuesta(form: FormularioOde, anterior: PropuestaApli
   return { name: nueva.name || base, selections, rows };
 }
 
-/** Los rótulos de lo que la propuesta no trajo y hay que completar a mano */
+/** Los rótulos de lo obligatorio que la propuesta no trajo y hay que completar a mano (lo opcional no se pide) */
 export function pendientesPropuesta(p: IntakeProposal, requires: TemplateRequirement[], catalogos: Record<string, Array<{ id: string }>>): string[] {
   const aplicada = aplicarPropuesta(p, requires, catalogos);
-  return [...(aplicada.name ? [] : [ETIQUETA_NOMBRE]), ...requires.filter((r) => !aplicada.selections[r.catalog]).map((r) => r.label)];
+  return [...(aplicada.name ? [] : [ETIQUETA_NOMBRE]), ...requires.filter((r) => r.required !== false && !aplicada.selections[r.catalog]).map((r) => r.label)];
 }
 
 /** «Completa a mano lo que no encontramos en la ODE: Nombre del comprador, Mutuaria y Proyecto.»; sin pendientes, `null` */

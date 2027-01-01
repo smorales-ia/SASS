@@ -1,0 +1,41 @@
+{
+  "revisor": "ux",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "capausuario_nicho_juridico/app/(app)/operaciones/lote/page.tsx",
+      "linea": 253,
+      "detalle": "Pendiente conocido: en la vuelta 1 fue media y el aprobador lo descartó por estar fuera de alcance (spec §3 y §4). El lote muestra «Banco alzante» y «Apoderado» con «Elige …» y sin opción «Sin …», así que uno elegido por error no se puede quitar. La vuelta 3 no cambió este archivo.",
+      "sugerencia": "Tarea aparte (en «Pendientes» del PR): ofrecer «Sin banco alzante» / «Sin apoderado» cuando `r.required === false`."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capausuario_nicho_juridico/app/(app)/operaciones/nueva/page.tsx",
+      "linea": 299,
+      "detalle": "Sigue desde la vuelta 1: tras elegir «Sin banco alzante» o «Sin apoderado», el selector vuelve a mostrar «Elige banco alzante» / «Elige apoderado» y parece pendiente.",
+      "sugerencia": "Para lo opcional, usar como placeholder «Sin banco alzante» / «Sin apoderado»."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capausuario_nicho_juridico/app/(app)/mantenedores/page.tsx",
+      "linea": 305,
+      "detalle": "Tras elegir «Sin elegir» en un campo opcional, el selector muestra «Elige una opción», como si faltara completarlo.",
+      "sugerencia": "Cuando el campo no es `required`, usar como placeholder «Sin elegir»."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capausuario_nicho_juridico/app/(app)/operaciones/nueva/page.tsx",
+      "linea": 136,
+      "detalle": "Sigue desde la vuelta 1: el banco propuesto por un proyecto se conserva al cambiar de proyecto y no se indica que fue una propuesta.",
+      "sugerencia": "Texto de ayuda bajo el selector cuando el valor es propuesto: «Propuesto por el proyecto. Revísalo antes de crear la operación.»"
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capausuario_nicho_juridico/lib/pack.ts",
+      "linea": 244,
+      "detalle": "Sigue desde la vuelta 1: el rótulo «Mutuaria o vendedor que representa el apoderado» se puede leer como si la mutuaria representara al apoderado.",
+      "sugerencia": "«Entidad representada por el apoderado (mutuaria o vendedor)»."
+    }
+  ]
+}
