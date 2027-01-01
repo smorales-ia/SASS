@@ -1,17 +1,17 @@
 {
   "decision": "listo",
-  "vuelta": 2,
+  "vuelta": 3,
   "pendientes": [],
   "descartes": [
     {
       "origen": "rev-codigo",
-      "hallazgo": "capausuario_nicho_juridico/lib/pack.ts:315 — SIN_EQUIVALENCIA no suma 11 campos nuevos que son nombres o identificadores (RF-82 · S3 de la tarea 67)",
-      "razon": "descartado en la vuelta 1 (era media; en la vuelta 2 el revisor lo rebaja a baja). Fuera del alcance SÍ de la spec 96 (§3 no trata equivalencias) y no se arregla dentro de §4: capausuario_nicho_juridico/tests/equivalencias.test.ts:15-24,38 fija la lista exacta (EXCLUIDOS) y ese archivo no está en §4 (CE1). Va a «Pendientes» del PR como tarea aparte: sumar las 11 claves a SIN_EQUIVALENCIA y a EXCLUIDOS."
+      "hallazgo": "capausuario_nicho_juridico/lib/pack.ts:325 — SIN_EQUIVALENCIA no suma 11 campos nuevos que son nombres o identificadores (RF-82 · S3 de la tarea 67)",
+      "razon": "viene de la vuelta 1 (era media; desde la vuelta 2 es baja). Fuera del alcance SÍ de la spec 96 (§3 no trata equivalencias). tests/equivalencias.test.ts fija la lista EXCLUIDOS y no está en §4 (CE1). Va a «Pendientes» del PR como tarea aparte."
     },
     {
       "origen": "rev-ux",
       "hallazgo": "capausuario_nicho_juridico/app/(app)/operaciones/lote/page.tsx:253 — el lote muestra «Banco alzante» y «Apoderado» sin la opción «Sin …»",
-      "razon": "descartado en la vuelta 1 (era media; en la vuelta 2 rev-ux, rev-ui y rev-codigo lo dejan en baja). Fuera del alcance SÍ: la spec §3 NO dice expresamente que el lote no cambia y el archivo no está en §4 (CE1). El botón del lote no los exige (grupoListo). Va a «Pendientes» del PR como tarea aparte: ofrecer «Sin {rótulo}» en los selectores del lote con `r.required === false`."
+      "razon": "viene de la vuelta 1 (era media; desde la vuelta 2 rev-ux, rev-ui y rev-codigo lo dejan en baja). Fuera del alcance SÍ: la spec §3 NO dice que el lote no cambia y el archivo no está en §4 (CE1). El botón del lote no los exige. Va a «Pendientes» del PR como tarea aparte."
     }
   ]
 }
