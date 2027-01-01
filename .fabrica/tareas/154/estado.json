@@ -1,0 +1,18 @@
+{
+  "id": "154",
+  "titulo": "«Contactar» con confirmación en Configuración › Plan y enlace a «Tus datos» (RF-39, RF-38)",
+  "rama": "fabrica/154-contactar-confirmacion-plan-datos",
+  "etapa": "recepcion",
+  "vueltas": 0,
+  "riesgo": null,
+  "bloqueo": null,
+  "espera": null,
+  "historial": [
+    {
+      "etapa": "recepcion",
+      "resultado": "iniciada",
+      "fecha": "2027-01-01T22:16:29.172Z",
+      "sesion": "cse_012gisQNZd88AxaRY9hXSeEQ"
+    }
+  ]
+}
