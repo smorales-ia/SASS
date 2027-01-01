@@ -1,14 +1,14 @@
 {
   "ok": true,
-  "sha": "942336256c679d7673a674b93db4f13cc16f84ae",
+  "sha": "3964a0339845d2efd6fee689062ba33ce0d3f8cb",
   "pasos": [
-    { "nombre": "typecheck", "ok": true, "resumen": "pnpm run typecheck exit 0 (todas las apps y el núcleo)" },
-    { "nombre": "lint", "ok": true, "resumen": "pnpm run lint exit 0; sin errores" },
-    { "nombre": "test", "ok": true, "resumen": "TZ=UTC. capa_estructura_sass 348/348 (69 archivos); juridico 202/202 (47 archivos); generico 14/14 (6 archivos)" },
-    { "nombre": "test:hooks", "ok": true, "resumen": "pnpm run test:hooks exit 0" },
-    { "nombre": "brain:check", "ok": true, "resumen": "ERRORES 0; AVISOS 197 (deuda de tamaño y rutas, no bloquea)" },
-    { "nombre": "spec:check", "ok": true, "resumen": "pnpm run spec:check exit 0" },
-    { "nombre": "build", "ok": true, "resumen": "pnpm run build exit 0; juridico y genérico compilan, rutas estáticas y dinámicas generadas" }
+    { "nombre": "typecheck", "ok": true, "resumen": "tsc --noEmit sin errores en capabase_core, capa_estructura_sass, capausuario_nicho_generico y capausuario_nicho_juridico" },
+    { "nombre": "lint", "ok": true, "resumen": "0 errores; 7 avisos, todos no usados (_p, _s, _d, _d2, _m) en reportes.test.ts, segundo-comprador.test.ts, cierre4-integracion.test.ts, cierre5-integracion.test.ts y envio-notaria.test.ts (deuda conocida)" },
+    { "nombre": "test", "ok": true, "resumen": "TZ=UTC. capabase_core 1574/1574 (134 archivos); capa_estructura_sass 348/348 (69); capausuario_nicho_generico 14/14 (6); capausuario_nicho_juridico 202/202 (47)" },
+    { "nombre": "test:hooks", "ok": true, "resumen": "node --test: 1052 pruebas, 1025 ok, 0 fallidas, 27 omitidas" },
+    { "nombre": "brain:check", "ok": true, "resumen": "ERRORES (0); AVISOS (197): deuda de docs y de .claude/ (tamaño, ADR citados inexistentes en archivos exceptuados)" },
+    { "nombre": "spec:check", "ok": true, "resumen": "docs/brain/spec-mapa.md al día; 127 archivos revisados, 0 errores, 0 avisos" },
+    { "nombre": "build", "ok": true, "resumen": "next build de capausuario_nicho_juridico terminó sin errores (rutas estáticas y dinámicas generadas; middleware 63 kB)" }
   ],
-  "fecha": "2027-01-01T17:36:00Z"
+  "fecha": "2027-01-01T18:05:00Z"
 }
