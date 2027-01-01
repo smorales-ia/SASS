@@ -74,7 +74,7 @@ import type { Store } from "../store/store";
 import { FileStore } from "../store/file-store";
 import { type FileStorage, LocalStorage, joinRel } from "../storage/storage";
 import { type LlmGateway, gatewayFromEnv, parseJsonLoose, TruncatedResponseError } from "../ai/gateway";
-import { readInGroups, splitText } from "../ai/lectura";
+import { readInGroups, splitText, type AiValue } from "../ai/lectura";
 import { type SourceDoc, findField, localDraft } from "../ai/heuristic";
 import { compareMessages, draftMessages, extractionMessages, observationsMessages, type VisionDoc } from "../ai/prompts";
 import { MOTIVO_FORMATO, isSupported, readDocument, revisarApertura } from "../readers";
@@ -2799,6 +2799,17 @@ export class Capabase {
   }
 
   /**
+   * #108: la lectura con IA puede hacer muchas llamadas dentro de un mismo paso; antes de cada una se mira lo mismo que en
+   * `step()`: con `cancelable`, un documento cancelado o borrado se detiene, y la corrida de la cola renueva su toma (si el
+   * trabajo ya no es suyo, se detiene). El cierre y el cotejo que pide una persona no se cancelan (`cancel` no los toca)
+   */
+  private async seguirEnCurso(jobId: string, cancelable: boolean) {
+    if (cancelable && this.cancelled.has(jobId)) throw new CancelError();
+    const t = this.trabajoEnCurso.getStore();
+    if (t && t.jobId === jobId && !(await this.cola.renovar(t.id, new Date(), t))) throw new CancelError();
+  }
+
+  /**
    * Una corrida del trabajo `leer` de la cola: lo que falla lo decide quien la corre (`correrTrabajo`). Con `soloLeer` (la
    * noche, #67 RF-80) queda en revisión aunque la plantilla no la exija: de noche nada se genera ni se entrega (RN-11)
    */
@@ -2866,7 +2877,7 @@ export class Capabase {
   private async extractFields(job: Job, fields: FieldDef[], docs: SourceDoc[], vision: VisionDoc[]): Promise<{ fields: Record<string, FieldState>; classification?: Record<string, string> }> {
     const result: Record<string, FieldState> = {};
     let classification: Record<string, string> | undefined;
-    let aiValues: Record<string, { value: string | null; source?: string | null; quote?: string | null; confidence?: number; note?: string | null }> | null = null;
+    let aiValues: Record<string, AiValue> | null = null;
     let aiNote: string | undefined;
     // #108: los datos de un grupo que agotó sus intentos salen del lector local, con el aviso
     let localKeys = new Set<string>();
@@ -2888,7 +2899,15 @@ export class Capabase {
         if (e instanceof TruncatedResponseError) {
           // #108: la respuesta llegó cortada; se conserva lo completo y se pide solo lo que falta, por grupos
           const byKey = new Map(toExtract.map((f) => [f.key, f]));
-          const read = await readInGroups({ keys: toExtract.map((f) => f.key), partial: e.partial, ask: (keys) => ask(keys.map((k) => byKey.get(k)!)) });
+          // la lectura del cierre no se cancela (como en `correrTrabajo`): ahí solo cuenta la toma de la cola
+          const t = this.trabajoEnCurso.getStore();
+          const cancelable = !(t && t.jobId === job.id && esCierre(t.tipo));
+          const read = await readInGroups({
+            keys: toExtract.map((f) => f.key),
+            partial: e.partial,
+            ask: (keys) => ask(keys.map((k) => byKey.get(k)!)),
+            beforeAsk: () => this.seguirEnCurso(job.id, cancelable),
+          });
           aiValues = read.values;
           classification = read.classification;
           localKeys = new Set(read.local);
@@ -3872,6 +3891,8 @@ export class Capabase {
           const found: AiFound = {};
           let pending = expected;
           for (let k = 0; k < parts.length && pending.length; k++) {
+            // el cotejo no se cancela: solo se renueva la toma cuando corre en la cola (el del cierre)
+            await this.seguirEnCurso(j.id, false);
             const items =
               parseJsonLoose<{ items: AiFound | null }>(
                 await this.gateway.chat(compareMessages({ config: cfg, expected: pending, doc: { ...doc, text: parts[k] }, vision, part: { k: k + 1, n: parts.length } }), { json: true, level: "maxima" }),
@@ -3881,7 +3902,9 @@ export class Capabase {
           }
           aiFound = found;
         }
-      } catch {
+      } catch (e) {
+        // la corrida que perdió su toma se detiene; cualquier otra falla deja el cotejo al lector local
+        if (e instanceof CancelError) throw e;
         aiFound = null;
       }
     }

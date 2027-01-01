@@ -120,12 +120,14 @@ type Parsed = { fields?: Record<string, AiValue>; classification?: Record<string
  * con `GROUP_ATTEMPTS` intentos por grupo. Cada intento pide solo lo pendiente del grupo; uno cortado conserva lo
  * completo que trae; uno completo resuelve todo lo que pidió (lo que no trae queda ausente = valor nulo leído con IA).
  * Devuelve los valores leídos, las claves que agotaron sus intentos (van al lector local) y la clasificación de la
- * primera respuesta completa que la traiga.
+ * primera respuesta completa que la traiga. `beforeAsk` corre antes de cada intento y lo que lance corta la lectura
+ * (el motor lo usa para detener un documento cancelado y renovar la toma de la cola).
  */
 export async function readInGroups(opts: {
   keys: string[];
   partial: string;
   ask: (keys: string[]) => Promise<string>;
+  beforeAsk?: () => Promise<void>;
 }): Promise<{ values: Record<string, AiValue>; local: string[]; classification?: Record<string, string> }> {
   const values: Record<string, AiValue> = {};
   const rescued = rescueComplete(opts.partial);
@@ -135,6 +137,8 @@ export async function readInGroups(opts: {
   for (const group of groupKeys(opts.keys.filter((k) => !values[k]))) {
     let pending = group;
     for (let attempt = 0; attempt < GROUP_ATTEMPTS && pending.length; attempt++) {
+      // fuera del try: el catch de abajo se traga los errores de la llamada, no los de esta comprobación
+      await opts.beforeAsk?.();
       try {
         const parsed = parseJsonLoose<Parsed>(await opts.ask(pending));
         const got = parsed.fields ?? {};
