@@ -1,0 +1,34 @@
+{
+  "revisor": "codigo",
+  "veredicto": "cambios",
+  "hallazgos": [
+    {
+      "severidad": "media",
+      "archivo": "capabase_core/src/ai/lectura.ts",
+      "linea": 137,
+      "detalle": "La lectura por grupos hace hasta 1 + 2 x ceil(datos/20) llamadas seguidas (13 con el pack juridico; cada una hasta 180 s por intento y 32000 tokens de salida) dentro de un solo paso 'analizar'. La toma de la cola (PLAZO_TOMA_MS = 15 min, src/cola/cola.ts:27) solo se renueva en step() (src/engine/capabase.ts:2793) y la cancelacion tambien se mira solo ahi. Pasados 15 min, la cola puede volver a tomar el trabajo (este u otro servidor) mientras sigue corriendo: lectura duplicada y pagada, CancelError en la corrida vieja y, tras 4 corridas, error_extraccion. Un documento cancelado o borrado sigue llamando al proveedor hasta terminar todos los grupos. Antes de este cambio era una sola llamada (maximo unos 9 min). El cotejo por partes del cierre (runClosingExtraction, compareRead) tiene el mismo riesgo.",
+      "sugerencia": "En readInGroups agregar el parametro opcional beforeAsk: () => Promise<void> y esperarlo FUERA del try (entre la condicion del for y el try), porque el catch de la linea 145 se traga cualquier error, CancelError incluido. En capabase.ts crear un metodo privado que haga lo mismo que las dos primeras comprobaciones de step(): si this.cancelled.has(job.id) lanza CancelError; si this.trabajoEnCurso.getStore() es de este job y this.cola.renovar(...) da false, lanza CancelError. Pasarlo como beforeAsk desde extractFields y llamarlo tambien antes de cada parte en compareRead (alli el catch de la linea ~3884 debe relanzar CancelError)."
+    },
+    {
+      "severidad": "media",
+      "archivo": "capabase_core/src/engine/capabase.ts",
+      "linea": 2869,
+      "detalle": "La forma del dato leido con IA queda con dos fuentes: AiValue (nuevo, exportado en src/ai/lectura.ts:32) repite el tipo escrito en linea en aiValues, y Parsed (lectura.ts:116) repite el del parseJsonLoose de extractFields. Si se agrega un campo a la respuesta del lector, hay que cambiar ambos (FA-05, FA-55).",
+      "sugerencia": "Importar AiValue junto a readInGroups y declarar 'let aiValues: Record<string, AiValue> | null = null;'."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/ai/gateway.ts",
+      "linea": 155,
+      "detalle": "La spec (§3) dice que los errores del gateway son «El servicio de IA respondio <status>»; en 429/5xx sigue «Servicio de IA no disponible (<status>)». No lleva cuerpo ni clave y el constructor lo declara como desvio.",
+      "sugerencia": "Opcional: dejarlo como esta (el reintento por 429/5xx esta fuera del alcance) o usar new ProviderStatusError(res.status) como lastErr sin cambiar el reintento."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/ai/gateway.ts",
+      "linea": 167,
+      "detalle": "El reintento sin temperature (igual que el de response_format) consume uno de los 3 intentos: si el 400 llega en el ultimo (tras un 429 y el retiro de response_format), el bucle termina y se lanza un mensaje sin el status correcto.",
+      "sugerencia": "Opcional: no descontar intento al quitar un parametro (attempt-- antes del continue; cada parametro se quita una sola vez, asi que no hay bucle infinito)."
+    }
+  ]
+}

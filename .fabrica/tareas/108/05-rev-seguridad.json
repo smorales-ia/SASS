@@ -1,0 +1,20 @@
+{
+  "revisor": "seguridad",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/ai/prompts.ts",
+      "linea": 19,
+      "detalle": "`docBlock` interpola `d.name` (nombre del archivo que sube la persona) y `d.documentType` sin escapar dentro de los atributos del bloque `<documento nombre=\"…\" parte=\"k de n\" tipo=\"…\">`. Un nombre con `\"` o `>` rompe la etiqueta o agrega un atributo falso (p. ej. un `parte=` propio) en el mensaje que va al modelo. Ya existía en `dev` (la línea vieja hacía lo mismo sin `parte`); este diff no lo empeora, pero ahora el atributo `parte` que el cotejo usa para separar partes comparte la misma etiqueta.",
+      "sugerencia": "Escapar `\"`, `<` y `>` (o quitarlos) de `d.name` y `d.documentType` en `docBlock`, en una tarea aparte o si el aprobador lo pide en la vuelta 2; no afecta la seguridad del servidor ni de la base."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/ai/prompts.ts",
+      "linea": 26,
+      "detalle": "Un documento de más de 60.000 caracteres ahora viaja entero al proveedor de IA (antes se recortaba). La exigencia `provider: { data_collection: \"deny\", zdr: true }` solo se agrega cuando el host es `openrouter.ai` (`capabase_core/src/ai/gateway.ts:93-100` y `:137`); con otro `LLM_BASE_URL` no hay ninguna garantía de retención. Lo acepta la spec (§6 «Riesgo · privacidad») y lo documenta `docs/brain/despliegue.md:46`. Se deja constancia para el responsable; no pide cambio de código.",
+      "sugerencia": "Ninguna en código. Si algún día se configura un `LLM_BASE_URL` distinto de OpenRouter, revisar el acuerdo de retención de ese proveedor antes (dato para `docs/brain/despliegue.md`)."
+    }
+  ]
+}
