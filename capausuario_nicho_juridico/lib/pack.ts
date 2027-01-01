@@ -24,7 +24,8 @@ export const REGIMENES = ["Sociedad conyugal", "Separación total de bienes", "P
 export const TIPOS_CEDULA = ["Nacional", "De extranjería"];
 /**
  * Tarea #95: la escritura dice «de nacionalidad {…}», así que el gentilicio va en femenino. Equivalencias fijas de los que
- * nombraba la ayuda (S9); se aplican al leer y al escribir
+ * nombraba la ayuda (S9); se aplican al leer y al escribir. Toda nacionalidad de una persona de la escritura las lleva,
+ * también las que vienen de un mantenedor (#96: mandatario, representantes de la vendedora y del acreedor)
  */
 const NACIONALIDAD_FEMENINA: Record<string, string> = { chileno: "chilena", venezolano: "venezolana" };
 const HINT_NACIONALIDAD = "Gentilicio en femenino y minúsculas: chilena, venezolana…";
@@ -140,7 +141,7 @@ const fields: FieldDef[] = [
   { key: "mandatario.domicilio", label: "Domicilio del mandatario", type: "text", group: "Mandatario", aliases: ["Domicilio Mandatario"] },
   // #96: datos opcionales del mandatario; vacíos no piden confirmación (`blankOk`) y salen `______`
   { key: "mandatario.genero", label: "Tratamiento del mandatario", type: "enum", options: ["Femenino", "Masculino"], group: "Mandatario", blankOk: true, aliases: ["Tratamiento Mandatario"] },
-  { key: "mandatario.nacionalidad", label: "Nacionalidad del mandatario", type: "text", group: "Mandatario", blankOk: true, aliases: ["Nacionalidad Mandatario"] },
+  { key: "mandatario.nacionalidad", label: "Nacionalidad del mandatario", type: "text", group: "Mandatario", blankOk: true, aliases: ["Nacionalidad Mandatario"], hint: HINT_NACIONALIDAD, valueMap: NACIONALIDAD_FEMENINA },
   { key: "mandatario.estadoCivil", label: "Estado civil del mandatario", type: "enum", options: ESTADOS_CIVILES, group: "Mandatario", blankOk: true, aliases: ["Estado Civil Mandatario"] },
   { key: "mandatario.profesion", label: "Profesión del mandatario", type: "text", group: "Mandatario", blankOk: true, aliases: ["Profesión Mandatario"] },
 
@@ -225,7 +226,7 @@ const fields: FieldDef[] = [
   { key: "mutuaria.representanteRut", label: "RUT del representante del acreedor", type: "rut", group: "Partes institucionales", fromCatalog: { catalog: "mutuarias", field: "representanteRut" } },
   // #96: salen de la mutuaria al crear la operación; cambiar el representante no pide otra versión de la matriz
   { key: "mutuaria.representanteGenero", label: "Tratamiento del representante del acreedor", type: "enum", options: ["Femenino", "Masculino"], group: "Partes institucionales", blankOk: true, fromCatalog: { catalog: "mutuarias", field: "representanteGenero" } },
-  { key: "mutuaria.representanteNacionalidad", label: "Nacionalidad del representante del acreedor", type: "text", group: "Partes institucionales", blankOk: true, fromCatalog: { catalog: "mutuarias", field: "representanteNacionalidad" } },
+  { key: "mutuaria.representanteNacionalidad", label: "Nacionalidad del representante del acreedor", type: "text", group: "Partes institucionales", blankOk: true, valueMap: NACIONALIDAD_FEMENINA, fromCatalog: { catalog: "mutuarias", field: "representanteNacionalidad" } },
   { key: "mutuaria.representanteEstadoCivil", label: "Estado civil del representante del acreedor", type: "enum", options: ESTADOS_CIVILES, group: "Partes institucionales", blankOk: true, fromCatalog: { catalog: "mutuarias", field: "representanteEstadoCivil" } },
   { key: "mutuaria.representanteProfesion", label: "Profesión del representante del acreedor", type: "text", group: "Partes institucionales", blankOk: true, fromCatalog: { catalog: "mutuarias", field: "representanteProfesion" } },
   { key: "mutuaria.personeria", label: "Personería del representante del acreedor", type: "longtext", group: "Partes institucionales", fromCatalog: { catalog: "mutuarias", field: "personeria" } },
@@ -236,7 +237,7 @@ const fields: FieldDef[] = [
   { key: "proyecto.representanteVendedorRut", label: "RUT del representante del vendedor", type: "rut", group: "Partes institucionales", fromCatalog: { catalog: "proyectos", field: "representanteVendedorRut" } },
   { key: "proyecto.personeriaVendedor", label: "Personería del representante del vendedor", type: "longtext", group: "Partes institucionales", fromCatalog: { catalog: "proyectos", field: "personeriaVendedor" } },
   // #96: datos de la vendedora que guarda el proyecto (opcionales)
-  ...DEL_PROYECTO.map(([key, campo, label, type]): FieldDef => ({ key, label, type, group: "Partes institucionales", blankOk: true, fromCatalog: { catalog: "proyectos", field: campo } })),
+  ...DEL_PROYECTO.map(([key, campo, label, type]): FieldDef => ({ key, label, type, group: "Partes institucionales", blankOk: true, ...(campo.endsWith("Nacionalidad") ? { valueMap: NACIONALIDAD_FEMENINA } : {}), fromCatalog: { catalog: "proyectos", field: campo } })),
 
   // ── Apoderado (#96): el elegido en la operación ──
   { key: "apoderado.nombre", label: "Nombre del apoderado", type: "text", group: "Apoderado", blankOk: true, fromCatalog: { catalog: "apoderados", field: "nombre" } },
