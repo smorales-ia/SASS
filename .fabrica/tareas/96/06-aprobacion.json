@@ -1,22 +1,17 @@
 {
-  "decision": "otra_vuelta",
-  "vuelta": 1,
-  "pendientes": [
-    "[probador-rojo] capabase_core/test/campos-respaldo.test.ts — agregar un caso (sin quitar ninguno) al contrato de C2 que hoy no se prueba: un campo `blankOk: true` con `humanReview: true` que queda sin valor sigue con `requiresConfirmation: false` después de un `reviewFields` sobre otro campo de la misma operación. No es un test mal hecho: falta el caso del recálculo — verifica: el caso nuevo falla en rojo contra HEAD e016a4d (capabase.ts:3040 lo vuelve true)",
-    "[rev-codigo] capabase_core/src/engine/capabase.ts:3040 — el recálculo tras `reviewFields` ignora `blankOk` y vuelve a pedir confirmación de un vacío opcional con `humanReview` o `required`, contra el contrato de types.ts:51-55, del README y de la línea 2937. Aplicar la misma regla del vacío opcional que en 2937 (p. ej. `else if (!(f.blankOk && !st.value) && (f.humanReview || (f.required && !st.value)))`, o un ayudante único usado en las dos líneas) — verifica: el caso nuevo de campos-respaldo.test.ts en verde y `pnpm --filter @capabase/core test` en verde",
-    "[rev-codigo · rev-ui · rev-ux] capausuario_nicho_juridico/app/(app)/mantenedores/page.tsx:299-312 — un `enum` opcional, una vez elegido, no se puede volver a dejar vacío (queda «doña»/«casada» de un representante anterior en la escritura, contra ADR-010). Cuando `!f.required`, agregar como primera opción un `SelectItem` con centinela (p. ej. `const SIN_ELEGIR = \"__sin_elegir__\"`, texto «Sin elegir») y en `onValueChange` convertirlo a \"\", con el mismo patrón que `SIN_ITEM` en operaciones/nueva/page.tsx:53,297-302 — verifica: `grep -c \"SIN_ELEGIR\" 'capausuario_nicho_juridico/app/(app)/mantenedores/page.tsx'` ≥ 2 y `grep -c \"Sin elegir\"` ≥ 1 en el mismo archivo; C21 (`'\"enum\"'` ≥ 1) sigue igual",
-    "[rev-ux] capausuario_nicho_juridico/app/(app)/mantenedores/page.tsx:121 — el estado vacío de Bancos alzantes y Apoderados dice ahora «Agrega el primero para poder crear operaciones.», que es falso porque son opcionales (`required: false`). Cambiar la condición a `t.requires?.some((r) => r.catalog === def.id && r.required !== false)` — verifica: `grep -n 'r.catalog === def.id && r.required !== false' 'capausuario_nicho_juridico/app/(app)/mantenedores/page.tsx'` devuelve una línea; `pnpm --filter capausuario_nicho_juridico test` en verde (C22 de mantenedores-completos sigue)"
-  ],
+  "decision": "listo",
+  "vuelta": 2,
+  "pendientes": [],
   "descartes": [
     {
       "origen": "rev-codigo",
       "hallazgo": "capausuario_nicho_juridico/lib/pack.ts:315 — SIN_EQUIVALENCIA no suma 11 campos nuevos que son nombres o identificadores (RF-82 · S3 de la tarea 67)",
-      "razon": "fuera del alcance SÍ de la spec 96 (§3 no trata equivalencias) y no se puede arreglar dentro de §4: capausuario_nicho_juridico/tests/equivalencias.test.ts:15-24,38 fija la lista exacta (EXCLUIDOS) y ese archivo no está en §4, así que tocarlo rompe CE1 para el auditor. El daño queda acotado: una equivalencia solo rige tras tres correcciones iguales y la aceptación de una persona (RF-82). Va a «Pendientes» del PR como tarea aparte (sumar las 11 claves a SIN_EQUIVALENCIA y a EXCLUIDOS); el constructor ya lo anotó en 03-construccion.md «Notas fuera de alcance»."
+      "razon": "descartado en la vuelta 1 (era media; en la vuelta 2 el revisor lo rebaja a baja). Fuera del alcance SÍ de la spec 96 (§3 no trata equivalencias) y no se arregla dentro de §4: capausuario_nicho_juridico/tests/equivalencias.test.ts:15-24,38 fija la lista exacta (EXCLUIDOS) y ese archivo no está en §4 (CE1). Va a «Pendientes» del PR como tarea aparte: sumar las 11 claves a SIN_EQUIVALENCIA y a EXCLUIDOS."
     },
     {
       "origen": "rev-ux",
       "hallazgo": "capausuario_nicho_juridico/app/(app)/operaciones/lote/page.tsx:253 — el lote muestra «Banco alzante» y «Apoderado» sin la opción «Sin …»",
-      "razon": "fuera del alcance SÍ: la spec §3 NO dice expresamente que el lote (`operaciones/lote/page.tsx`) no cambia y el archivo no está en §4 (CE1). El botón del lote no los exige (grupoListo) y se puede recargar. Va a «Pendientes» del PR como tarea aparte: ofrecer «Sin {rótulo}» en los selectores con `r.required === false` del lote (lo mismo señalan rev-codigo y rev-ui, en baja)."
+      "razon": "descartado en la vuelta 1 (era media; en la vuelta 2 rev-ux, rev-ui y rev-codigo lo dejan en baja). Fuera del alcance SÍ: la spec §3 NO dice expresamente que el lote no cambia y el archivo no está en §4 (CE1). El botón del lote no los exige (grupoListo). Va a «Pendientes» del PR como tarea aparte: ofrecer «Sin {rótulo}» en los selectores del lote con `r.required === false`."
     }
   ]
 }
