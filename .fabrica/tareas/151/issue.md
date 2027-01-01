@@ -6,7 +6,7 @@
 
 - **Etiquetas:** fabrica
 - **Puso la etiqueta `fabrica`:** smorales-ia
-- **Recibido:** 2027-01-01T22:13:15Z
+- **Recibido:** 2027-01-01T22:21:38Z
 
 ## Cuerpo (literal, sin resumir ni corregir; solo sin RUT, correos ni teléfonos)
 
@@ -27,4 +27,12 @@ Sigue como «Versión preliminar» (`preliminar: true`). Los datos legales de la
 **No cambian:** devolución si se arrepiente (10 días), plazo para devolver (45 días), aviso de precio (30 días), cierre del servicio (60 días), tope de 12 meses, mora, prueba y conservación.
 
 **Pruebas:** actualizar las de #115 que fijan esos textos.
+
+## Respuestas
+
+1. Devolución por servicio no disponible (legal.ts:105): se define. El texto dice «…y la parte del período en que el servicio no estuvo disponible por más de 24 horas seguidas por una causa nuestra».
+2. Ley 21.719 (legal.ts:249): el párrafo dice literalmente «Si no respondemos o no estás de acuerdo con la respuesta, puedes reclamar ante la Agencia de Protección de Datos Personales o ante los tribunales.».
+3. Versión y fecha de los textos legales: no se suben en esta tarea; siguen como versión preliminar.
+4. Precios en dólares: no aplica, el cobro es en pesos (RN-05). Se omite el punto 6 en lo que respecta a USD.
+5. Monto del piso del tope: queda en `______`.
 ```

@@ -2,7 +2,7 @@
   "id": "151",
   "titulo": "Términos y privacidad: alinear baja y descarga con la app y ajustar plazos (seguimiento de #89)",
   "rama": "fabrica/151-terminos-privacidad-baja-descarga",
-  "etapa": "recepcion",
+  "etapa": "spec",
   "vueltas": 0,
   "riesgo": null,
   "bloqueo": null,
@@ -30,6 +30,12 @@
       "etapa": "recepcion",
       "resultado": "reanudada",
       "fecha": "2027-01-01T22:21:31.616Z",
+      "sesion": "cse_012gisQP6AQHjnBPm7xRKYgd"
+    },
+    {
+      "etapa": "recepcion",
+      "resultado": "ok",
+      "fecha": "2027-01-01T22:23:08.704Z",
       "sesion": "cse_012gisQP6AQHjnBPm7xRKYgd"
     }
   ],
