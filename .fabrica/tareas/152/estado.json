@@ -2,7 +2,7 @@
   "id": "152",
   "titulo": "Tope de llamadas en el cotejo con IA de documentos muy grandes (#108)",
   "rama": "fabrica/152-tope-llamadas-cotejo-ia",
-  "etapa": "construccion",
+  "etapa": "gate",
   "vueltas": 1,
   "riesgo": null,
   "bloqueo": null,
@@ -30,6 +30,12 @@
       "etapa": "pruebas",
       "resultado": "rojo",
       "fecha": "2027-01-01T22:22:27.342Z",
+      "sesion": "cse_012gisQMAoQLe3FresWREAdF"
+    },
+    {
+      "etapa": "construccion",
+      "resultado": "ok",
+      "fecha": "2027-01-01T22:26:02.675Z",
       "sesion": "cse_012gisQMAoQLe3FresWREAdF"
     }
   ],

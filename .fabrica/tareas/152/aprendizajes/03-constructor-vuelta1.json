@@ -1,0 +1,73 @@
+{
+  "version": 3,
+  "issue": 152,
+  "agente": "constructor",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2027-01-01T22:30:00Z",
+  "paso": "construccion",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/152/01-spec.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/152/02-pruebas.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/152/contexto.md", "util": "si" },
+      { "ruta": "docs/brain/reglas/capa-servidor.md", "seccion": "RO-130", "util": "si" },
+      { "ruta": "docs/brain/despliegue.md", "seccion": "tabla de variables LLM_*", "util": "si" },
+      { "ruta": "capabase_core/src/engine/capabase.ts", "seccion": "compareRead", "util": "si" },
+      { "ruta": "capabase_core/src/engine/cotejo.ts", "util": "si" },
+      { "ruta": "capabase_core/src/ai/gateway.ts", "seccion": "parseMaxTokens", "util": "si" },
+      { "ruta": "capabase_core/src/ai/lectura.ts", "util": "si" },
+      { "ruta": "capabase_core/test/cotejo-tope.test.ts", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "constructor-01",
+      "tipo": "regla_aplicada",
+      "resumen": "RO-130: el tope de partes mantiene seguirEnCurso antes de cada llamada y el CancelError fuera del catch que cae al lector local.",
+      "firma": "api/cola-renueva-toma-entre-llamadas",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-130"],
+      "evidencia": [{ "ruta": "capabase_core/src/engine/capabase.ts", "extracto": "for (let k = 0; k < upTo && pending.length; k++) { await this.seguirEnCurso(j.id, false); ..." }],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-02",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Un documento de prueba que pega un RUT a una letra (padEnd con 'y') nunca calza: la regla R1 de RF-68 lo deja unreadable aunque la IA lo halle.",
+      "sintoma": "C3 de #152 en rojo: cliente.rut unreadable en vez de match, con las 10 llamadas y las claves pedidas correctas.",
+      "causa_raiz": "D12_CON_RUT arma la primera línea con RUT_ESCRITO.padEnd(99, 'y'); isComplete rechaza una ocurrencia con letra pegada.",
+      "solucion": "Rellenar tras un separador: (RUT_ESCRITO + ' ').padEnd(99, 'y') o padEnd con espacios. Medido con una copia temporal de la prueba: pasa entera.",
+      "prevencion": "Al armar un documento de prueba para el cotejo, el dato va separado de su relleno por un espacio o un salto (R1 de RF-68).",
+      "firma": "tests/dato-pegado-al-relleno-no-calza",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-68"],
+      "evidencia": [
+        { "comando": "pnpm exec vitest run test/cotejo-tope.test.ts (en capabase_core)", "extracto": "Tests 1 failed | 7 passed (8) · C3: - \"cliente.rut\": \"match\", + \"cliente.rut\": \"unreadable\"" },
+        { "ruta": "capabase_core/src/engine/cotejo.ts", "linea": 101, "extracto": "if (isWordChar(flat[start - 1]) || isWordChar(flat[end])) return false;" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "la copia de C3 con espacio tras el RUT en verde",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-03",
+      "tipo": "decision_tomada",
+      "resumen": "La validación de LLM_COTEJO_MAX_PARTES reutiliza parseMaxTokens generalizada en parsePositiveInt(v, fallback), sin copiarla (FA-125).",
+      "firma": "metodo/reutilizar-validador-de-entorno",
+      "alcance": "proyecto",
+      "evidencia": [{ "ruta": "capabase_core/src/ai/gateway.ts", "extracto": "export function parsePositiveInt(v: string | undefined, fallback: number): number" }],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

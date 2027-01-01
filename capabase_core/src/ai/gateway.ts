@@ -83,12 +83,18 @@ class ProviderStatusError extends Error {
   }
 }
 
-function parseMaxTokens(v: string | undefined): number {
+/**
+ * Entero positivo de una variable de entorno, con espacios alrededor admitidos; ausente, vacía o inválida (no solo
+ * dígitos, `0`, fuera de rango) vale `fallback`. Lo usan `LLM_MAX_TOKENS` y `LLM_COTEJO_MAX_PARTES` (#152)
+ */
+export function parsePositiveInt(v: string | undefined, fallback: number): number {
   const t = v?.trim() ?? "";
-  if (!/^\d+$/.test(t)) return DEFAULT_MAX_TOKENS;
+  if (!/^\d+$/.test(t)) return fallback;
   const n = Number(t);
-  return Number.isSafeInteger(n) && n > 0 ? n : DEFAULT_MAX_TOKENS;
+  return Number.isSafeInteger(n) && n > 0 ? n : fallback;
 }
+
+const parseMaxTokens = (v: string | undefined): number => parsePositiveInt(v, DEFAULT_MAX_TOKENS);
 
 function isOpenRouter(baseUrl: string | undefined): boolean {
   try {
