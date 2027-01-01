@@ -1,0 +1,34 @@
+{
+  "revisor": "ui",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "capausuario_nicho_juridico/app/(app)/operaciones/lote/page.tsx",
+      "linea": 248,
+      "detalle": "Vigente en la vuelta 3. Por el requires nuevo del pack, el lote muestra «Banco alzante» y «Apoderado» con el placeholder «Elige …», sin «Sin {rótulo}»: parecen obligatorios y, una vez elegidos, no se pueden quitar. El botón no los exige. La spec dice que el lote no cambia; el aprobador lo mandó a Pendientes del PR.",
+      "sugerencia": "En la tarea aparte ya anotada, repetir en el lote el patrón «Sin {rótulo}» para r.required === false."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capausuario_nicho_juridico/app/(app)/operaciones/nueva/page.tsx",
+      "linea": 135,
+      "detalle": "Vigente en la vuelta 3. El banco propuesto por un proyecto se conserva al cambiar a otro proyecto que asocia un banco distinto o ninguno, porque el selector ya no está vacío; la persona puede no notarlo. Cumple el texto de la spec (S7).",
+      "sugerencia": "Recordar si el valor fue propuesto y no elegido a mano, y reemplazarlo al cambiar de proyecto."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capausuario_nicho_juridico/components/app/catalog-rows-field.tsx",
+      "linea": 55,
+      "detalle": "Vigente en la vuelta 3. Las columnas number y money nuevas de la unidad (superficies y precios) usan un Input sin inputMode=\"decimal\": a 375 px sale el teclado de texto, a diferencia de los campos number del mismo formulario.",
+      "sugerencia": "inputMode={c.type === \"number\" || c.type === \"money\" ? \"decimal\" : undefined}."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capausuario_nicho_juridico/app/(app)/mantenedores/page.tsx",
+      "linea": 304,
+      "detalle": "Vigente en la vuelta 3. El selector de un campo con opciones mide 36 px (h-9), bajo los 44 px de toque a 375 px. Es igual a los Input vecinos del mismo formulario (patrón previo).",
+      "sugerencia": "Sin cambio en esta tarea; si se sube, hacerlo en todos los controles del formulario."
+    }
+  ]
+}

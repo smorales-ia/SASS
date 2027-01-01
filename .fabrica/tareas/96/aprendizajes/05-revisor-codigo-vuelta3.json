@@ -1,0 +1,34 @@
+{
+  "version": 3,
+  "agente": "revisor-codigo",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2027-01-01T18:21:00Z",
+  "paso": "revision",
+  "issue": 96,
+  "vuelta": 3,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/96/01-spec.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/96/03-construccion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/95/01-spec.md", "seccion": "C17, C19", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-codigo-01",
+      "tipo": "leccion",
+      "resumen": "Dos tareas en paralelo: la regla de una (gentilicio, keepDecimals) no alcanza los campos nuevos de la otra y el merge no lo marca",
+      "causa_raiz": "La spec 96 se escribió antes de que #95 entrara a dev; las propiedades por campo de #95 no se revisan sobre los campos que suma #96",
+      "prevencion": "En una vuelta de mezcla, revisar cada propiedad nueva de FieldDef que trae la otra rama contra los campos nuevos de la propia",
+      "firma": "metodo/mezcla-propiedad-campo-nuevo",
+      "alcance": "factory",
+      "evidencia": [{ "ruta": "capausuario_nicho_juridico/lib/pack.ts", "linea": 143, "extracto": "mandatario.nacionalidad sin hint ni valueMap; comprador.nacionalidad (línea 61) los tiene" }],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

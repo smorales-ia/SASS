@@ -1,0 +1,28 @@
+{
+  "nivel": "alto",
+  "motivos": [
+    "script: capabase_core/src/engine/capabase.ts — alto — motor común: un cambio afecta a todos los SaaS (capabase_core/src/engine/**)",
+    "juicio: capabase_core/src/engine/capabase.ts — alto — confirma el nivel del script, sin subirlo (ya es el máximo). vacioOpcional (:327) corta ahora tres cálculos de requiresConfirmation: al leer (:3049), tras reviewFields (:3153) y, desde la mezcla de la vuelta 3, dentro de confirmacionesPorMatriz (:348), la función que trajo #95 desde dev. Esa guarda quedó fuera de las marcas del conflicto (desvío de 03-construccion.md) y cambia cuándo pide confirmación humana un vacío en una función que no era de esta tarea (ADR-010), para todos los nichos. Un FieldDef con blankOk más required o humanReview queda vacío sin pedir confirmación, aunque la matriz vigente use el dato, y la prueba x.d de campos-respaldo.test.ts fija ese comportamiento (rev-seguridad, baja). Hoy ningún campo del pack junta esas marcas: 41 con blankOk, ninguno con required ni humanReview",
+    "juicio: capabase_core/src/types.ts — alto — contrato público del SDK de todos los nichos: fromCatalog.field pasa de string a string | string[] y se suma blankOk. El typecheck de los 4 paquetes lo cubre (04-gate.json)",
+    "juicio: capausuario_nicho_juridico/lib/pack.ts — medio — cambia el alias de credito.costoTotal: un documento que solo trae el rótulo suelto «Costo Total» deja el dato vacío para que la persona lo complete (spec §6). Cambia lo que se lee en producción, pero no escribe ni migra nada. La mezcla dejó credito.dividendo y credito.ultimoDividendo con keepDecimals (#95). Las tres primas nuevas no lo llevan: es baja, va a Pendientes",
+    "juicio: capausuario_nicho_juridico/app/(app)/operaciones/nueva/page.tsx — bajo — una operación se puede crear sin banco alzante ni apoderado (selections parciales), y el banco se propone con proposedRef (probado en catalog-fields.test.ts). No hay escrituras nuevas a la base fuera de las que hace una persona desde la app, ni rutas, roles, autenticación, despliegue o secretos",
+    "juicio: — — el aprobador descartó dos hallazgos que eran media en la vuelta 1 y bajaron a baja en la vuelta 2 (SIN_EQUIVALENCIA y «Sin …» en el lote). La razón es fuerte: quedan fuera de §4 (CE1) y van a Pendientes del PR. No descartó ninguna alta. La lógica nueva tiene prueba (campos-respaldo.test.ts, datos-escritura.test.ts, lote.test.ts, catalog-fields.test.ts), también la guarda nueva de confirmacionesPorMatriz (el caso C2 «después de revisar otro campo»). Después del sha del gate (07d2563) solo cambiaron informes de .fabrica/tareas/96/. La mezcla 07d2563 no revierte nada de dev: 49efa54..07d2563 no toca docs/, factory.config.json, .fabrica/aprendizajes/, .fabrica/metricas/ ni .fabrica/tareas/95/, así que el aviso del constructor quedó resuelto. origin/dev avanzó a f28700e (#48) sin tocar ningún archivo de código de esta tarea"
+  ],
+  "auto_merge": false,
+  "script": {
+    "nivel": "alto",
+    "auto_merge": false,
+    "motivos": [
+      {
+        "archivo": "capabase_core/src/engine/capabase.ts",
+        "nivel": "alto",
+        "regla": "motor común: un cambio afecta a todos los SaaS (capabase_core/src/engine/**)"
+      }
+    ],
+    "lineas": 280,
+    "lineas_fabrica": 2753,
+    "lineas_tests": 912,
+    "archivos": 60,
+    "confirmacion": null
+  }
+}

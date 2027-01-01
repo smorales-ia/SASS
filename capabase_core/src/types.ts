@@ -54,9 +54,15 @@ export interface FieldDef {
   /**
    * Precarga desde un mantenedor: valor del campo `field` del ítem elegido en `catalog` (con una fila elegida,
    * `field` puede ser `"<campo rows>.<columna>"`). Con `readIfMissing`, si el mantenedor no trae el dato se lee de los
-   * insumos como un campo común; sin él, nunca se lee de los insumos (RF-61)
+   * insumos como un campo común; sin él, nunca se lee de los insumos (RF-61). `field` puede ser una lista de claves:
+   * vale la primera que tenga valor en el ítem elegido (p. ej. la columna de la fila y, si falta, el campo del ítem)
    */
-  fromCatalog?: { catalog: string; field: string; readIfMissing?: boolean };
+  fromCatalog?: { catalog: string; field: string | string[]; readIfMissing?: boolean };
+  /**
+   * Vacío opcional: si el campo queda sin valor, no pide confirmación (queda `______` en el documento). Con valor se
+   * confirma como cualquier otro (nivel bajo, `humanReview`, `required`)
+   */
+  blankOk?: boolean;
   /** Valor por defecto si nada lo aporta */
   defaultValue?: string;
   /** Mostrar solo si se cumple: otra clave tiene ese valor ("true" para booleanos) */

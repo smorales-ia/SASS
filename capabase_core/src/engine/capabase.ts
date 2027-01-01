@@ -324,6 +324,8 @@ interface Entrega {
 function revisionIncompleta(pend: { unconfirmed: string[]; errors: string[] }): HttpError {
   return new HttpError(409, [pend.unconfirmed.length ? `Falta confirmar: ${pend.unconfirmed.join(", ")}` : "", pend.errors.length ? `Corrige: ${pend.errors.join(" · ")}` : ""].filter(Boolean).join(". "), "revision_incompleta");
 }
+/** `blankOk`: un vacío opcional no pide confirmación; con valor, se confirma como cualquier otro (al leer y al revisar) */
+const vacioOpcional = (f: FieldDef, value: string | null | undefined) => !!f.blankOk && !value;
 /** Estados en que la revisión se puede editar (los que acepta `reviewFields`); en ellos abrir la revisión mira la matriz (#95) */
 const EN_REVISION: JobStatus[] = ["pendiente_revision", "generada", "error_generacion", "aprobada"];
 /** Lo que la matriz vigente de este momento decide de un trabajo (tarea #95) */
@@ -336,13 +338,18 @@ interface VistaMatriz {
 /**
  * Tarea #95: ajusta `requiresConfirmation` de los campos activos y vacíos a la matriz vigente. Uno que la matriz no usa
  * (`ahora`) solo la pide si es de criterio profesional (ADR-010); uno que la matriz usa la pide si es obligatorio o de
- * criterio profesional y, si vuelve a la matriz (`antes`) sin que una persona lo haya vaciado, como al leerlo
+ * criterio profesional y, si vuelve a la matriz (`antes`) sin que una persona lo haya vaciado, como al leerlo. Un vacío
+ * opcional (`blankOk`, tarea #96) no la pide nunca
  */
 function confirmacionesPorMatriz(x: Job, fields: FieldDef[], antes: readonly string[], ahora: readonly string[]): void {
   const values = currentValues(x);
   for (const f of fields) {
     const st = x.fields[f.key];
     if (!st || !isFieldActive(f, values) || (st.value !== null && st.value !== "")) continue;
+    if (vacioOpcional(f, st.value)) {
+      st.requiresConfirmation = false;
+      continue;
+    }
     if (ahora.includes(f.key)) st.requiresConfirmation = !!f.humanReview;
     else if (f.humanReview || f.required || (antes.includes(f.key) && st.origin !== "user")) st.requiresConfirmation = true;
   }
@@ -3031,7 +3038,8 @@ export class Capabase {
         continue;
       }
       let state: FieldState = { value: null, origin: "heuristic", confidence: 0, requiresConfirmation: false, confirmed: false, history: [] };
-      const delMantenedor = f.fromCatalog ? snapshots[f.fromCatalog.catalog]?.[f.fromCatalog.field] : undefined;
+      // `field` con varias claves: la primera que tenga valor en el ítem elegido (la fila y, si falta, el ítem)
+      const delMantenedor = f.fromCatalog ? ([] as string[]).concat(f.fromCatalog.field).map((k) => snapshots[f.fromCatalog!.catalog]?.[k]).find((v) => !!v) : undefined;
       if (f.fromCatalog && (delMantenedor || !f.fromCatalog.readIfMissing)) {
         if (delMantenedor) state = { ...state, value: normalizeValue(f, delMantenedor), origin: "catalog", confidence: 1, sourceName: `Mantenedor: ${this.catalogDef(f.fromCatalog.catalog).singular}` };
       } else if (aiValues && !localKeys.has(f.key)) {
@@ -3070,7 +3078,7 @@ export class Capabase {
       // #93 · S2: un texto leído o del mantenedor que se pasa de su máximo queda entero, con su aviso y por confirmar
       const largo = st.origin !== "user" ? overLength(f, st.value) : null;
       if (largo) st.note = st.note ? `${tooLongReadNote(largo)} ${st.note}` : tooLongReadNote(largo);
-      st.requiresConfirmation = active && (!!f.humanReview || dudoso || !!largo || (!!f.required && !st.value));
+      st.requiresConfirmation = active && !vacioOpcional(f, st.value) && (!!f.humanReview || dudoso || !!largo || (!!f.required && !st.value));
       const p = prev[f.key];
       st.confirmed = st.origin === "user" ? !!p?.confirmed : !!(p?.confirmed && p.value === st.value);
     }
@@ -3174,7 +3182,7 @@ export class Capabase {
         if (!st) continue;
         const active = isFieldActive(f, values);
         if (!active) st.requiresConfirmation = false;
-        else if (f.humanReview || (isRequiredFor(f, unused ?? []) && !st.value)) st.requiresConfirmation = true;
+        else if (!vacioOpcional(f, st.value) && (f.humanReview || (isRequiredFor(f, unused ?? []) && !st.value))) st.requiresConfirmation = true;
       }
       aplicarSinUso(x, fields, unused);
     });

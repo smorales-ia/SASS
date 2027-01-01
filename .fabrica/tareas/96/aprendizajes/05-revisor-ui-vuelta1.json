@@ -1,0 +1,66 @@
+{
+  "version": 3,
+  "issue": 96,
+  "agente": "revisor-ui",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2027-01-01T17:37:35Z",
+  "paso": "revision",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      {
+        "ruta": "CLAUDE.md",
+        "util": "parcial"
+      },
+      {
+        "ruta": ".claude/skills/fabrica/referencia.md",
+        "util": "si"
+      },
+      {
+        "ruta": ".fabrica/tareas/96/01-spec.md",
+        "util": "si"
+      },
+      {
+        "ruta": ".fabrica/tareas/96/03-construccion.md",
+        "util": "si"
+      }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-ui-01",
+      "tipo": "hallazgo_revisor",
+      "alcance": "proyecto",
+      "resumen": "Un Select de un enum opcional necesita una opción para volver a dejarlo vacío",
+      "firma": "ui/select-opcional-sin-vaciar",
+      "evidencia": [
+        {
+          "ruta": "capausuario_nicho_juridico/app/(app)/mantenedores/page.tsx",
+          "linea": 299
+        }
+      ],
+      "destino_sugerido": "claude_carpeta",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "inferida"
+    },
+    {
+      "id": "revisor-ui-02",
+      "tipo": "leccion",
+      "alcance": "proyecto",
+      "resumen": "Agregar un requires opcional al pack también cambia la pantalla de lote, que pinta todo requires",
+      "firma": "ui/requires-opcional-en-todas-las-pantallas",
+      "evidencia": [
+        {
+          "ruta": "capausuario_nicho_juridico/app/(app)/operaciones/lote/page.tsx",
+          "linea": 248
+        }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

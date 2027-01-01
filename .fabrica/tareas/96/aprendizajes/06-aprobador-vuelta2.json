@@ -1,0 +1,63 @@
+{
+  "version": 3,
+  "issue": 96,
+  "agente": "aprobador",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2027-01-01T18:10:00Z",
+  "paso": "aprobacion-vuelta-2",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Escala de severidad", "util": "si" },
+      { "ruta": ".fabrica/tareas/96/01-spec.md", "seccion": "§5 C19-C22", "util": "si" },
+      { "ruta": ".fabrica/tareas/96/02-pruebas.md", "seccion": "Vuelta 2", "util": "si" },
+      { "ruta": ".fabrica/tareas/96/03-construccion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/96/04-gate.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/96/05-rev-codigo.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/96/05-rev-seguridad.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/96/05-rev-ux.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/96/05-rev-ui.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/96/06-aprobacion.json", "seccion": "vuelta 1", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "aprobador-01",
+      "tipo": "regla_aplicada",
+      "resumen": "Los pendientes de la vuelta 1 con su «verifica» escrito (grep y prueba nombrados) se cerraron en una sola vuelta y se comprobaron sin volver a leer el código entero.",
+      "firma": "factory/pendiente-con-verificacion",
+      "alcance": "factory",
+      "sintoma": "Vuelta 2 con 4 pendientes (un caso de prueba en rojo, el recálculo de blankOk, la opción «Sin elegir» y el estado vacío) y los 4 revisores en aprobado.",
+      "solucion": "Cada pendiente traía un grep o una prueba concretos; el aprobador los corrió contra HEAD (SIN_ELEGIR=3, «Sin elegir»=1, la línea 123 del EmptyState) y comprobó que HEAD no trae código nuevo desde el sha del gate.",
+      "prevencion": "Mantener el «— verifica:» obligatorio en cada pendiente del aprobador.",
+      "evidencia": [
+        { "comando": "git diff --stat 3964a03 HEAD -- . ':(exclude).fabrica'", "extracto": "(vacío: sin código después del sha del gate)" },
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 327, "extracto": "const vacioOpcional = (f: FieldDef, value: string | null | undefined) => !!f.blankOk && !value;" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "aprobador-02",
+      "tipo": "hallazgo_revisor",
+      "resumen": "blankOk se evalúa antes que required y humanReview: un campo con blankOk y required a la vez queda vacío sin pedir confirmación, y el tipo no lo impide. Queda como deuda baja.",
+      "firma": "api/blankok-con-required",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["ADR-010"],
+      "sintoma": "La prueba nueva de C2 (campo x.d con blankOk + required) fija ese comportamiento como contrato.",
+      "causa_raiz": "vacioOpcional no mira f.required; ningún campo del pack combina hoy las dos marcas.",
+      "solucion": "No se aplica en esta tarea (baja). Tarea aparte: documentarlo en el comentario de blankOk en types.ts o excluir required de vacioOpcional.",
+      "evidencia": [
+        { "ruta": "capabase_core/test/campos-respaldo.test.ts", "linea": 24, "extracto": "{ key: \"x.d\", label: \"Dato D\", type: \"text\", aliases: [\"Dato D\"], blankOk: true, required: true }" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -n 'blankOk: true.*required: true' capausuario_nicho_juridico/lib/pack.ts no devuelve nada.",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}
