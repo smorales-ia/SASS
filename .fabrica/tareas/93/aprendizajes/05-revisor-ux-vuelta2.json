@@ -1,0 +1,57 @@
+{
+  "version": 3,
+  "issue": 93,
+  "agente": "revisor-ux",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-29T23:40:00Z",
+  "paso": "revision",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      {
+        "ruta": ".claude/skills/fabrica/referencia.md",
+        "util": "si"
+      },
+      {
+        "ruta": ".fabrica/tareas/93/06-aprobacion.json",
+        "seccion": "pendientes",
+        "util": "si"
+      },
+      {
+        "ruta": ".fabrica/tareas/93/03-construccion.md",
+        "seccion": "Pendientes del aprobador",
+        "util": "si"
+      },
+      {
+        "ruta": ".claude/skills/reglas-proyecto/SKILL.md",
+        "seccion": "Regla D",
+        "util": "si"
+      }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-ux-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Deshabilitar un control mientras tenga error de guardado impide reintentar cuando lo que falló fue ese mismo control",
+      "sintoma": "Tras fallar el guardado de «Confirmar», la casilla queda deshabilitada y la acción final bloqueada hasta recargar",
+      "causa_raiz": "El pendiente pensaba en el 400 de un valor y deshabilitó por cualquier error de la fila, sin mirar si hay un valor sin guardar",
+      "solucion": "Deshabilitar solo si el borrador difiere de lo guardado",
+      "prevencion": "Al pedir que un error deshabilite un control, comprobar que quede una vía de reintento",
+      "firma": "ui/error-deshabilita-reintento",
+      "alcance": "proyecto",
+      "evidencia": [
+        {
+          "ruta": "capausuario_nicho_juridico/components/review/field-row.tsx",
+          "linea": 300,
+          "extracto": "disabled={readOnly || !!saveError}"
+        }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "alta",
+      "confianza": "inferida"
+    }
+  ]
+}

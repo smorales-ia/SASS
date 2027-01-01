@@ -1,0 +1,20 @@
+{
+  "revisor": "ui",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "capa_estructura_sass/src/componentes/configuracion/seccion-tus-datos.tsx",
+      "linea": 39,
+      "detalle": "«las operaciones» (l. 39 y 53) es el sustantivo del nicho jurídico y sale también en el genérico, que dice «documentos». Es el texto literal de la spec (P3): no se cambia sin respuesta del responsable.",
+      "sugerencia": "Dejarlo y resolver P3 en el issue."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capa_estructura_sass/src/componentes/configuracion/seccion-tus-datos.tsx",
+      "linea": 110,
+      "detalle": "El campo para escribir el nombre de la cuenta mide 40 px de alto a 375 px (la referencia de toque es 44 px). El alto lo fija la pieza común `Campo` (comun/piezas.tsx, h-10), que ya existía en la rama de integración y usan las demás pantallas: no lo introduce esta tarea y el campo ocupa todo el ancho del diálogo.",
+      "sugerencia": "No cambiarlo en esta tarea; si se quiere 44 px en teléfono, ajustarlo en `Campo` para todas las pantallas."
+    }
+  ]
+}

@@ -47,6 +47,38 @@ export function canceladaEnPasarela(x: Suscripcion): boolean {
 }
 
 /**
+ * La cuenta tiene una suscripción viva en una pasarela (#92 · S1): guardada (`suscripcionExterna`) y que la pasarela no
+ * informó cancelada. Un pago manual posterior no la suelta. Es la regla única de `cobro/cambios.ts`, `cobro/baja.ts` y
+ * la consola (`cobroAutomaticoActivo`).
+ */
+export function suscripcionViva(x: Suscripcion): boolean {
+  return !!x.suscripcionExterna && !canceladaEnPasarela(x);
+}
+
+/**
+ * La pasarela de la suscripción guardada (#92 · S2): la que la cobró (`proveedorSuscripcion`, la marca que escribe
+ * `pagoConfirmado`), no la del último pago. Sin la marca (suscripciones de antes): el proveedor del intento con esa
+ * suscripción; si no lo hay, `proveedor` cuando no es `manual`. Sin nada de eso, o sin suscripción guardada, `undefined`
+ * (desconocida): nadie la llama y la baja pide revisión.
+ */
+export function pasarelaDeSuscripcion(x: Suscripcion): string | undefined {
+  if (!x.suscripcionExterna) return undefined;
+  if (x.proveedorSuscripcion) return x.proveedorSuscripcion;
+  const intento = x.intentos?.find((i) => i.suscripcionExterna === x.suscripcionExterna);
+  if (intento) return intento.proveedor;
+  const ultimo = x.proveedor ?? "manual";
+  return ultimo !== "manual" ? ultimo : undefined;
+}
+
+/**
+ * La pasarela sigue cobrando sola (#92 · S8): suscripción viva, sin cancelación pedida y la cuenta no está `suspendida
+ * (cancelacion)` (al cerrar, la tarea `cobros` ya la canceló en la pasarela). Lo entrega el detalle de la consola.
+ */
+export function cobroAutomaticoActivo(x: Suscripcion): boolean {
+  return suscripcionViva(x) && !x.cancelarAlFinal && !(x.estado === "suspendida" && x.suspendidaPor === "cancelacion");
+}
+
+/**
  * Con la pagada cancelada en la pasarela, la cuenta en curso puede volver a contratar (#65 RF-23 · respuesta P1 · S5): en
  * `pago_pendiente` de inmediato; en `activa`, desde `periodoFin` (antes, para no cobrar dos veces, se espera). La usan
  * `subscribe` (`cobro/contratar.ts`) y `GET account` (`volverAContratar`, `plataforma/cuenta.ts`).
@@ -163,6 +195,8 @@ export class Suscripciones {
    * Los montos se comparan con `equalDecimals` (RN-05). Si la suscripción cobrada es la que la pasarela informó cancelada
    * (`suscripcionExternaCancelada`), la cuenta queda además con `cancelarAlFinal` (#63 RF-23); si la que se paga es un
    * intento que reemplaza esa pagada cancelada, la cuenta queda sin `cancelarAlFinal` (#65 RF-23 · S6).
+   * Un pago de la pasarela que calza anota en `proveedorSuscripcion` qué pasarela cobra la pagada (#92 · S2); se borra
+   * solo cuando se suelta la pagada (el pago manual de arriba).
    */
   async pagoConfirmado(
     orgId: string,
@@ -198,6 +232,8 @@ export class Suscripciones {
             x.planId = x.planProximo;
             delete x.planProximo;
           }
+          // la pasarela que la cobra queda anotada también en una suscripción de antes de la marca (#92 · S2)
+          x.proveedorSuscripcion = proveedorId;
         } else if (intento) {
           // el plan nuevo no hereda la cancelación de la pagada que la pasarela canceló (#65 RF-23 · S6)
           if (canceladaEnPasarela(x)) delete x.cancelarAlFinal;
@@ -205,6 +241,8 @@ export class Suscripciones {
           delete x.planProximo;
           // la suscripción pagada es la que informa la pasarela (con Lemon Squeezy, el id real y no el del intento)
           x.suscripcionExterna = pagado.suscripcionExterna;
+          // su pasarela: un pago manual posterior no la cambia (#92 · S2)
+          x.proveedorSuscripcion = proveedorId;
           intento.pagado = true;
         } else {
           calzo = false;
@@ -216,6 +254,7 @@ export class Suscripciones {
           delete x.cancelarAlFinal;
           delete x.suscripcionExterna;
           delete x.suscripcionExternaCancelada;
+          delete x.proveedorSuscripcion;
         }
         if (x.planProximo) {
           x.planId = x.planProximo;

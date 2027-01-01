@@ -1,0 +1,41 @@
+{
+  "version": 3,
+  "issue": 123,
+  "agente": "probador-rojo",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-29T22:14:00Z",
+  "paso": "pruebas",
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".fabrica/tareas/123/01-spec.md", "util": "si" },
+      { "ruta": "capabase_core/test/cobro-suscripcion-viva.test.ts", "util": "si" },
+      { "ruta": "docs/brain/reglas/tests.md", "seccion": "RO-99", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "probador-rojo-01",
+      "tipo": "leccion",
+      "resumen": "Con node_modules presente pero atrasado, typecheck falla en un nicho por un paquete sin instalar: test -d node_modules no lo detecta",
+      "firma": "entorno/node-modules-atrasado",
+      "alcance": "factory",
+      "reglas_relacionadas": [],
+      "evidencia": [
+        {
+          "comando": "pnpm typecheck",
+          "extracto": "capausuario_nicho_juridico typecheck: lib/errores.ts(1,25): error TS2307: Cannot find module '@sentry/nextjs' or its corresponding type declarations."
+        },
+        {
+          "comando": "ls capausuario_nicho_juridico/node_modules/@sentry",
+          "extracto": "ls: cannot access 'capausuario_nicho_juridico/node_modules/@sentry': No such file or directory"
+        }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Correr pnpm install --frozen-lockfile antes del primer typecheck, exista o no node_modules",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

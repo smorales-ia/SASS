@@ -1,0 +1,54 @@
+{
+  "version": 3,
+  "issue": 94,
+  "agente": "probador-rojo",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-30T00:42:16Z",
+  "paso": "pruebas",
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "util": "si" },
+      { "ruta": ".claude/skills/reglas-proyecto/SKILL.md", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "probador-rojo-01",
+      "tipo": "leccion",
+      "resumen": "Un parámetro opcional aún no creado se prueba asignando la función a una variable con la firma nueva: vitest queda en rojo y typecheck en verde.",
+      "firma": "tests/firma-nueva-tipada",
+      "alcance": "factory",
+      "evidencia": [
+        {
+          "ruta": "capabase_core/test/lector-local.test.ts",
+          "comando": "pnpm exec vitest run test/lector-local.test.ts; pnpm typecheck",
+          "extracto": "Tests 9 failed | 1 passed (10) · capabase_core typecheck: Done"
+        }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "probador-rojo-02",
+      "tipo": "leccion",
+      "resumen": "Con node_modules presente pero atrasado, typecheck falla por un paquete sin instalar: mirar solo si existe la carpeta no basta.",
+      "firma": "entorno/dependencias-atrasadas",
+      "alcance": "factory",
+      "reglas_relacionadas": [],
+      "evidencia": [
+        {
+          "comando": "pnpm typecheck",
+          "extracto": "capausuario_nicho_juridico typecheck: instrumentation.ts(1,25): error TS2307: Cannot find module '@sentry/nextjs'"
+        }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Correr pnpm install --frozen-lockfile antes del primer typecheck aunque node_modules exista.",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

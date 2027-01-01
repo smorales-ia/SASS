@@ -11,7 +11,8 @@
  * - Cada moneda se suma aparte, nunca entre ellas (RF-44 · respuesta P0): una empresa que paga con Lemon Squeezy suma el
  *   `precioUsd` de su plan en `ingresoMensualUsd` y los cobros `USD` van a `cobrosMesUsd`. Sin ninguna de las dos cosas,
  *   el resumen no trae esas claves.
- * - El detalle entrega el perfil de facturación tal como se guardó, con país y nombre legal si los tiene (RF-44 · P2).
+ * - El detalle entrega el perfil de facturación tal como se guardó, con país y nombre legal si los tiene (RF-44 · P2), y
+ *   si la pasarela sigue cobrando sola (`cobroAutomatico`, #92 · S8).
  * - Cada dato de una empresa se lee por su módulo (`suscripciones`, `limites`, `avisos`, `cobros`, `bitacora`), todos
  *   por `paraEmpresa`; los cobros de todas las empresas, por el lector de `datos/cobros-plataforma.ts`.
  */
@@ -26,7 +27,7 @@ import type { BitacoraPlataforma } from "./bitacora";
 import type { CobrosPlataforma } from "./cobros";
 import { miembrosDe, trabajosDelMes } from "./limites";
 import { conPrecioTotal, planPorId } from "./planes";
-import type { Suscripciones } from "./suscripciones";
+import { cobroAutomaticoActivo, type Suscripciones } from "./suscripciones";
 
 const DIA_MS = 86_400_000;
 const ALTAS_DIAS = 30;
@@ -149,6 +150,8 @@ export class Consola {
       bitacora: await this.o.bitacora.deEmpresa(org.id, LIMITE_DETALLE),
       // #67 RF-80: lo cambia solo el operador, con motivo
       trabajoNocturno: org.trabajoNocturno?.habilitado === true,
+      // #92 · S8: la regla es del núcleo; la pantalla solo avisa
+      cobroAutomatico: cobroAutomaticoActivo(sus),
     };
   }
 }

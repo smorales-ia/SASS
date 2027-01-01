@@ -1,0 +1,65 @@
+{
+  "version": 3,
+  "issue": 93,
+  "agente": "probador-rojo",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-29T22:30:00Z",
+  "paso": "pruebas",
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Candado por agente · Carpeta de una tarea", "util": "si" },
+      { "ruta": ".fabrica/tareas/93/01-spec.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/93/contexto.md", "util": "parcial" },
+      { "ruta": "capabase_core/test/matrices.test.ts", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/tests/flujo-escritura.test.ts", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "probador-rojo-01",
+      "tipo": "leccion",
+      "resumen": "Las 24 pruebas de la tarea 93 quedan con 20 en rojo por la aserción que falta y 4 en verde como guardas de no regresión (C9, C15, C16, C20).",
+      "firma": "tests/rojo-medido",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "comando": "cd capabase_core && pnpm exec vitest run test/texto-largo.test.ts test/personas-en-matriz.test.ts", "extracto": "texto-largo.test.ts (10 tests | 9 failed) · personas-en-matriz.test.ts (8 tests | 6 failed)" },
+        { "comando": "cd capausuario_nicho_juridico && pnpm exec vitest run tests/personas-en-matriz.test.ts tests/revision-conserva-borrador.test.ts", "extracto": "personas-en-matriz.test.ts (5 tests | 4 failed) · revision-conserva-borrador.test.ts (1 test | 1 failed)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "probador-rojo-02",
+      "tipo": "leccion",
+      "resumen": "Con node_modules presente puede faltar una dependencia: el typecheck del jurídico falla por @sentry/nextjs sin instalar; «test -d node_modules» no lo detecta.",
+      "firma": "entorno/dependencias-incompletas",
+      "alcance": "factory",
+      "reglas_relacionadas": [],
+      "evidencia": [
+        { "comando": "pnpm typecheck", "extracto": "capausuario_nicho_juridico typecheck: lib/errores.ts(1,25): error TS2307: Cannot find module '@sentry/nextjs' or its corresponding type declarations." }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".fabrica/brain/reglas.md",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "probador-rojo-03",
+      "tipo": "leccion",
+      "resumen": "El candado lee como ruta de escritura un patrón de grep con «|» dentro de Bash y bloquea la lectura; para buscar en una salida se usa Grep.",
+      "firma": "factory/candado-lee-patron",
+      "alcance": "factory",
+      "evidencia": [
+        { "comando": "grep -nE \"<patrones con |>\" <salida resumida>", "extracto": "Bloqueado por el candado de probador-rojo (.claude/hooks/candado.mjs): está fuera de lo que probador-rojo puede escribir" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

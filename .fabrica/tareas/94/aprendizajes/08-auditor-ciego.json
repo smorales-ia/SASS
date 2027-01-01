@@ -1,0 +1,95 @@
+{
+  "version": 3,
+  "issue": 94,
+  "agente": "auditor-ciego",
+  "modelo": "claude-fable-5-1",
+  "fecha": "2026-12-30T01:30:00Z",
+  "paso": "auditoria-vuelta-2",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "FA que todo agente cumple · Candado · Dónde se compila", "util": "si" },
+      { "ruta": ".fabrica/tareas/94/01-spec.md", "seccion": "§3 alcance, §4 archivos, §5 C1–C12, §6 S1–S5", "util": "si" },
+      { "ruta": "factory.config.json", "seccion": "repo.rama_integracion, gate, riesgo.reglas_proyecto", "util": "si" },
+      { "ruta": "docs/brain/reglas/tests.md", "seccion": "RO-99", "util": "si" },
+      { "ruta": ".fabrica/aprendizajes.schema.json", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Con qué comando se valida una captura de aprendizajes contra el schema antes de entregarla?",
+        "donde_busco": ["scripts/fabrica/", ".claude/skills/fabrica/referencia.md"],
+        "respuesta_hallada_en": "No hay validador suelto: scripts/fabrica/capturas.mjs es el robot de fotos; solo captura-alcance.check.mjs lee el schema. Se validó a mano."
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "auditor-ciego-01",
+      "tipo": "leccion",
+      "resumen": "Una sonda propia del auditor con casos límite (S5, alias-substring, celdas vacías) confirma lo que la prueba de la tarea no barre; corre con el vitest del núcleo desde el scratchpad con --root.",
+      "sintoma": "La prueba del constructor cubre C1–C10 tal cual la spec; los supuestos de §6 (S5) y los riesgos declarados no tienen prueba.",
+      "solucion": "Archivo *.test.ts en el scratchpad con imports absolutos; `npx vitest run --root <scratchpad> --dir <scratchpad>` desde capabase_core/ resuelve vitest y el código sin tocar el repo.",
+      "prevencion": "El auditor mide los supuestos S1..Sn de §6 con una sonda fuera del repo, no solo relee la prueba del constructor.",
+      "firma": "metodo/sonda-auditor-fuera-del-repo",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "evidencia": [
+        { "comando": "cd capabase_core && npx vitest run --root <scratchpad>/sonda --dir <scratchpad>/sonda", "extracto": "Tests  1 failed | 7 passed (8) · la fallida era una expectativa del auditor contraria a la spec (sin fields R4 rige)" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/agents/auditor-ciego.md",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "auditor-ciego-02",
+      "tipo": "leccion",
+      "resumen": "El lector local ubicaba «lo que sigue al rótulo» con indexOf (substring) aunque el calce exigía palabra completa; #94 lo unificó y una lectura con el alias dentro de otra palabra cambia.",
+      "sintoma": "«RUTA 5 RUT: 12.345.678-5» con alias «RUT»: antes el valor salía del tramo tras «RUT» de «RUTA»; ahora sale el RUT.",
+      "causa_raiz": "sliceAfterAlias usaba nl.indexOf(na) y findField usaba aliasRegex: dos criterios de posición distintos.",
+      "prevencion": "Una spec que toca findField anota que la posición del valor sale del mismo calce que la detección del rótulo; un alcance NO de «no cambiar lecturas no tocadas» debe listar esta clase de cambio colateral.",
+      "firma": "spec/alcance-no-cambio-colateral",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "capabase_core/src/ai/heuristic.ts", "linea": 166, "extracto": "function sliceAfterNormalized(line, nl, end) — reemplaza a sliceAfterAlias(line, alias) con indexOf" },
+        { "comando": "sonda del auditor: findField(rut, [T(\"RUTA 5 RUT: 12.345.678-5\")], [rut])?.value", "extracto": "\"12.345.678-5\" (pasa)" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "prueba en capabase_core/test/ con un alias que aparece como parte de otra palabra antes del rótulo real",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "auditor-ciego-03",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "normalizeValue de un campo enum acepta un texto que no está en options («chilena» para estado civil); conducta previa a #94, no del diff.",
+      "sintoma": "Sin fields, findField(estado, \"Estado civil\\nNacionalidad: chilena\") devuelve value «chilena» con confianza 0,5.",
+      "firma": "spec/enum-fuera-de-options",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "comando": "sonda del auditor sin tercer argumento", "extracto": "{ value: \"chilena\", confidence: 0.5, quote: \"Estado civil Nacionalidad: chilena\" }" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "prueba: normalizeValue({type:'enum',options:['Soltero','Casado']}, 'chilena') === null (si el producto lo decide así)",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "auditor-ciego-04",
+      "tipo": "regla_aplicada",
+      "resumen": "FA-141: el guardia bloqueó `node scripts/fabrica/capturas.mjs` por su contenido (API de GitHub); no se reintentó ni rodeó, se leyó el archivo con Read.",
+      "firma": "comandos/guardia-no-se-reintenta",
+      "alcance": "factory",
+      "evidencia": [
+        { "comando": "node scripts/fabrica/capturas.mjs", "extracto": "Bloqueado por el guardia de comandos: escribir en la API de GitHub desde código no está permitido (dentro de scripts/fabrica/capturas.mjs)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

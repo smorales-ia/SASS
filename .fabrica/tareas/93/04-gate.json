@@ -1,0 +1,14 @@
+{
+  "ok": true,
+  "sha": "c2009ac4e79111e515343c9a06c7194552cde584",
+  "pasos": [
+    { "nombre": "typecheck", "ok": true, "resumen": "4 de 5 paquetes (capabase_core, capa_estructura_sass, capausuario_nicho_generico, capausuario_nicho_juridico) sin errores de tsc --noEmit" },
+    { "nombre": "lint", "ok": true, "resumen": "0 errores; 7 avisos en capausuario_nicho_juridico (deuda conocida, no cuentan)" },
+    { "nombre": "test", "ok": true, "resumen": "2104 de 2104 pruebas en verde (capabase_core 1556/1556 · capa_estructura_sass 348/348 · generico 14/14 · juridico 186/186); TZ=UTC" },
+    { "nombre": "test:hooks", "ok": true, "resumen": "1025 pass, 0 fail (1052 tests en node --test)" },
+    { "nombre": "brain:check", "ok": true, "resumen": "0 errores; 196 avisos (11 de tamaño de agentes, rutas inexistentes en docs), no cuentan" },
+    { "nombre": "spec:check", "ok": true, "resumen": "spec-mapa al día (sha d3491f382fae33e1); 126 archivos revisados · 0 errores · 0 avisos" },
+    { "nombre": "build", "ok": true, "resumen": "capabase_core tsc OK; nicho_generico y nicho_juridico compilan (Next.js, 24 y 31 páginas estáticas); exit 0" }
+  ],
+  "fecha": "2026-12-29T23:51:00Z"
+}

@@ -1,0 +1,83 @@
+{
+  "version": 3,
+  "issue": 93,
+  "agente": "aprobador",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-29T23:40:00Z",
+  "paso": "aprobacion",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Escala de severidad · Carril", "util": "si" },
+      { "ruta": ".fabrica/tareas/93/01-spec.md", "seccion": "§3, §4, C22, S1-S7, P2", "util": "si" },
+      { "ruta": ".fabrica/tareas/93/05-rev-ui.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/93/05-rev-ux.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/93/05-rev-codigo.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/93/05-rev-seguridad.json", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Qué literal usa la app para «hay cambios sin guardar» en la barra de la revisión?",
+        "donde_busco": ["capabase_core/src", "capa_estructura_sass/src", "capausuario_nicho_juridico/app", "capausuario_nicho_juridico/components"]
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "aprobador-01",
+      "tipo": "motivo_vuelta_aprobador",
+      "resumen": "Conservar el borrador tras un error de guardado dejó «Aprobar y generar» habilitado con un valor en pantalla que no se guardó",
+      "sintoma": "Tres revisores (ui, ux, codigo) marcan que `blocked` y `habilitado` no miran `saveErrors`, el pie dice «Cambios guardados» y confirmar o volver al valor guardado quedan rotos tras un 400",
+      "causa_raiz": "La spec pidió conservar el borrador (C22) y solo midió la fuente; ningún criterio cubrió las acciones que dependen de que lo visible sea lo guardado (aprobar, confirmar, elegir el valor anterior)",
+      "solucion": "Sumar los errores de guardado al bloqueo de aprobar y de generar, no decir «Cambios guardados», deshabilitar confirmar en la fila con error y limpiar el borrador al volver al valor guardado",
+      "prevencion": "Una spec que cambia cuándo se limpia un borrador lista las acciones que leen el valor guardado (aprobar, confirmar, generar) y les pone un criterio",
+      "firma": "ui/borrador-sin-guardar-no-bloquea",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["ADR-010"],
+      "evidencia": [
+        { "ruta": "capausuario_nicho_juridico/app/(app)/operaciones/[id]/revision/page.tsx", "linea": 271, "extracto": "const blocked = pendingKeys.length > 0 || errorIssues.length > 0;" },
+        { "ruta": "capausuario_nicho_juridico/app/(app)/operaciones/[id]/informe-final/page.tsx", "linea": 459, "extracto": "const habilitado = puedeGenerarInforme(job) && !pendientes.length;" }
+      ],
+      "costo": { "vueltas_aprobador": 1 },
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Grep de `saveErrors` en la expresión de `blocked` de revision/page.tsx y en `habilitado` de informe-final/page.tsx",
+      "severidad": "alta",
+      "confianza": "medida"
+    },
+    {
+      "id": "aprobador-02",
+      "tipo": "motivo_vuelta_aprobador",
+      "resumen": "Leer la matriz en cada guardado de la revisión agregó un error sin manejar y una nota S2 que no se limpia al corregir",
+      "sintoma": "`personIssues` parsea el Word sin try/catch en reviewFields, revalidate, la lectura y approve; `reviewFields` conserva la nota de lectura larga después de que la persona acorta el valor",
+      "causa_raiz": "Se sumó una dependencia de un archivo del almacenamiento a rutas que antes no la tenían, y la nota nueva no tiene quién la quite",
+      "solucion": "try/catch con console.error y [] en personIssues; quitar tooLongReadNote del valor anterior al cambiarlo",
+      "firma": "api/lectura-de-archivo-en-ruta-caliente",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 2619 },
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 2984 }
+      ],
+      "costo": { "vueltas_aprobador": 1 },
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Lectura de `personIssues` (try/catch) y del bloque `if (nv !== cur.value)` de reviewFields",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "aprobador-03",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "Falta un literal de la Spec para avisar «cambios sin guardar» en la barra de revisión e informe; el aprobador pidió no inventarlo",
+      "firma": "spec/literal-cambios-sin-guardar",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "capausuario_nicho_juridico/app/(app)/operaciones/[id]/revision/page.tsx", "linea": 434, "extracto": "{saving > 0 ? \"Guardando…\" : \"Cambios guardados\"}" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "inferida"
+    }
+  ]
+}

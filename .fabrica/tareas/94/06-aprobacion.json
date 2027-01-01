@@ -1,0 +1,22 @@
+{
+  "decision": "listo",
+  "vuelta": 2,
+  "pendientes": [],
+  "descartes": [
+    {
+      "origen": "rev-codigo",
+      "hallazgo": "capabase_core/test/lector-local.test.ts:58 — la cita de planilla con el tramo completo (heuristic.ts:108, `row.slice(c, k + 1).join(\" | \")`) no tiene prueba en el repo; C1 solo afirma el valor",
+      "razon": "baja: el código coincide con el texto de los lectores (readers/index.ts:148 y :160, `cells.join(\" | \")`) y el archivo de prueba está bajo candado y es el único test de §4; queda como deuda en «Pendientes» del PR: un caso de planilla con celda de signos que afirme quoteInText(texto, found.quote) === true"
+    },
+    {
+      "origen": "rev-codigo",
+      "hallazgo": "capabase_core/src/engine/capabase.ts:3230 — la lectura del cierre pasa a extractFields solo los campos propios del cierre (own), así R2 y R3 no ven los rótulos del documento principal",
+      "razon": "baja: fuera del alcance SÍ (que nombra la extracción principal, el acuerdo de RF-65 y los cruces de RF-64); queda como deuda en «Pendientes» del PR para el responsable"
+    },
+    {
+      "origen": "rev-codigo",
+      "hallazgo": "capabase_core/src/ai/heuristic.ts:138 — R3 deja vacío un valor que empieza con un alias corto de otro campo («Lote», «Sitio», «Unidad» en el pack jurídico)",
+      "razon": "baja: conforme a la spec (§3 R3 y S3, «ante la duda, vacío») y C12 verde con las muestras del jurídico; queda como deuda en «Pendientes» del PR para el responsable"
+    }
+  ]
+}

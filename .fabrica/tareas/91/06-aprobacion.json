@@ -1,0 +1,17 @@
+{
+  "decision": "listo",
+  "vuelta": 3,
+  "pendientes": [],
+  "descartes": [
+    {
+      "origen": "rev-codigo",
+      "hallazgo": "capabase_core/src/cobro/aplicar.ts:90 (vuelta 2, :189) — reaplicar un evento viejo puede retroceder el período o reactivar una cuenta que cayó en mora después",
+      "razon": "Se mantiene el descarte de la vuelta 2: fuera del alcance SÍ, la spec decide en §3 y S2 que el período sale del instante recibido del registro; qué pago gana frente a un período más nuevo es una regla de producto que la spec no trae. rev-codigo lo rebajó a baja en la vuelta 3. Deuda para «Pendientes» del PR."
+    },
+    {
+      "origen": "rev-codigo",
+      "hallazgo": "capabase_core/src/cobro/aplicar.ts (vuelta 2, :213 y :123) — un corte entre el cambio de estado y el aviso pierde cuenta_reactivada, pago_fallido del día 0 u operador_pago_devuelto en el reintento",
+      "razon": "Se mantiene el descarte de la vuelta 2: ya existía en origin/dev (allí el evento cortado no se reaplicaba nunca) y Avisos.emitir no lanza por un correo caído (avisos/avisos.ts:232-236); recuperar el aviso pide una marca nueva fuera del alcance SÍ. rev-codigo lo rebajó a baja en la vuelta 3. Deuda para «Pendientes» del PR."
+    }
+  ]
+}

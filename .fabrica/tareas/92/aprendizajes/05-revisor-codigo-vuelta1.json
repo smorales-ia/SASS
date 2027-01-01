@@ -1,0 +1,35 @@
+{
+  "version": 3,
+  "agente": "revisor-codigo",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-29T21:23:00Z",
+  "paso": "revision",
+  "vuelta": 1,
+  "issue": 92,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "util": "si" },
+      { "ruta": "CLAUDE.md", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/92/01-spec.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/92/03-construccion.md", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-codigo-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "anularAnteriores aún mira el proveedor del último pago: tras un pago manual e impago, recontratar puede dejar dos suscripciones vivas (fuera de alcance, P2).",
+      "firma": "api/regla-unica-suscripcion-viva",
+      "evidencia": [
+        { "ruta": "capabase_core/src/cobro/contratar.ts", "linea": 106, "extracto": "pagada && sus.proveedor === proveedorId" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Test: cuenta pagada por pasarela, pago manual, mora, suspensión por impago y subscribe; la suscripción anterior debe anularse.",
+      "severidad": "media",
+      "confianza": "inferida",
+      "alcance": "proyecto"
+    }
+  ]
+}

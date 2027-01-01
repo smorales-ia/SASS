@@ -1,0 +1,85 @@
+{
+  "version": 3,
+  "issue": 92,
+  "agente": "revisor-seguridad",
+  "modelo": "claude-fable-5-1",
+  "fecha": "2026-12-29T21:24:00Z",
+  "paso": "revision",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "diff de la tarea, escala de severidad, adjuntos", "util": "si" },
+      { "ruta": "CLAUDE.md", "seccion": "Reglas de oro", "util": "si" },
+      { "ruta": ".fabrica/tareas/92/01-spec.md", "seccion": "§3, §4, §6 Riesgo de seguridad y de datos, S1–S10", "util": "si" },
+      { "ruta": ".fabrica/tareas/92/03-construccion.md", "seccion": "Archivos y Desvíos", "util": "si" },
+      { "ruta": ".fabrica/tareas/92/04-gate.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/92/contexto.md", "seccion": "punteros a capa-servidor.md y RO-118", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-005-doppler-secretos.md", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-004-ambientes-dev-qa-prd.md", "util": "parcial" },
+      { "ruta": ".fabrica/brain/decisiones/DF-001-airtable-cerebro-make-transporte.md", "util": "parcial" },
+      { "ruta": "docs/brain/reglas/capa-servidor.md", "seccion": "RO-118", "util": "si" },
+      { "ruta": "factory.config.json", "seccion": "riesgo.reglas_proyecto, herramientas.secretos", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-seguridad-01",
+      "tipo": "regla_aplicada",
+      "resumen": "Los tests de la pasarela fijan sus variables con vi.stubEnv y valores falsos evidentes; el diff no trae ningún secreto ni .env",
+      "firma": "secretos/tests-con-valores-falsos",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-86"],
+      "evidencia": [
+        { "ruta": "capabase_core/test/cobro-suscripcion-viva.test.ts", "linea": 666, "extracto": "vi.stubEnv(\"MP_ACCESS_TOKEN\", \"token-falso-de-prueba\")" },
+        { "comando": "git diff origin/dev...HEAD -U0 ':(exclude).fabrica' | grep -E '^\\+' | grep -inE 'bearer|x-api-key|token|secret|webhook'", "extracto": "solo los stubs falsos de los tests, el `secret: \"s\"` de siempre del constructor de pruebas y la lista SOLO_CORREO del catálogo" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "CE2 de alcance.mjs verificar 92 (sin secretos en las líneas agregadas) ya lo mide",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-02",
+      "tipo": "leccion",
+      "resumen": "Los ayudantes `llamar` de los tests del núcleo mutan con cookie sin cabecera Origin, así que la protección CSRF del handler no se ejercita en esas pruebas",
+      "sintoma": "C22–C26 (DELETE org) y C5–C7 (POST account/*) pasan con cookie y sin Origin; el handler solo compara el origen si la cabecera viene",
+      "causa_raiz": "El patrón de `llamar` se copia de test en test sin la cabecera; RO-118 la pide pero no hay un chequeo que la exija",
+      "solucion": "Un ayudante común de pruebas que agregue `Origin: http://localhost` a toda petición con cookie",
+      "prevencion": "Un grep en el gate o un test de contrato que compruebe que las mutaciones con cookie y Origin cruzado responden 403 en las rutas de cobro y de la baja",
+      "firma": "tests/mutacion-con-cookie-sin-origin",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-118"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capabase_core/test/cobro-baja-viva.test.ts", "linea": 231 },
+        { "ruta": "capabase_core/test/cobro-suscripcion-viva.test.ts", "linea": 546 },
+        { "ruta": "capabase_core/src/api/handler.ts", "linea": 120, "extracto": "const origin = req.headers.get(\"origin\"); if (origin && new URL(origin).host !== ...) throw new HttpError(403, \"Origen no permitido\")" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": "docs/brain/reglas/capa-servidor.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -L 'origin' capabase_core/test/*.test.ts entre los que usan `cookie` en un POST o DELETE",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-03",
+      "tipo": "regla_aplicada",
+      "resumen": "La escritura irreversible (baja de la empresa) cancela en la pasarela antes de borrar y cualquier duda sobre la pasarela deja todo sin borrar (409/502)",
+      "firma": "api/irreversible-cancela-antes-de-borrar",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-24", "ADR-010"],
+      "evidencia": [
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 3984, "extracto": "await cancelarCobroEnBaja(this.cobro.proveedor, await this.suscripciones.deEmpresa(org.id)); // antes de borrar nada" },
+        { "ruta": "capabase_core/test/cobro-baja-viva.test.ts", "linea": 359, "extracto": "habiaEmpresa = !!(await w.org()) dentro del PUT simulado → true" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "capabase_core/test/cobro-baja-viva.test.ts › C22 y C23",
+      "severidad": "media",
+      "confianza": "medida"
+    }
+  ]
+}

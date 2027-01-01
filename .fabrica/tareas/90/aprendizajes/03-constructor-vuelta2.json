@@ -1,0 +1,54 @@
+{
+  "version": 3,
+  "issue": 90,
+  "agente": "constructor",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-29T20:00:00Z",
+  "paso": "construccion",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".fabrica/tareas/90/06-aprobacion.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/90/05-rev-ui.json", "util": "si" },
+      { "ruta": "capa_estructura_sass/src/componentes/configuracion/dialogo-invitar.tsx", "seccion": "DialogContent", "util": "si" },
+      { "ruta": "capa_estructura_sass/src/comun/piezas.tsx", "seccion": "BotonAccion", "util": "si" },
+      { "ruta": "capa_estructura_sass/src/ui/alert-dialog.tsx", "seccion": "AlertDialogCancel", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "constructor-01",
+      "tipo": "leccion",
+      "resumen": "Un diálogo fijo y centrado con texto largo, campo y error necesita max-h-[calc(100dvh-2rem)] overflow-y-auto en el contenido; si no, a 375 px los botones quedan fuera de pantalla",
+      "firma": "ui/dialogo-alto-maximo-movil",
+      "alcance": "proyecto",
+      "reglas_relacionadas": [],
+      "evidencia": [
+        { "ruta": "capa_estructura_sass/src/componentes/configuracion/seccion-tus-datos.tsx", "extracto": "AlertDialogContent className=\"max-h-[calc(100dvh-2rem)] overflow-y-auto data-[size=default]:sm:max-w-lg\"" },
+        { "ruta": "capa_estructura_sass/src/componentes/configuracion/dialogo-invitar.tsx", "extracto": "DialogContent className=\"max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-lg\"" }
+      ],
+      "prevencion": "Al crear un diálogo nuevo, copiar las clases de alto y desplazamiento del diálogo hermano y usar h-11 sm:h-10 en sus botones.",
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep de DialogContent/AlertDialogContent sin max-h en capa_estructura_sass/src/componentes.",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-02",
+      "tipo": "regla_aplicada",
+      "resumen": "FA-125: los 44 px y el alto máximo se tomaron de los patrones vecinos (dialogo-invitar, seccion-seguridad) en vez de inventar clases",
+      "firma": "ui/reutilizar-patron-vecino",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["FA-125"],
+      "evidencia": [
+        { "comando": "grep -c 'h-11' capa_estructura_sass/src/componentes/configuracion/seccion-tus-datos.tsx", "extracto": "4" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

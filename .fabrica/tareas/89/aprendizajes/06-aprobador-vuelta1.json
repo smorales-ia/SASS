@@ -1,0 +1,47 @@
+{
+  "version": 3,
+  "issue": 89,
+  "agente": "aprobador",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-29T18:25:00Z",
+  "paso": "aprobacion",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Escala de severidad, §Carril de la tarea", "util": "si" },
+      { "ruta": ".fabrica/tareas/89/01-spec.md", "seccion": "§5 criterios, §6 S2, §7 P1 y P2, Anexo A", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "aprobador-01",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "Texto legal preliminar publica plazos comerciales que ejecuta una persona y ningún código cumple; queda para el responsable antes de preliminar false",
+      "firma": "spec/texto-legal-plazos-humanos",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "capausuario_nicho_juridico/lib/legal.ts", "linea": 104, "comando": "lectura de 05-rev-seguridad.json y de la spec §6 S2 y §7 P1" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "aprobador-02",
+      "tipo": "regla_aplicada",
+      "resumen": "Un Anexo con el contenido literal y un diff de un comando dejan C11 comprobable sin duplicar el texto en un test",
+      "firma": "spec/anexo-literal-con-diff",
+      "alcance": "factory",
+      "evidencia": [
+        { "comando": "diff <(awk '/^```ts$/{f=1;next} /^```$/{f=0} f' .fabrica/tareas/89/01-spec.md) capausuario_nicho_juridico/lib/legal.ts", "extracto": "sin salida" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "el comando de C11 sin salida",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

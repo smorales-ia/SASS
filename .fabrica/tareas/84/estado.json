@@ -1,0 +1,79 @@
+{
+  "id": "84",
+  "titulo": "Correo de entrada: mostrar legible el nombre del archivo adjunto",
+  "rama": "fabrica/84-correo-entrada-nombre-adjunto",
+  "etapa": "cerrada",
+  "vueltas": 1,
+  "riesgo": "alto",
+  "bloqueo": null,
+  "espera": null,
+  "historial": [
+    {
+      "etapa": "recepcion",
+      "resultado": "iniciada",
+      "fecha": "2026-12-29T16:48:47.252Z",
+      "sesion": "cse_012gisQLacMRVMWGedZ4U1yP"
+    },
+    {
+      "etapa": "recepcion",
+      "resultado": "ok",
+      "fecha": "2026-12-29T16:49:46.528Z",
+      "sesion": "cse_012gisQLacMRVMWGedZ4U1yP"
+    },
+    {
+      "etapa": "spec",
+      "resultado": "ok",
+      "fecha": "2026-12-29T16:53:55.180Z",
+      "sesion": "cse_012gisQLacMRVMWGedZ4U1yP"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "rojo",
+      "fecha": "2026-12-29T16:55:19.865Z",
+      "sesion": "cse_012gisQLacMRVMWGedZ4U1yP"
+    },
+    {
+      "etapa": "construccion",
+      "resultado": "ok",
+      "fecha": "2026-12-29T16:59:17.278Z",
+      "sesion": "cse_012gisQLacMRVMWGedZ4U1yP"
+    },
+    {
+      "etapa": "gate",
+      "resultado": "verde",
+      "fecha": "2026-12-29T17:13:39.344Z",
+      "sesion": "cse_012gisQLacMRVMWGedZ4U1yP"
+    },
+    {
+      "etapa": "revision",
+      "resultado": "aprobado 2 · cambios 0 · bloqueante 0",
+      "fecha": "2026-12-29T17:17:18.819Z",
+      "sesion": "cse_012gisQLacMRVMWGedZ4U1yP"
+    },
+    {
+      "etapa": "aprobacion",
+      "resultado": "listo",
+      "fecha": "2026-12-29T17:18:05.031Z",
+      "sesion": "cse_012gisQLacMRVMWGedZ4U1yP"
+    },
+    {
+      "etapa": "riesgo",
+      "resultado": "alto",
+      "fecha": "2026-12-29T17:18:53.173Z",
+      "sesion": "cse_012gisQLacMRVMWGedZ4U1yP"
+    },
+    {
+      "etapa": "auditoria",
+      "resultado": "PASA",
+      "fecha": "2026-12-29T17:26:48.569Z",
+      "sesion": "cse_012gisQLacMRVMWGedZ4U1yP"
+    },
+    {
+      "etapa": "pr",
+      "resultado": "https://github.com/smorales-ia/SASS/pull/86",
+      "fecha": "2026-12-29T17:28:51.096Z",
+      "sesion": "cse_012gisQLacMRVMWGedZ4U1yP"
+    }
+  ],
+  "issue_huella": "55ada28b1ed55cfe"
+}

@@ -30,7 +30,10 @@ const pack: Pack = {
   branding: { productName: "Producto Prueba", jobNoun: { singular: "documento", plural: "documentos" } },
   documentTypes: [],
   fields: [],
-  templates: [{ id: "t", name: "T", description: "", category: "", mode: "fixed", review: "optional" }],
+  templates: [
+    { id: "t", name: "T", description: "", category: "", mode: "fixed", review: "optional" },
+    { id: "con-intake", name: "Con ingreso", description: "", category: "", mode: "fixed", review: "optional", intake: { titleField: "dato.titulo", groupField: "dato.grupo" } },
+  ],
 };
 
 const dirs: string[] = [];
@@ -83,8 +86,15 @@ async function mundo() {
     { metodo: "PUT", ruta: `plataforma/payments/${cobro}/invoice`, cookie: olga, campo: "file" },
   ];
 
+  /** #46 · las otras tres rutas que reciben un archivo, aparte para no cambiar lo que recorren los casos de #63 */
+  const rutasNuevas: typeof rutas = [
+    { metodo: "POST", ruta: "templates/t/matrices", cookie: ana, campo: "file" },
+    { metodo: "POST", ruta: "templates/con-intake/intake", cookie: ana, campo: "file" },
+    { metodo: "POST", ruta: `jobs/${job}/closing/files`, cookie: ana, campo: "files" },
+  ];
+
   const guardar = vi.spyOn(app.storage, "put");
-  return { app, h, ana, olga, job, cobro, cobros, archivosDelTrabajo, rutas, guardar };
+  return { app, h, ana, olga, job, cobro, cobros, archivosDelTrabajo, rutas, rutasNuevas, guardar };
 }
 
 /** Bytes de un `FormData` y su `content-type`, como los manda el navegador */
@@ -218,5 +228,103 @@ describe("#63 RF-22 · tope del cuerpo de las rutas que reciben un archivo", () 
     expect(j.job.files[0]).toMatchObject({ name: "nota.txt", size: 524_288 });
     expect(w.guardar).toHaveBeenCalled();
     expect(await w.archivosDelTrabajo()).toHaveLength(1);
+  });
+});
+
+/** El texto de `handler.ts` sin comentarios; cadenas y expresiones regulares se conservan (un `//` suyo no es comentario) */
+function sinComentarios(fuente: string) {
+  const piezas = /(\/\/[^\n]*|\/\*[\s\S]*?\*\/)|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|`(?:\\.|[^`\\])*`|(?<=(?:[(,=:!&|?{;[]|\breturn)\s*)\/(?![/*])(?:\\.|\[(?:\\.|[^\]\\\n])*\]|[^/\\\n[])+\//g;
+  return fuente.replace(piezas, (todo: string, comentario?: string) => (comentario ? "" : todo));
+}
+
+const leerHandler = async () => sinComentarios(await fs.readFile(new URL("../src/api/handler.ts", import.meta.url), "utf8"));
+
+/** Desde dónde hasta dónde va una función de primer nivel (cierra con `}` en la primera columna); `null` si no está */
+function tramoDe(codigo: string, nombre: string) {
+  const desde = codigo.search(new RegExp(`\\bfunction ${nombre}\\b`));
+  if (desde < 0) return null;
+  const hasta = codigo.indexOf("\n}", desde);
+  return { desde, hasta: hasta < 0 ? codigo.length : hasta };
+}
+
+/** Posición y texto de cada coincidencia, diciendo si cae dentro de la función `nombre` */
+function usos(codigo: string, patron: RegExp, nombre: string) {
+  const tramo = tramoDe(codigo, nombre);
+  return [...codigo.matchAll(patron)].map((m) => ({ en: m.index, texto: m[0], dentro: !!tramo && m.index > tramo.desde && m.index < tramo.hasta }));
+}
+
+const directas = (codigo: string) => [...codigo.matchAll(/\breq\s*\??\.\s*(?:formData|text|arrayBuffer|blob)\s*\(/g)].map((m) => m[0]);
+const formData = (codigo: string) => usos(codigo, /\.\s*formData\s*\(/g, "formularioDe");
+const cuerpoCrudo = (codigo: string) => usos(codigo, /\breq\s*\??\.\s*body\b/g, "bytesConTope");
+
+/** Cada lectura del cuerpo sin tope de un código sin comentarios */
+function lecturasSinTope(codigo: string) {
+  const sueltas = directas(codigo);
+  // `req.formData()` ya cuenta como lectura directa: no se cuenta dos veces
+  const otrosFormData = formData(codigo).filter((u) => !u.dentro && !/\breq\s*\??$/.test(codigo.slice(0, u.en)));
+  const otrosBody = cuerpoCrudo(codigo).filter((u) => !u.dentro);
+  return [...sueltas, ...otrosFormData.map((u) => u.texto), ...otrosBody.map((u) => u.texto)];
+}
+
+describe("#46 · cada ruta que recibe un archivo o un aviso tiene su tope", () => {
+  it("C1 · con content-length sobre el tope matrices, intake y cierre responden 413 sin leer el cuerpo", async () => {
+    const w = await mundo();
+    const vistas: unknown[] = [];
+    for (const r of w.rutasNuevas) {
+      const fd = new FormData();
+      fd.set(r.campo, new File(["texto inventado"], "nota.txt", { type: "text/plain" }));
+      const { tipo, bytes } = await serializar(fd);
+      const { req, res } = pedir(w.h, r.metodo, r.ruta, { cookie: r.cookie, "content-type": tipo, "content-length": String(SOBRE_EL_TOPE) }, bytes);
+      const salida = await res;
+      vistas.push({ ruta: `${r.metodo} ${r.ruta}`, status: salida.status, cuerpo: await salida.text(), leyo: req.bodyUsed });
+    }
+    expect(vistas).toHaveLength(3);
+    expect(vistas).toEqual(w.rutasNuevas.map((r) => ({ ruta: `${r.metodo} ${r.ruta}`, status: 413, cuerpo: GRANDE, leyo: false })));
+    expect(w.guardar).not.toHaveBeenCalled();
+    expect(await w.archivosDelTrabajo()).toEqual([]);
+  });
+
+  it("C2 · sin content-length matrices, intake y cierre cortan el cuerpo al pasar el tope y responden 413", async () => {
+    const w = await mundo();
+    const vistas: unknown[] = [];
+    for (const r of w.rutasNuevas) {
+      const { flujo, entregados } = porTrozos(multipartGrande(r.campo));
+      const salida = await pedir(w.h, r.metodo, r.ruta, { cookie: r.cookie, "content-type": TIPO_PRUEBA }, flujo).res;
+      vistas.push({ ruta: `${r.metodo} ${r.ruta}`, status: salida.status, cuerpo: await salida.text(), sinLeerEntero: entregados.n <= 24 });
+    }
+    expect(vistas).toHaveLength(3);
+    expect(vistas).toEqual(w.rutasNuevas.map((r) => ({ ruta: `${r.metodo} ${r.ruta}`, status: 413, cuerpo: GRANDE, sinLeerEntero: true })));
+    expect(w.guardar).not.toHaveBeenCalled();
+    expect(await w.archivosDelTrabajo()).toEqual([]);
+  });
+
+  it("C3 · el handler no lee el cuerpo de una petición sin tope", async () => {
+    // el guardia no es vacío y no confunde un comentario
+    expect(lecturasSinTope(sinComentarios("const f = await req.formData();"))).toHaveLength(1);
+    expect(lecturasSinTope(sinComentarios("// como `req.text()`"))).toHaveLength(0);
+
+    const codigo = await leerHandler();
+    expect(directas(codigo), "lectura directa del cuerpo de la petición, sin tope (RO-110)").toEqual([]);
+    expect(formData(codigo).map((u) => u.dentro), "`.formData()` va una sola vez, dentro de `formularioDe` (RO-110)").toEqual([true]);
+    const crudo = cuerpoCrudo(codigo);
+    expect(crudo.length).toBeGreaterThan(0);
+    expect(crudo.filter((u) => !u.dentro), "`req.body` solo se lee dentro de `bytesConTope` (RO-110)").toEqual([]);
+    expect(lecturasSinTope(codigo)).toEqual([]);
+  });
+
+  it("C4 · cada sitio que lee un archivo o un aviso tiene su ruta en la prueba de tope", async () => {
+    const w = await mundo();
+    const codigo = await leerHandler();
+    const cuantas = (patron: RegExp) => [...codigo.matchAll(patron)].length;
+    const archivos = cuantas(/await formularioConTope\(req, app\.maxFileBytes\)/g) + cuantas(/await cuerpoDeArchivo\(req, app\.maxFileBytes\)/g);
+    const avisos = cuantas(/await textoNotificacion\(req\b/g);
+    const aviso = "Se agregó o se quitó una ruta que recibe un archivo o un aviso en handler.ts: súmala a la prueba de tope (o quítala de ella) y ajusta este conteo";
+
+    expect(archivos, aviso).toBe(7);
+    expect(avisos, aviso).toBe(2);
+    // una fila por ruta; PUT y POST `templates/:id/docx` comparten `subirPlantilla`, por eso 8 filas y 7 sitios
+    const probadas = [...w.rutas, ...w.rutasNuevas].map((r) => `${r.metodo} ${r.ruta}`);
+    expect(new Set(probadas).size).toBe(8);
+    expect(probadas).toHaveLength(8);
   });
 });

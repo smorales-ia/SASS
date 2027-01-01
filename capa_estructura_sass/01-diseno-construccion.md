@@ -605,6 +605,7 @@ estas rutas y estados.
 | `CORREO_PROVEEDOR` | no (`consola`) | `consola` · `brevo` · `webhook` |
 | `BREVO_API_KEY` · `CORREO_REMITENTE` | para Brevo | Envío de correo |
 | `CORREO_WEBHOOK_URL` · `CORREO_WEBHOOK_SECRETO` | para webhook | Envío por n8n |
+| `EMBUDO_URL` · `CONVERSION_HMAC_SECRET` · `EMBUDO_SAAS` | para avisar al embudo de venta | Aviso de conversión firmado al sitio de ventas (`capabase_core/src/embudo/conversion.ts`, issue #82): URL base del embudo, secreto de la firma `X-Iapro-Firma` (secreto, Doppler) y nombre del SaaS en el embudo. Sin una de las tres no se envía nada |
 
 Los valores secretos van en Doppler (config `dev`, `qa`, `prd`) y nunca en el repo. Se documentan en
 `capabase_core/README.md` y en `docs/brain/despliegue.md`.

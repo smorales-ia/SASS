@@ -1,0 +1,65 @@
+{
+  "version": 3,
+  "issue": 91,
+  "agente": "constructor",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-29T20:16:00.000Z",
+  "paso": "construccion",
+  "vuelta": 3,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/91/06-aprobacion.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/91/02-pruebas.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/91/01-spec.md", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/91/contexto.md", "util": "parcial" },
+      { "ruta": "capabase_core/src/cobro/aplicar.ts", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "constructor-v3-01",
+      "tipo": "regla_aplicada",
+      "resumen": "Un bucle que aplica un lote de eventos idempotentes no debe cortarse en el primero que falla: se guarda el primer error, se sigue con los demás y se relanza al final, así el que falla siempre no frena a los que vienen detrás y el llamador sigue viendo el error.",
+      "firma": "codigo/lote-no-corta-en-el-primer-error",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "capabase_core/src/cobro/aplicar.ts", "extracto": "fallo ??= { error: e }; … if (fallo) throw fallo.error;" },
+        { "comando": "pnpm exec vitest run test/cobro-pagos-perdidos.test.ts (dentro de los 11 archivos de la tarea)", "extracto": "Test Files 11 passed (11) · Tests 196 passed (196)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-v3-02",
+      "tipo": "regla_aplicada",
+      "resumen": "AM5: 03-construccion.md se escribió con Estado EN CURSO y la tabla de archivos antes de tocar aplicar.ts, y se cerró en LISTA al final.",
+      "firma": "flujo/informe-en-curso",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/91/03-construccion.md", "linea": 2, "extracto": "Estado: LISTA" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-v3-03",
+      "tipo": "regla_aplicada",
+      "resumen": "FA-128: el cambio se limitó a lo que pedía el pendiente (los efectos de cada evento); el registrar quedó fuera del try/catch y se anotó en Desvíos en vez de ampliarlo.",
+      "firma": "metodo/alcance-minimo",
+      "alcance": "factory",
+      "evidencia": [
+        { "comando": "git diff --stat", "extracto": "capabase_core/src/cobro/aplicar.ts | 32 ++++++++++++++++++++++----------" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

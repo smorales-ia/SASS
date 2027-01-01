@@ -1,0 +1,45 @@
+{
+  "version": 3,
+  "issue": 94,
+  "agente": "aprobador",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-30T01:20:00Z",
+  "paso": "aprobacion-vuelta-2",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Escala de severidad", "util": "si" },
+      { "ruta": ".fabrica/tareas/94/01-spec.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/94/02-pruebas.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/94/03-construccion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/94/04-gate.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/94/05-rev-codigo.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/94/05-rev-seguridad.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/94/06-aprobacion.json", "seccion": "vuelta 1", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "aprobador-01",
+      "tipo": "leccion",
+      "resumen": "Un pendiente que pide una prueba nueva no cabe si la spec solo abre un archivo de test bajo candado: el arreglo entra sin prueba y queda como deuda.",
+      "firma": "spec/pendiente-sin-ruta-de-prueba",
+      "alcance": "factory",
+      "sintoma": "El constructor arregló la cita de planilla en la vuelta 2 pero no pudo sumar su prueba: un archivo nuevo rompía CE1 y lector-local.test.ts está en el candado.",
+      "causa_raiz": "El pendiente de la vuelta 1 ofrecía una prueba «fuera del archivo del candado» sin que §4 de la spec abriera ningún otro archivo de test.",
+      "solucion": "Se aprueba con el código verificado contra readers/index.ts y la prueba queda en «Pendientes» del PR.",
+      "prevencion": "Si el aprobador pide una prueba nueva, la manda con prefijo [probador-rojo] para que la etapa 2 la agregue al archivo del candado.",
+      "evidencia": [
+        { "ruta": "capabase_core/src/ai/heuristic.ts", "linea": 108, "extracto": "quote: row.slice(c, k + 1).join(\" | \")" },
+        { "ruta": ".fabrica/tareas/94/03-construccion.md", "extracto": "La prueba de la cita no la agregué al repo: un archivo de test nuevo saldría de §4 de la spec y CE1 fallaría" }
+      ],
+      "costo": { "vueltas_aprobador": 0 },
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/agents/aprobador.md",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

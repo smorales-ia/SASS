@@ -1,0 +1,34 @@
+{
+  "nivel": "alto",
+  "motivos": [
+    "script: capabase_core/src/engine/capabase.ts — alto — motor común: un cambio afecta a todos los SaaS (capabase_core/src/engine/**)",
+    "script: capabase_core/src/engine/cross-check.ts — alto — motor común: un cambio afecta a todos los SaaS (capabase_core/src/engine/**)",
+    "juicio: sin subida — el nivel queda en alto, el del script; el juicio no puede bajarlo y no hay nivel mayor",
+    "juicio: capabase_core/src/ai/heuristic.ts — alto — el script lo da bajo (ai/** no está en riesgo.reglas_proyecto), pero findField es el lector local común de todos los SaaS: R1 y R4 cambian también lo que leen el cotejo (engine/cotejo.ts:39) y la propuesta de ingreso (ingreso/propuesta.ts:43-76), que siguen con dos argumentos y no tienen prueba nueva propia; C12 (las suites del núcleo y del jurídico en verde) es la única medida de que no empeoran",
+    "juicio: capabase_core/src/ai/heuristic.ts:108 — medio — la cita de planilla de la vuelta 2 (row.slice(c, k + 1).join(\" | \")) es lógica nueva sin test en el repo (descarte baja del aprobador, deuda para «Pendientes» del PR); no sube porque el nivel ya es alto",
+    "juicio: descartes de 06-aprobacion.json — sin efecto — los tres son baja; ningún hallazgo alta se descartó",
+    "juicio: sin escrituras nuevas a la base, sin autenticación, sin secretos ni configuración del despliegue en el diff; el gate (sha 695cc56) probó el mismo código: después solo cambió .fabrica/tareas/94/"
+  ],
+  "auto_merge": false,
+  "script": {
+    "nivel": "alto",
+    "auto_merge": false,
+    "motivos": [
+      {
+        "archivo": "capabase_core/src/engine/capabase.ts",
+        "nivel": "alto",
+        "regla": "motor común: un cambio afecta a todos los SaaS (capabase_core/src/engine/**)"
+      },
+      {
+        "archivo": "capabase_core/src/engine/cross-check.ts",
+        "nivel": "alto",
+        "regla": "motor común: un cambio afecta a todos los SaaS (capabase_core/src/engine/**)"
+      }
+    ],
+    "lineas": 122,
+    "lineas_fabrica": 1242,
+    "lineas_tests": 196,
+    "archivos": 28,
+    "confirmacion": null
+  }
+}

@@ -611,7 +611,7 @@ describe("RF-21 · adaptador de cobro Mercado Pago", () => {
     it("rechazo sin más reintentos: pago_rechazado con su propia clave, que no tapa un pago aprobado después", async () => {
       const rechazo = await sincronizarCon(cuotaMP({ id: "C-7", cuota: "processed", estado: "rechazado" }));
       // #63 RF-23: el rechazo lleva el día del cobro en America/Santiago
-      expect(rechazo).toEqual([{ tipo: "pago_rechazado", orgId: "org_prueba", idExterno: "C-7:rechazado", motivo: "Mercado Pago rechazó el cobro", fecha: "2026-12-05" }]);
+      expect(rechazo).toEqual([{ tipo: "pago_rechazado", orgId: "org_prueba", idExterno: "C-7:rechazado", motivo: "Mercado Pago rechazó el cobro", fecha: "2026-12-05", suscripcionExterna: "pre-1" }]);
       const cancelada = await sincronizarCon(cuotaMP({ id: "C-8", cuota: "canceled", estado: "rechazado" }));
       expect(cancelada.map((e) => e.tipo)).toEqual(["pago_rechazado"]);
       const aprobado = await sincronizarCon(cuotaMP({ id: "C-7", cuota: "processed", estado: "pagado" }));

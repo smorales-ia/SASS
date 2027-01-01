@@ -5,8 +5,9 @@
  * conserva, con el mismo candado: su única llave es el Bearer de `CAPABASE_CRON_SECRET` (lo puede llamar n8n o un cron,
  * desde cualquier IP: es la única ruta `plataforma/…` fuera de `CAPABASE_OPERADOR_IPS`).
  *
- * - La lista de RF-28, en su orden: `purga`, `prueba`, `cobros`, `morosidad`, `cuota`, `bienvenida` (diarias), `avisos`
- *   (horaria) y `limpieza` (diaria); después, `respaldo` (diaria, RF-49), `vencimientos` (diaria, #66 RF-72) y
+ * - La lista de RF-28: `purga`, `cobros`, `prueba`, `morosidad`, `cuota`, `bienvenida` (diarias), `avisos` (horaria) y
+ *   `limpieza` (diaria); `cobros` va antes que `prueba` (#91): quien paga el último día de prueba queda activo sin pasar
+ *   por suspendida. Después, `respaldo` (diaria, RF-49), `vencimientos` (diaria, #66 RF-72) y
  *   `resumen_mensual` (diaria, #66 RF-74: solo avisa el día 1) y `noche` (horaria, #67 RF-80). Los cuerpos los conecta el
  *   motor (`engine/capabase.ts`).
  * - Candado en la colección global `tareas_corridas`: id `<tarea>:<AAAA-MM-DD>` (diaria) o `<tarea>:<AAAA-MM-DD>T<HH>`
@@ -27,14 +28,14 @@ export type Frecuencia = "diaria" | "horaria";
 export type NombreTarea = "purga" | "prueba" | "cobros" | "morosidad" | "cuota" | "bienvenida" | "avisos" | "limpieza" | "respaldo" | "vencimientos" | "resumen_mensual" | "noche";
 
 /**
- * Las 8 tareas de RF-28, en su orden y con su frecuencia, el respaldo diario de RF-49, los vencimientos de #66 RF-72, el
+ * Las 8 tareas de RF-28 (con `cobros` antes que `prueba`, #91) y su frecuencia, el respaldo diario de RF-49, los vencimientos de #66 RF-72, el
  * resumen mensual de #66 RF-74 y el trabajo nocturno de #67 RF-80 (horaria: de noche procesa la lista «Para la noche»; de
  * día pasa lo pendiente a la cola de día y avisa el resultado)
  */
 export const TAREAS: ReadonlyArray<{ nombre: NombreTarea; frecuencia: Frecuencia }> = [
   { nombre: "purga", frecuencia: "diaria" },
-  { nombre: "prueba", frecuencia: "diaria" },
   { nombre: "cobros", frecuencia: "diaria" },
+  { nombre: "prueba", frecuencia: "diaria" },
   { nombre: "morosidad", frecuencia: "diaria" },
   { nombre: "cuota", frecuencia: "diaria" },
   { nombre: "bienvenida", frecuencia: "diaria" },

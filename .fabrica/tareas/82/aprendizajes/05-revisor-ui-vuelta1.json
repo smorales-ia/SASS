@@ -1,0 +1,19 @@
+{
+  "version": 3,
+  "issue": 82,
+  "agente": "revisor-ui",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-29T19:00:00Z",
+  "paso": "revision",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "util": "si" },
+      { "ruta": "CLAUDE.md", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/82/01-spec.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/82/contexto.md", "util": "parcial" }
+    ],
+    "no_encontrado": []
+  },
+  "items": []
+}

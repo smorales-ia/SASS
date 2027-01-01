@@ -1,0 +1,69 @@
+{
+  "version": 3,
+  "issue": 91,
+  "agente": "probador-rojo",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-29T19:55:00.000Z",
+  "paso": "pruebas",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/91/06-aprobacion.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/91/03-construccion.md", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "probador-rojo-01",
+      "tipo": "motivo_vuelta_aprobador",
+      "resumen": "Una prueba que corre las tareas diarias con la fecha del arranque encuentra sus candados tomados y todo sale saltada.",
+      "sintoma": "C5 seguia en rojo con el codigo correcto: el detalle de la tarea era undefined.",
+      "causa_raiz": "whenReady corre las diarias y deja <tarea>:<dia> en tareas_corridas; en rojo fallaba antes, en el orden, y el tramo siguiente no se ejecutaba.",
+      "solucion": "Borrar los candados de las tareas que la prueba mira antes de llamar a correr.",
+      "firma": "tests/candado-de-arranque",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "comando": "pnpm exec vitest run test/cobro-pagos-perdidos.test.ts test/tareas.test.ts (en capabase_core)", "extracto": "Test Files  2 passed (2) / Tests  37 passed (37)" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "probador-rojo-02",
+      "tipo": "leccion",
+      "resumen": "Al invertir un orden fijado por pruebas, buscar en toda la carpeta de tests la lista vieja, no solo los archivos de la tabla de la spec.",
+      "sintoma": "tareas.test.ts fijaba el orden viejo en LISTA y quedo fuera de la etapa 2 y de la tabla de la spec.",
+      "solucion": "LISTA con cobros antes que prueba; la fila se sumo a la spec.",
+      "firma": "tests/orden-fijado-sin-barrer",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/91/03-construccion.md", "extracto": "capabase_core/test/tareas.test.ts fija el orden viejo de TAREAS (purga, prueba, cobros...) en 5 casos" },
+        { "comando": "pnpm exec vitest run (11 archivos de capabase_core)", "extracto": "Test Files  11 passed (11) / Tests  195 passed (195)" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "probador-rojo-03",
+      "tipo": "leccion",
+      "resumen": "El candado niega todo comando que nombre la carpeta node_modules, aunque solo sea como destino de un enlace hacia el scratchpad.",
+      "sintoma": "Un comando que armaba una copia del codigo anterior en el scratchpad fue bloqueado entero; no se hizo la copia.",
+      "firma": "factory/candado-node-modules",
+      "alcance": "factory",
+      "reglas_relacionadas": [],
+      "evidencia": [
+        { "comando": "ln -s <repo>/node_modules <scratchpad>/node_modules", "extracto": "Bloqueado por el candado de probador-rojo: es una carpeta con archivos que probador-rojo no puede escribir" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

@@ -1,0 +1,87 @@
+{
+  "version": 3,
+  "origen": "tarea",
+  "issue": 94,
+  "agente": "revisor-seguridad",
+  "modelo": "claude-fable-5-1",
+  "fecha": "2026-12-30T01:10:00Z",
+  "paso": "revision",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Escala de severidad · Carpeta de una tarea", "util": "si" },
+      { "ruta": "CLAUDE.md", "seccion": "Reglas de oro", "util": "si" },
+      { "ruta": ".fabrica/tareas/94/01-spec.md", "seccion": "§3 Alcance · §5 C11 · §6 S4", "util": "si" },
+      { "ruta": ".fabrica/tareas/94/03-construccion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/94/04-gate.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/94/contexto.md", "util": "parcial" },
+      { "ruta": ".fabrica/brain/decisiones/DF-005-doppler-secretos.md", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-004-ambientes-dev-qa-prd.md", "util": "parcial" },
+      { "ruta": ".fabrica/brain/decisiones/DF-001-airtable-cerebro-make-transporte.md", "util": "no" },
+      { "ruta": "docs/brain/reglas/comandos.md", "seccion": "RO-45 · RO-86", "util": "si" },
+      { "ruta": ".claude/skills/reglas-proyecto/SKILL.md", "seccion": "Qué mira cada agente · revisor-seguridad", "util": "si" },
+      { "ruta": ".claude/skills/stack-app/SKILL.md", "seccion": "Doppler · Qué mira cada agente", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Qué regla del brain fija los valores de prueba estándar del núcleo (secret «s», clave «secreta123», correo @prueba.test) para distinguirlos de un secreto real?",
+        "donde_busco": ["docs/brain/reglas/comandos.md", "docs/brain/reglas/tests.md", ".claude/skills/reglas-proyecto/SKILL.md"],
+        "respuesta_hallada_en": "los propios tests del núcleo: grep -rl 'secret: \"s\"' capabase_core/test → 88 archivos; 'secreta123' → 95; '@prueba.test' → 83"
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "revisor-seguridad-01",
+      "tipo": "regla_aplicada",
+      "resumen": "Un test del núcleo que levanta Capabase entero usa MemoryStore, LocalGateway y mkdtemp borrado en afterEach: ninguna escritura posible a una base ni a un almacenamiento real",
+      "firma": "tests/aislamiento-base-real",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "capabase_core/test/lector-local.test.ts", "linea": 155, "extracto": "const tmp = await fs.mkdtemp(path.join(os.tmpdir(), \"lector-local-\"));" },
+        { "ruta": "capabase_core/test/lector-local.test.ts", "linea": 159, "extracto": "new Capabase({ pack, dataDir: tmp, store, storage: new LocalStorage(path.join(tmp, \"files\")), gateway: new LocalGateway(), secret: \"s\", correo })" },
+        { "ruta": "capabase_core/test/lector-local.test.ts", "linea": 150, "extracto": "for (const c of carpetas.splice(0)) await fs.rm(c, { recursive: true, force: true });" }
+      ],
+      "reglas_relacionadas": ["RO-45", "RO-86"],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -L 'MemoryStore' $(grep -rl 'new Capabase(' capabase_core/test) debe dar vacío",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-02",
+      "tipo": "regla_aplicada",
+      "resumen": "El criterio C11 de la spec (grep del diff sin términos de rubro en el núcleo, ADR-045) es un chequeo barato y verificable que el revisor repite en un comando",
+      "firma": "spec/criterio-grep-diff",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "comando": "git diff origin/dev...HEAD -U0 -- capabase_core/src ':(exclude).fabrica' | grep '^+' | grep -ciE 'subsidio|dividendo|resoluci|titular|estado civil|mutuaria'", "extracto": "0" },
+        { "ruta": ".fabrica/tareas/94/01-spec.md", "linea": 125 }
+      ],
+      "reglas_relacionadas": ["ADR-045"],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "el comando de C11 sobre el diff de cualquier tarea que toque capabase_core/src",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-03",
+      "tipo": "leccion",
+      "resumen": "Una expresión regular construida desde los aliases del pack se revisa como entrada: aquí se escapa con aliasRegex y se filtra el alias vacío, así ningún alias calza con todo",
+      "firma": "api/regex-desde-config",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "capabase_core/src/ai/heuristic.ts", "linea": 86, "extracto": ".filter((a) => normalizeText(a))" },
+        { "ruta": "capabase_core/src/ai/heuristic.ts", "linea": 30, "extracto": "const esc = normalizeText(alias).replace(/[.*+?^${}()|[\\]\\\\]/g, \"\\\\$&\")" },
+        { "ruta": "capabase_core/src/ai/heuristic.ts", "linea": 71 }
+      ],
+      "prevencion": "Al revisar una regex nueva en el núcleo: de dónde sale su texto (pack vs documento del usuario), si se escapa y si un valor vacío la vuelve universal.",
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

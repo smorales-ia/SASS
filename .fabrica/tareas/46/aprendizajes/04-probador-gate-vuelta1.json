@@ -1,0 +1,20 @@
+{
+  "version": 3,
+  "issue": 46,
+  "agente": "probador-gate",
+  "modelo": "claude-haiku-5-5",
+  "fecha": "2026-12-29T17:15:33Z",
+  "paso": "gate",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Carril, §Dónde se compila, §Candado por agente", "util": "si" },
+      { "ruta": ".github/workflows/gate.yml", "seccion": "job gate, pasos de gate.completo", "util": "si" },
+      { "ruta": "factory.config.json", "seccion": "gate.completo, gate.liviano, gate.entorno", "util": "si" },
+      { "ruta": ".fabrica/tareas/46/01-spec.md", "util": "si" },
+      { "ruta": ".fabrica/brain/reglas.md", "seccion": "§comandos", "util": "parcial" }
+    ],
+    "no_encontrado": []
+  },
+  "items": []
+}

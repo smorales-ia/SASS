@@ -7,7 +7,7 @@ const PREGUNTAS = [
     id: "fin-prueba",
     pregunta: "¿Qué pasa al terminar la prueba?",
     respuesta:
-      "Tu cuenta queda en solo lectura: puedes ver y exportar todo. Nada se borra. Para seguir generando documentos, eliges un plan.",
+      "Tu cuenta queda en solo lectura: puedes ver y descargar tus documentos. No borramos nada por el término de la prueba. Para seguir generando documentos, eliges un plan.",
   },
   {
     id: "cambiar-plan",
@@ -18,7 +18,7 @@ const PREGUNTAS = [
     id: "como-pago",
     pregunta: "¿Cómo pago?",
     respuesta:
-      "Con tarjeta, en la página segura de nuestro procesador de pagos, o por transferencia con factura. No guardamos datos de tu tarjeta.",
+      "Con tarjeta, en la página segura de nuestro procesador de pagos. Si prefieres transferencia, escríbenos y la coordinamos. Cada pago tiene su factura y no guardamos datos de tu tarjeta.",
   },
   {
     id: "cancelar",

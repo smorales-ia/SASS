@@ -1,0 +1,41 @@
+{
+  "version": 3,
+  "issue": 90,
+  "agente": "revisor-ux",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-29T19:50:25Z",
+  "paso": "revision",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "util": "si" },
+      { "ruta": "CLAUDE.md", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/90/01-spec.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/90/contexto.md", "util": "parcial" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-ux-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "AlertDialogContent no trae alto máximo ni scroll: un diálogo con mucho texto y un campo queda cortado en teléfono.",
+      "sintoma": "El diálogo de baja puede dejar sus botones fuera de la pantalla a 375 px.",
+      "causa_raiz": "La primitiva es fixed y centrada sin max-h; jsdom no mide alto y C15 solo mira anchos.",
+      "solucion": "max-h-[calc(100dvh-2rem)] overflow-y-auto en el contenido del diálogo.",
+      "prevencion": "Que la primitiva de diálogo del paquete traiga el alto máximo, o que los criterios móviles de diálogos midan también el alto.",
+      "firma": "ui/dialogo-sin-alto-maximo",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "capa_estructura_sass/src/componentes/configuracion/seccion-tus-datos.tsx", "linea": 96 },
+        { "ruta": "capa_estructura_sass/src/componentes/configuracion/dialogo-invitar.tsx", "linea": 87 }
+      ],
+      "destino_sugerido": "test",
+      "destino_ruta": "capa_estructura_sass/src/ui/alert-dialog.tsx",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Prueba que exija max-h y overflow-y-auto en el contenido de AlertDialog.",
+      "severidad": "media",
+      "confianza": "inferida"
+    }
+  ]
+}

@@ -1,0 +1,87 @@
+{
+  "version": 3,
+  "issue": 89,
+  "agente": "revisor-seguridad",
+  "modelo": "claude-fable-5-1",
+  "fecha": "2026-12-29T18:26:00Z",
+  "paso": "revision",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Escala de severidad · Candado por agente", "util": "si" },
+      { "ruta": ".fabrica/tareas/89/01-spec.md", "seccion": "§3, §5, §6 S1-S4, Anexo A", "util": "si" },
+      { "ruta": ".fabrica/tareas/89/02-pruebas.md", "seccion": "Candado", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-005-doppler-secretos.md", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-004-ambientes-dev-qa-prd.md", "util": "parcial" },
+      { "ruta": ".fabrica/brain/decisiones/DF-001-airtable-cerebro-make-transporte.md", "util": "no" },
+      { "ruta": "docs/brain/reglas/comandos.md", "seccion": "RO-45, RO-86", "util": "si" },
+      { "ruta": "capabase_core/docs/PRIVACIDAD.md", "seccion": "§2, §3, §4, §8", "util": "si" },
+      { "ruta": "docs/brain/despliegue.md", "seccion": "Región", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "Qué datos exactos manda cada nicho a Sentry (lista blanca de etiquetas) para contrastar la frase «el registro de errores recibe datos técnicos de la falla, sin el contenido de tus documentos»",
+        "donde_busco": ["docs/brain/INDICE.md", ".claude/skills/stack-app/SKILL.md §Sentry"],
+        "respuesta_hallada_en": "capausuario_nicho_juridico/lib/errores.ts:7-12 y capausuario_nicho_juridico/instrumentation.ts:23-25"
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "revisor-seguridad-01",
+      "tipo": "leccion",
+      "resumen": "En una tarea de solo textos legales, la revisión de seguridad es contrastar cada control de seguridad que el texto afirma con el archivo del núcleo que lo implementa",
+      "sintoma": "La spec (S4) declaró que varias afirmaciones de «Qué datos guardamos» y «Cómo los protegemos» se dieron por ciertas según PRIVACIDAD.md, sin mirar el código; un texto público que promete un control inexistente es un riesgo legal y de seguridad aunque el diff no toque el handler.",
+      "causa_raiz": "La lista de lo que revisa el revisor de seguridad está pensada para diffs de código (secretos, cliente, handler, inyección, datos); no dice qué hacer con un diff que es un texto público o legal.",
+      "solucion": "Se armó una lista de afirmaciones del texto (huella de contraseña, cifrado del segundo factor, bloqueo de intentos, soporte en solo lectura, cierre de otras sesiones, Sentry sin contenido, respaldo, correo sin cuerpo, enlaces, región, cookies) y se buscó cada una con grep en capabase_core/src y en el nicho; todas calzaron.",
+      "prevencion": "Agregar al revisor de seguridad un punto «Texto público o legal»: cada control de seguridad, cifrado, plazo de borrado o tercero que el texto afirma se contrasta con el archivo que lo cumple y se cita en el informe; lo que no tiene código se declara como compromiso humano y va a Pendientes.",
+      "firma": "metodo/texto-legal-contraste-controles",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/89/01-spec.md", "linea": 94, "extracto": "S4 · Contraste no hecho a fondo: no se verificó una por una en el código cada categoría de dato de «Qué datos guardamos» (huella de contraseña, segundo factor cifrado, IP y dispositivo…)" },
+        { "comando": "grep -rnEo 'scrypt|bcrypt|argon2|pbkdf2' capabase_core/src/auth | sort -u", "extracto": "capabase_core/src/auth/auth.ts:1:scrypt" },
+        { "ruta": "capabase_core/src/auth/segundo-factor.ts", "linea": 6, "extracto": "cifrados (AES-256-GCM con una llave propia derivada del secreto del motor)" },
+        { "ruta": "capabase_core/src/plataforma/soporte.ts", "linea": 3, "extracto": "una sesión de la app de 30 minutos que no se renueva, de solo lectura (rol efectivo lector) y marcada como soporte" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/agents/revisor-seguridad.md",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-02",
+      "tipo": "regla_aplicada",
+      "resumen": "La regla «un texto público solo promete lo que el código hace hoy» dejó ver que los plazos comerciales del texto legal no tienen código que los cumpla; la spec ya los tenía como P1",
+      "firma": "spec/texto-legal-plazos-humanos",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["ADR-010"],
+      "evidencia": [
+        { "ruta": "capausuario_nicho_juridico/lib/legal.ts", "linea": 106, "extracto": "La hacemos por el mismo medio de pago cuando es posible, a más tardar dentro de 45 días." },
+        { "ruta": ".fabrica/tareas/89/01-spec.md", "linea": 99, "extracto": "P1 · ¿Se publican en /terminos (dev es público) los plazos comerciales de S2, que ningún código cumple y que ejecuta una persona…" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-03",
+      "tipo": "regla_aplicada",
+      "resumen": "El barrido de secretos y datos personales sobre las líneas agregadas del diff (incluido issue.md y la spec) salió limpio; sin adjuntos ni cambios en la fábrica",
+      "firma": "secretos/barrido-diff-limpio",
+      "alcance": "factory",
+      "evidencia": [
+        { "comando": "git diff origin/dev...HEAD | grep -E '^\\+' | grep -Ei '(sk-|Bearer |x-api-key|eyJ|hooks\\.|AKIA|ghp_|-----BEGIN|DOPPLER_TOKEN=|SENTRY_AUTH_TOKEN=)'", "extracto": "(sin salida)" },
+        { "comando": "git diff origin/dev...HEAD | grep -E '^\\+' | grep -Eo '[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[a-z]{2,}|[0-9]{1,2}\\.[0-9]{3}\\.[0-9]{3}-[0-9kK]'", "extracto": "(sin salida)" },
+        { "comando": "git show --stat 54a4a19", "extracto": "8 files changed: 03-construccion.md, 03-constructor-vuelta1.json, estado.json, preguntas-frecuentes.tsx, tarjeta-plan.tsx, privacidad.tsx, legal.ts, pack.ts (ningún test del Candado)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "node scripts/fabrica/alcance.mjs verificar 89 (CE2)",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

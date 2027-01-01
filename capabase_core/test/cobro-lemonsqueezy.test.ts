@@ -329,6 +329,19 @@ describe("#67 RF-44 · adaptador Lemon Squeezy", () => {
     expect(devuelto[0]).toMatchObject({ tipo: "pago_rechazado", orgId: "org_1", idExterno: "inv_1:devuelto", devuelto: true, monto: "49.00", motivo: MOTIVO_DEVUELTO });
   });
 
+  it("#91 · C15 · el rechazo y la devolución dicen su suscripción", async () => {
+    simular();
+    const a = adaptador();
+    const rechazado = await a.procesarNotificacion(firmada("subscription_payment_failed", "subscription-invoices", "inv_no"));
+    const devuelto = await a.procesarNotificacion(firmada("subscription_payment_refunded", "subscription-invoices", "inv_dev"));
+
+    const todos = [...rechazado, ...devuelto] as Reg[];
+    expect(todos.map((e) => [e.tipo, e.idExterno, e.suscripcionExterna])).toEqual([
+      ["pago_rechazado", "inv_no:rechazado", "sub_1"],
+      ["pago_rechazado", "inv_dev:devuelto", "sub_1"],
+    ]);
+  });
+
   it("C7 · cancelada se puede reanudar; expirada se informa", async () => {
     const c = simular({ estadoSuscripcion: "cancelled" });
     expect(await adaptador().procesarNotificacion(firmada("subscription_cancelled", "subscriptions", "sub_1"))).toEqual([]);
