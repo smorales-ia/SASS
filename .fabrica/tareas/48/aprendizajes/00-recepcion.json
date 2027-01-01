@@ -1,0 +1,55 @@
+{
+  "version": 3,
+  "agente": "recepcion",
+  "modelo": "claude-haiku-5-5",
+  "fecha": "2027-01-01T17:40:00Z",
+  "paso": "recepcion",
+  "issue": 48,
+  "lecturas": {
+    "archivos": [
+      { "ruta": "CLAUDE.md", "seccion": "Reglas de oro", "util": "si" },
+      { "ruta": ".fabrica/tareas/48/issue.md", "util": "si" },
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Contrato de riesgo, Candado por agente", "util": "si" },
+      { "ruta": "docs/brain/INDICE.md", "seccion": "Fila SDK del navegador, Nombres y rutas de archivo", "util": "si" },
+      { "ruta": "factory.config.json", "seccion": "riesgo.reglas_proyecto, gate", "util": "si" },
+      { "ruta": ".claude/skills/reglas-proyecto/SKILL.md", "util": "parcial" },
+      { "ruta": ".claude/skills/stack-app/SKILL.md", "util": "no" },
+      { "ruta": ".claude/skills/plataforma-datos/SKILL.md", "util": "no" },
+      { "ruta": ".claude/skills/plataforma-automatizacion/SKILL.md", "util": "no" },
+      { "ruta": ".claude/skills/leer-spec/SKILL.md", "util": "no" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Dónde está hoy la función diaEnSantiago que la lección dice copiada cuatro veces?",
+        "donde_busco": ["Grep diaEnSantiago en el repo (sin tareas)", "docs/brain/INDICE.md", "capabase_core/src/util/"],
+        "respuesta_hallada_en": "No existe en el código. Hay timeZone America/Santiago inline y constantes ZONA locales en varios módulos."
+      },
+      {
+        "pregunta": "¿Qué ruta de la fábrica tiene el chequeo del gate que pide la lección?",
+        "donde_busco": ["factory.config.json gate", "referencia.md §Candado por agente"]
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "recepcion-01",
+      "tipo": "dato_brain_falso",
+      "resumen": "Lección de duplicado (diaEnSantiago) sin función en el repo: premisa no medida",
+      "sintoma": "El pedido describe cuatro copias de diaEnSantiago en el núcleo; Grep no encuentra ninguna definición en código.",
+      "causa_raiz": "La lección salió del libro mayor sin comprobar que la copia siguiera existiendo en dev.",
+      "solucion": "Confirmar con el responsable si se cierra o se redefine con el nombre real antes de construir.",
+      "prevencion": "Antes de crear un issue de código desde una lección, medir la premisa con Grep en la rama de integración (FA-48).",
+      "firma": "factory/premisa-sin-medir",
+      "alcance": "factory",
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "docs/aprendizajes.md", "linea": 63, "comando": "grep -rn diaEnSantiago (sin tareas)", "extracto": "sin coincidencias en código; solo bitácora y registro" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Grep de la función en código antes de abrir un issue de código desde una lección.",
+      "severidad": "media",
+      "confianza": "medida"
+    }
+  ]
+}

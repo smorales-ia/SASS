@@ -1,0 +1,36 @@
+{
+  "version": 3,
+  "issue": 48,
+  "agente": "revisor-codigo",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2027-01-01T17:58:00Z",
+  "paso": "revision",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".fabrica/tareas/48/01-spec.md", "util": "si" },
+      { "ruta": "docs/brain/reglas/tests.md", "seccion": "RO-99 y RO-119", "util": "si" },
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Escala de severidad", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-codigo-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Las pruebas del núcleo ya tienen dos limpiadores de comentarios propios; una tercera guardia debería compartir uno.",
+      "firma": "tests/limpiador-de-comentarios-duplicado",
+      "evidencia": [
+        { "ruta": "capabase_core/test/topes-cuerpo.test.ts", "linea": 235 },
+        { "ruta": "capabase_core/test/dia-santiago-unico.test.ts", "linea": 23 }
+      ],
+      "reglas_relacionadas": ["RO-119"],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -rn \"function sinComentarios\" capabase_core/test",
+      "severidad": "baja",
+      "confianza": "medida",
+      "alcance": "proyecto"
+    }
+  ]
+}

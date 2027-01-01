@@ -1,0 +1,79 @@
+{
+  "id": "48",
+  "titulo": "[lección a código] Juntar en un solo lugar el cálculo del día en Santiago, copiado cuatro veces",
+  "rama": "fabrica/48-calculo-dia-santiago-unico",
+  "etapa": "cerrada",
+  "vueltas": 1,
+  "riesgo": "bajo",
+  "bloqueo": null,
+  "espera": null,
+  "historial": [
+    {
+      "etapa": "recepcion",
+      "resultado": "iniciada",
+      "fecha": "2027-01-01T17:32:24.203Z",
+      "sesion": "cse_012gisQNY3NFzxioFqnm4oUC"
+    },
+    {
+      "etapa": "recepcion",
+      "resultado": "ok",
+      "fecha": "2027-01-01T17:33:36.503Z",
+      "sesion": "cse_012gisQNY3NFzxioFqnm4oUC"
+    },
+    {
+      "etapa": "spec",
+      "resultado": "ok",
+      "fecha": "2027-01-01T17:38:21.244Z",
+      "sesion": "cse_012gisQNY3NFzxioFqnm4oUC"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "rojo",
+      "fecha": "2027-01-01T17:39:59.868Z",
+      "sesion": "cse_012gisQNY3NFzxioFqnm4oUC"
+    },
+    {
+      "etapa": "construccion",
+      "resultado": "ok",
+      "fecha": "2027-01-01T17:41:21.462Z",
+      "sesion": "cse_012gisQNY3NFzxioFqnm4oUC"
+    },
+    {
+      "etapa": "gate",
+      "resultado": "verde",
+      "fecha": "2027-01-01T17:56:57.782Z",
+      "sesion": "cse_012gisQNY3NFzxioFqnm4oUC"
+    },
+    {
+      "etapa": "revision",
+      "resultado": "aprobado 2 · cambios 0 · bloqueante 0",
+      "fecha": "2027-01-01T17:58:38.072Z",
+      "sesion": "cse_012gisQNY3NFzxioFqnm4oUC"
+    },
+    {
+      "etapa": "aprobacion",
+      "resultado": "listo",
+      "fecha": "2027-01-01T17:59:24.482Z",
+      "sesion": "cse_012gisQNY3NFzxioFqnm4oUC"
+    },
+    {
+      "etapa": "riesgo",
+      "resultado": "bajo",
+      "fecha": "2027-01-01T18:00:08.516Z",
+      "sesion": "cse_012gisQNY3NFzxioFqnm4oUC"
+    },
+    {
+      "etapa": "auditoria",
+      "resultado": "PASA",
+      "fecha": "2027-01-01T18:07:31.893Z",
+      "sesion": "cse_012gisQNY3NFzxioFqnm4oUC"
+    },
+    {
+      "etapa": "pr",
+      "resultado": "https://github.com/smorales-ia/SASS/pull/141",
+      "fecha": "2027-01-01T18:09:22.356Z",
+      "sesion": "cse_012gisQNY3NFzxioFqnm4oUC"
+    }
+  ],
+  "issue_huella": "8db5e1ef0dec453b"
+}
