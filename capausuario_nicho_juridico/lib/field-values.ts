@@ -9,6 +9,8 @@ export function toEditable(field: PackField, value: string | null | undefined): 
   switch (field.type) {
     case "money":
     case "number":
+      // tarea #95: con keepDecimals se ven (y se vuelven a guardar) los ceros a la derecha del valor guardado
+      return formatNumber(value, field.decimals, { keepZeros: !!field.keepDecimals });
     case "percent":
       return formatNumber(value, field.decimals);
     case "rut":

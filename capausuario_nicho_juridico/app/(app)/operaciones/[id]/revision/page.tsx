@@ -395,7 +395,7 @@ function Review({ job, setJob }: { job: Job; setJob: (j: Job) => void }) {
                     {shown.map((f) => (
                       <FieldRow
                         key={f.key}
-                        field={f}
+                        field={group === "fuera-de-matriz" ? { ...f, required: false } : f}
                         state={job.fields[f.key]}
                         draft={draftOf(f)}
                         issues={job.issues.filter((i) => i.field === f.key)}
