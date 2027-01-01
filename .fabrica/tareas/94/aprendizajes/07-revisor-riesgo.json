@@ -1,0 +1,76 @@
+{
+  "version": 3,
+  "issue": 94,
+  "agente": "revisor-riesgo",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-30T01:25:00Z",
+  "paso": "riesgo",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Contrato de riesgo", "util": "si" },
+      { "ruta": ".fabrica/tareas/94/01-spec.md", "seccion": "§6 Riesgos y supuestos", "util": "si" },
+      { "ruta": ".fabrica/tareas/94/03-construccion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/94/04-gate.json", "seccion": "sha", "util": "si" },
+      { "ruta": ".fabrica/tareas/94/06-aprobacion.json", "seccion": "descartes", "util": "si" },
+      { "ruta": "factory.config.json", "seccion": "riesgo.reglas_proyecto", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-riesgo-01",
+      "tipo": "regla_aplicada",
+      "resumen": "riesgo.reglas_proyecto de capabase_core/src/engine/** dejó #94 en alto sin depender del juicio; la spec ya lo anticipaba (§6)",
+      "firma": "factory/riesgo-reglas-proyecto-motor",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "comando": "node scripts/fabrica/riesgo.mjs origin/dev HEAD", "extracto": "\"nivel\": \"alto\", \"auto_merge\": false; motivos en engine/capabase.ts y engine/cross-check.ts; lineas 122" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "ya cubierto por riesgo.reglas_proyecto en factory.config.json",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-riesgo-02",
+      "tipo": "hallazgo_revisor",
+      "resumen": "capabase_core/src/ai/heuristic.ts (lector local común de todos los SaaS) sale bajo en el script; el alto de #94 vino solo porque el PR tocó engine/**",
+      "sintoma": "La recepción estimó bajo porque solo contaba ai/**. findField cambia lo que leen la extracción, el acuerdo de RF-65, los cruces de RF-64, el cotejo (engine/cotejo.ts:39) y la propuesta de ingreso (ingreso/propuesta.ts:43-76) de todos los nichos",
+      "causa_raiz": "riesgo.reglas_proyecto lista engine/** y otros módulos del núcleo, pero no capabase_core/src/ai/**, que el motor importa para leer cada dato",
+      "prevencion": "Sumar capabase_core/src/ai/** a riesgo.reglas_proyecto: un PR que solo cambie el lector local no entraría solo a dev",
+      "firma": "factory/riesgo-lector-local-nucleo",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 77, "extracto": "import { type SourceDoc, findField, localDraft } from \"../ai/heuristic\";" },
+        { "ruta": "capabase_core/src/ingreso/propuesta.ts", "linea": 16, "extracto": "import { type SourceDoc, aliasRegex, findField } from \"../ai/heuristic\";" }
+      ],
+      "destino_sugerido": "check_ci",
+      "destino_ruta": "factory.config.json",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "regla en riesgo.reglas_proyecto: { nivel: \"alto\" (o al menos \"medio\"), patron: \"capabase_core/src/ai/**\", motivo: \"lector local y lectura con IA de todos los SaaS: cambia qué dato se lee en cada documento\", excepto_tests: true }",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-riesgo-03",
+      "tipo": "hallazgo_revisor",
+      "resumen": "El arreglo de la vuelta 2 (cita de planilla con el tramo completo) es lógica nueva del núcleo sin prueba en el repo: el constructor la probó fuera porque el archivo de prueba estaba bajo candado",
+      "sintoma": "heuristic.ts:108 cambia quote a row.slice(c, k + 1).join(\" | \"); ninguna prueba del repo afirma quoteInText con esa cita; queda como descarte baja del aprobador",
+      "causa_raiz": "Igual que en #93: un pendiente del aprobador que agrega lógica al núcleo no puede sumar su prueba porque el test de §4 está bajo candado y CE1 impide otro archivo",
+      "prevencion": "Cuando un pendiente agrega una rama de lógica al núcleo, el aprobador o la spec habilitan su prueba (archivo en §4 o fuera del candado) en la misma vuelta",
+      "firma": "factory/pendiente-sin-prueba-por-candado",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/94/03-construccion.md", "extracto": "La prueba de la cita no la agregué al repo: un archivo de test nuevo saldría de §4 de la spec y CE1 fallaría, y el archivo de la spec está bajo candado." },
+        { "ruta": "capabase_core/src/ai/heuristic.ts", "linea": 108 }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "riesgo.mjs o el aprobador: si 03-construccion.md trae «no la agregué al repo» o un descarte de rev-codigo dice «sin prueba en el repo» sobre una ruta de capabase_core/src/**, el riesgo es al menos medio y el motivo se anota",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

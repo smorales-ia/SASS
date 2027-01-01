@@ -1,0 +1,50 @@
+{
+  "version": 3,
+  "issue": 89,
+  "agente": "constructor",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-29T19:50:00Z",
+  "paso": "construccion",
+  "vuelta": 3,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".fabrica/tareas/89/06-aprobacion.json", "seccion": "pendientes y descartes", "util": "si" },
+      { "ruta": ".fabrica/tareas/89/02-pruebas.md", "seccion": "Candado y C11", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/lib/legal.test.ts", "seccion": "tarea 82 · C15", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/lib/legal.ts", "seccion": "«Quién más los procesa»", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "constructor-01",
+      "tipo": "regla_aplicada",
+      "resumen": "Antes de mover la frase de #82 se leyó cómo la busca su test (some + includes en «Quién más», y la regla de «otro fin»), para que la nueva ubicación lo dejara en verde",
+      "firma": "texto/leer-test-ajeno-antes-de-mover",
+      "alcance": "factory",
+      "reglas_relacionadas": ["FA-125", "FA-111"],
+      "evidencia": [
+        { "comando": "cd capausuario_nicho_juridico && pnpm exec vitest run legal.test.ts lib/legal.test.ts lib/retencion.test.ts venta.test.ts", "extracto": "Test Files  4 passed (4) · Tests  17 passed (17)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-02",
+      "tipo": "regla_aplicada",
+      "resumen": "El pendiente pedía un diff exacto (solo 2 líneas «>»): se midió con el comando literal de C11 en vez de darlo por hecho",
+      "firma": "verificacion/comando-literal-del-pendiente",
+      "alcance": "factory",
+      "reglas_relacionadas": ["FA-02", "FA-172"],
+      "evidencia": [
+        { "comando": "diff <(awk '/^```ts$/{f=1;next} /^```$/{f=0} f' .fabrica/tareas/89/01-spec.md) capausuario_nicho_juridico/lib/legal.ts", "extracto": "196a197 · 204a206 (solo líneas >)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

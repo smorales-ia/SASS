@@ -1,0 +1,51 @@
+{
+  "version": 3,
+  "issue": 90,
+  "agente": "constructor",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-29T20:12:00Z",
+  "paso": "construccion",
+  "vuelta": 3,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".fabrica/tareas/90/06-aprobacion.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/90/01-spec.md", "seccion": "C15, C16", "util": "si" },
+      { "ruta": "capa_estructura_sass/src/componentes/configuracion/seccion-tus-datos.tsx", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "constructor-01",
+      "tipo": "leccion",
+      "resumen": "En una rejilla CSS sin grid-cols, la columna implícita es auto y crece con el contenido mínimo: break-words no basta para cortar una palabra larga; hace falta grid-cols-1 (minmax(0,1fr)) en la rejilla",
+      "firma": "ui/rejilla-columna-implicita-desborda",
+      "alcance": "plataforma:tailwind",
+      "reglas_relacionadas": [],
+      "evidencia": [
+        { "ruta": "capa_estructura_sass/src/componentes/configuracion/seccion-tus-datos.tsx", "extracto": "<form onSubmit={confirmar} noValidate className=\"grid min-w-0 grid-cols-1 gap-4\">" }
+      ],
+      "prevencion": "Toda rejilla de una sola columna que contenga texto del usuario lleva grid-cols-1, no solo grid.",
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep de className con 'grid ' sin 'grid-cols-' en contenedores que muestran texto del usuario dentro de capa_estructura_sass/src/componentes.",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-02",
+      "tipo": "regla_aplicada",
+      "resumen": "FA-128: la vuelta 3 cambia solo la clase que pide el pendiente; nada fuera del alcance",
+      "firma": "fabrica/vuelta-minima",
+      "alcance": "factory",
+      "reglas_relacionadas": [],
+      "evidencia": [
+        { "comando": "git diff --stat HEAD -- capa_estructura_sass", "extracto": "1 file changed, 1 insertion(+), 1 deletion(-)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

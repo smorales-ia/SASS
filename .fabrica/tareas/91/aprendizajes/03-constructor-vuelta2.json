@@ -1,0 +1,66 @@
+{
+  "version": 3,
+  "issue": 91,
+  "agente": "constructor",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-29T20:05:00.000Z",
+  "paso": "construccion",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/91/06-aprobacion.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/91/02-pruebas.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/91/03-construccion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/91/04-gate.json", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/91/01-spec.md", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/91/contexto.md", "util": "parcial" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "constructor-v2-01",
+      "tipo": "regla_aplicada",
+      "resumen": "FA-48: antes de construir se midió la premisa de la vuelta; los pendientes eran de pruebas ya corregidas por el probador-rojo, así que la vuelta no pidió código nuevo.",
+      "firma": "metodo/premisa-antes-de-construir",
+      "alcance": "factory",
+      "evidencia": [
+        { "comando": "git show --stat 1bda5aa", "extracto": "capabase_core/test/cobro-pagos-perdidos.test.ts | 3 + · capabase_core/test/tareas.test.ts | 2 +-" },
+        { "comando": "pnpm --filter @capabase/core test", "extracto": "Test Files 126 passed (126) · Tests 1507 passed (1507)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-v2-02",
+      "tipo": "regla_aplicada",
+      "resumen": "FA-111: el informe del probador-rojo (195 pasados) se contrastó corriendo los mismos 11 archivos y la suite completa del núcleo antes de cerrar.",
+      "firma": "metodo/contrastar-informe-ajeno",
+      "alcance": "factory",
+      "evidencia": [
+        { "comando": "pnpm exec vitest run (11 archivos de la tarea, en capabase_core/)", "extracto": "Test Files 11 passed (11) · Tests 195 passed (195)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-v2-03",
+      "tipo": "regla_aplicada",
+      "resumen": "AM5: 03-construccion.md se escribió con Estado EN CURSO antes de cualquier comando de verificación y se cerró en LISTA al final.",
+      "firma": "flujo/informe-en-curso",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/91/03-construccion.md", "linea": 2, "extracto": "Estado: LISTA" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

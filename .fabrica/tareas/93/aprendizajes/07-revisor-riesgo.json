@@ -1,0 +1,74 @@
+{
+  "version": 3,
+  "issue": 93,
+  "agente": "revisor-riesgo",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-29T23:57:27Z",
+  "paso": "riesgo",
+  "vuelta": 3,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Contrato de riesgo", "util": "si" },
+      { "ruta": ".fabrica/tareas/93/01-spec.md", "seccion": "§6 Riesgos y supuestos", "util": "si" },
+      { "ruta": ".fabrica/tareas/93/03-construccion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/93/06-aprobacion.json", "seccion": "descartes", "util": "si" },
+      { "ruta": ".fabrica/tareas/93/04-gate.json", "seccion": "sha", "util": "si" },
+      { "ruta": "factory.config.json", "seccion": "riesgo.reglas_proyecto", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-riesgo-01",
+      "tipo": "regla_aplicada",
+      "resumen": "riesgo.reglas_proyecto de capabase_core/src/engine/** y plantillas/** dejó #93 en alto sin depender del juicio; el juicio solo lo confirmó",
+      "firma": "factory/riesgo-reglas-proyecto-motor",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "comando": "node scripts/fabrica/riesgo.mjs origin/dev HEAD", "extracto": "\"nivel\": \"alto\", \"auto_merge\": false; motivos en engine/capabase.ts, engine/values.ts y plantillas/matrices.ts" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "ya cubierto por riesgo.reglas_proyecto en factory.config.json",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-riesgo-02",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Un cambio en lib/pack.ts que bloquea la generación (requiredPeople, matrixBy, review) sale bajo en el script aunque cambia lo que producción puede generar",
+      "sintoma": "#93 suma `requiredPeople` a la plantilla de escritura del jurídico: una operación con fiador, segundo comprador o mandatario deja de generar si la matriz vigente no trae su etiqueta; riesgo.mjs no lista lib/pack.ts y el alto vino solo porque el mismo PR tocó engine/**",
+      "causa_raiz": "Las reglas por ruta tratan lib/pack.ts como lib pura (bajo), pero sus claves de plantilla son configuración del motor que el gate solo prueba con matrices ficticias",
+      "prevencion": "Que el script suba a alto una línea agregada o quitada de capausuario_nicho_*/lib/pack.ts con una clave de plantilla que gobierna la generación, aunque el PR no toque el núcleo",
+      "firma": "factory/riesgo-pack-bloquea-generacion",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "capausuario_nicho_juridico/lib/pack.ts", "linea": 733, "extracto": "requiredPeople: [" }
+      ],
+      "destino_sugerido": "check_ci",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "regla de contenido en riesgo.reglas_proyecto: línea cambiada en capausuario_nicho_*/lib/pack.ts que case /\\b(requiredPeople|matrixBy|review|derivedTags|docxPath)\\s*:/ → alto, motivo «cambia qué genera una plantilla en producción; el gate solo prueba con matrices ficticias»",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-riesgo-03",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Lógica nueva del núcleo sin prueba en el repo porque el archivo de prueba no estaba en §4 (la dejó fuera por CE1)",
+      "sintoma": "Quitar la nota de texto largo al corregir (capabase.ts:2997) y el catch de personIssues (:2624) solo tienen prueba en el scratchpad del constructor",
+      "causa_raiz": "CE1 limita los archivos a §4 y la spec no previó un test del núcleo para los pendientes de las vueltas 2 y 3",
+      "prevencion": "Cuando un pendiente agrega una rama de lógica al núcleo, la spec o el aprobador suman su archivo de prueba a §4",
+      "firma": "factory/riesgo-logica-sin-test-por-ce1",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 2997, "extracto": "if (largoPrevio && cur.note) cur.note = cur.note.replace(tooLongReadNote(largoPrevio), \"\").trim() || undefined;" },
+        { "ruta": ".fabrica/tareas/93/03-construccion.md", "extracto": "Las pruebas propias de la vuelta 2 (pendientes 5 y 6) siguen fuera del repo ... (CE1)" }
+      ],
+      "destino_sugerido": "check_ci",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "en riesgo.mjs: si el diff agrega líneas a capabase_core/src/** y 03-construccion.md menciona pruebas «fuera del repo», sumar un motivo medio «lógica nueva sin prueba en el repo»",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

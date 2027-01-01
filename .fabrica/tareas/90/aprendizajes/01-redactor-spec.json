@@ -1,0 +1,106 @@
+{
+  "version": 3,
+  "issue": 90,
+  "agente": "redactor-spec",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-29T19:00:00Z",
+  "paso": "spec",
+  "lecturas": {
+    "archivos": [
+      { "ruta": "docs/brain/spec-mapa.md", "seccion": "RF-24, RF-75", "util": "si" },
+      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "seccion": "§1.6 RF-24, §1.14 RF-75, RN-02, RF-13", "util": "parcial" },
+      { "ruta": "capabase_core/docs/PRIVACIDAD.md", "seccion": "§4, §6, §7, §8", "util": "si" },
+      { "ruta": "capabase_core/src/cobro/contratar.ts", "seccion": "anularAnteriores", "util": "si" },
+      { "ruta": "docs/brain/reglas/tests.md", "seccion": "RO-99", "util": "si" },
+      { "ruta": ".fabrica/tareas/67/01-spec.md", "seccion": "forma de criterios y precedente docs/_md", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Dónde define la Spec la baja de la empresa (DELETE org) y la exportación desde Privacidad?",
+        "donde_busco": ["docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "docs/brain/spec-mapa.md"],
+        "respuesta_hallada_en": "capabase_core/docs/PRIVACIDAD.md §6 y §7 (no es Spec)"
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "redactor-spec-01",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "La Spec no tiene la baja de la empresa ni la pantalla Tus datos; el issue pide ampliar RF-24 y RF-75 y la fábrica no edita docs/_md",
+      "firma": "spec/baja-empresa-sin-rf",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/90/issue.md", "linea": 52, "extracto": "La Spec: ampliar RF-24 (la baja cancela en la pasarela) y RF-75 (exportar todo y dar de baja desde Privacidad), con spec-mapa." },
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_0.md", "linea": 83, "extracto": "RF-24 solo cubre change-plan, cancel y resume; ninguna RF nombra DELETE org" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Grep 'DELETE org|Tus datos' en docs/_md/ tras el PR de smorales-ia",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-02",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "Textos de la sección Tus datos dicen «las operaciones» en el paquete común; en el genérico los trabajos son «documentos» (ADR-045)",
+      "firma": "ui/termino-rubro-paquete-comun",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["ADR-045"],
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/90/issue.md", "linea": 35, "extracto": "Un archivo .zip con las personas, las operaciones, los documentos y la bitácora de tu cuenta." },
+        { "ruta": "capausuario_nicho_generico/lib/pack.ts", "linea": 14, "extracto": "jobNoun: { singular: \"documento\", plural: \"documentos\" }" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-03",
+      "tipo": "decision_tomada",
+      "resumen": "Pasarela no configurada (409) se aplica también a un intento pendiente de otra pasarela y con el proveedor elegido manual",
+      "firma": "spec/baja-pasarela-no-configurada",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-18", "RF-24"],
+      "evidencia": [
+        { "ruta": "capabase_core/src/types.ts", "linea": 1450, "extracto": "Suscripciones creadas en la pasarela al contratar (RF-21)" },
+        { "ruta": ".fabrica/tareas/90/issue.md", "linea": 76, "extracto": "Es preferible reintentar a borrar la cuenta y seguir cobrando." }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "capabase_core/test/baja-cobro.test.ts › C7",
+      "severidad": "media",
+      "confianza": "inferida"
+    },
+    {
+      "id": "redactor-spec-04",
+      "tipo": "regla_aplicada",
+      "resumen": "RO-99: las pruebas viejas que simulan el SDK y dibujan Privacidad como admin van en §4 para sumar exportOrgUrl y deleteOrg al mock",
+      "firma": "tests/mock-sdk-parcial",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-99"],
+      "evidencia": [
+        { "ruta": "capa_estructura_sass/src/integracion/permisos.test.tsx", "linea": 26, "extracto": "vi.mock del SDK con api parcial, sin exportOrgUrl ni deleteOrg" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-05",
+      "tipo": "leccion",
+      "resumen": "El redactor agotó turnos midiendo código antes de escribir el borrador; hizo falta un reintento",
+      "firma": "factory/redactor-borrador-tarde",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/90/01-spec.md", "extracto": "Reintento del director: llegaste al tope de turnos sin escribir 01-spec.md" }
+      ],
+      "prevencion": "Escribir el borrador de las 9 secciones tras leer issue, recepción y deleteOrg; medir después.",
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

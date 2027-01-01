@@ -16,12 +16,13 @@ export interface TarjetaPlanProps {
 
 /**
  * Un plan del catálogo público: nombre, descripción, precio mensual desde su texto canónico (RN-05; sin precio,
- * «A convenir», RN-07), límites con la unidad del pack y el botón «Crear cuenta» o, sin precio, «Contactar». Con
+ * «A convenir», RN-07) con el total con IVA que entrega el servidor (RF-57), límites con la unidad del pack y el botón «Crear cuenta» o, sin precio, «Contactar». Con
  * `precioUsd` (Lemon Squeezy, RF-44 · respuesta P3), el precio en dólares con la nota de impuestos en vez de «+ IVA».
  */
 export function TarjetaPlan({ plan, hrefCrearCuenta, hrefContacto, jobNounPlural }: TarjetaPlanProps) {
   const unidad = jobNounPlural?.trim() || "trabajos";
   const tienePrecio = plan.precioMensual.trim() !== "";
+  const totalConIva = plan.precioTotal?.trim() ?? "";
   // el servidor entrega `precioUsd` solo con Lemon Squeezy elegido (RF-44); un plan sin precio sigue «A convenir»
   const enUsd = precioEnDolares(plan);
   const idTitulo = `plan-${plan.id}-titulo`;
@@ -52,6 +53,10 @@ export function TarjetaPlan({ plan, hrefCrearCuenta, hrefContacto, jobNounPlural
               {tienePrecio ? <span className="text-sm text-muted-foreground">+ IVA</span> : null}
             </p>
             <p className="text-sm text-muted-foreground">{tienePrecio ? "Por mes" : "Precio según volumen y condiciones"}</p>
+            {/* el total con IVA lo calcula el servidor (RF-57); la pantalla solo lo muestra */}
+            {tienePrecio && totalConIva !== "" ? (
+              <p className="text-sm text-muted-foreground tabular-nums">Total con IVA: {formatoCLP(totalConIva)}</p>
+            ) : null}
           </>
         )}
       </div>

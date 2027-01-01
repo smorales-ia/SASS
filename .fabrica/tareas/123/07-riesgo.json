@@ -1,0 +1,27 @@
+{
+  "nivel": "alto",
+  "motivos": [
+    "script: capabase_core/src/cobro/contratar.ts — alto — cobro y notificaciones de pago de todos los SaaS (capabase_core/src/cobro/**)",
+    "juicio: capabase_core/src/cobro/contratar.ts — alto — sin subida (el script ya da alto): en producción, contratar desde suspendida (impago) tras un pago manual hace ahora un PUT real a la pasarela que cancela la suscripción anterior, una escritura irreversible fuera del repo que el gate solo prueba con fetch simulado (spec §6, Riesgo de datos)",
+    "juicio: capabase_core/src/cobro/contratar.ts — alto — el 409 nuevo (ANTERIOR_EN_REVISION) deja sin contratar a cuentas que hoy contrataban; afecta a todos los nichos porque vive en el núcleo",
+    "juicio: capabase_core/test/cobro-contratar-viva.test.ts — bajo — la lógica nueva (vivaPorAnular y el 409) tiene prueba en capabase_core/test/ para C1–C5; gate en verde sobre 62053d1 y los commits posteriores solo tocan .fabrica/tareas/123/",
+    "juicio: .fabrica/tareas/123/06-aprobacion.json — bajo — sin descartes: ningún hallazgo alta descartado; los revisores solo dejaron bajas (P1 Lemon Squeezy sin anular queda como pregunta al responsable, fuera de alcance)"
+  ],
+  "auto_merge": false,
+  "script": {
+    "nivel": "alto",
+    "auto_merge": false,
+    "motivos": [
+      {
+        "archivo": "capabase_core/src/cobro/contratar.ts",
+        "nivel": "alto",
+        "regla": "cobro y notificaciones de pago de todos los SaaS (capabase_core/src/cobro/**)"
+      }
+    ],
+    "lineas": 42,
+    "lineas_fabrica": 890,
+    "lineas_tests": 302,
+    "archivos": 21,
+    "confirmacion": null
+  }
+}

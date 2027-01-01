@@ -1,0 +1,12 @@
+{
+  "decision": "listo",
+  "vuelta": 3,
+  "pendientes": [],
+  "descartes": [
+    {
+      "origen": "rev-ui",
+      "hallazgo": "revision/page.tsx:285 — tras subir una matriz con la cláusula, el aviso de persona guardado en `job.issues` deja «Aprobar y generar» deshabilitado hasta que se guarde algún dato (baja; arrastrado desde la vuelta 1)",
+      "razon": "Igual que en las vueltas 1 y 2: la spec lo deja explícito en S7 y en la pregunta abierta P2 (recalcular al abrir la revisión), que decide el responsable y no bloquea. Fuera del alcance SÍ. Aprobar ya compara con la matriz vigente (C12, C13). Va al informe final como pregunta P2."
+    }
+  ]
+}

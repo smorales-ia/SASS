@@ -1,0 +1,47 @@
+{
+  "version": 3,
+  "issue": 89,
+  "agente": "probador-rojo",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-29T18:00:00Z",
+  "paso": "pruebas",
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Candado por agente", "util": "si" },
+      { "ruta": "CLAUDE.md", "util": "parcial" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "probador-rojo-01",
+      "tipo": "leccion",
+      "resumen": "node_modules presente pero incompleto: typecheck falla por un módulo sin instalar y la condición de FA-138 no lo detecta",
+      "firma": "entorno/node-modules-incompleto",
+      "alcance": "factory",
+      "reglas_relacionadas": [],
+      "evidencia": [
+        { "comando": "pnpm typecheck", "extracto": "instrumentation.ts(1,25): error TS2307: Cannot find module '@sentry/nextjs'. Tras pnpm install --frozen-lockfile (+43 paquetes), los 4 proyectos en Done." }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "probador-rojo-02",
+      "tipo": "leccion",
+      "resumen": "Escribir tests con un heredoc que nombra proveedores de IA hace que el guardia lo lea como lanzar otra sesión; usar Edit o Write",
+      "firma": "comandos/heredoc-bloqueado-por-el-guardia",
+      "alcance": "factory",
+      "fuga": true,
+      "evidencia": [
+        { "comando": "python3 - <<'EOF' (editaba tests con la expresión de proveedores de C3)", "extracto": "Bloqueado por el guardia de comandos: una sesión no lanza otra sesión (ADR-060). No se escribió nada; se hizo con Edit y Write." }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

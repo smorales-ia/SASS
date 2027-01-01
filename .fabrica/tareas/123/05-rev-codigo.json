@@ -1,0 +1,20 @@
+{
+  "revisor": "codigo",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/cobro/contratar.ts",
+      "linea": 121,
+      "detalle": "El comentario de anularAnteriores dice que cada anulación queda marcada al cumplirse, pero marcarAnulado solo marca intentos (plataforma/suscripciones.ts:292-296): una suscripción viva sin intento anotado no queda marcada y un reintento la vuelve a anular. El comportamiento es el de antes; el comentario anterior avisaba del caso sin intento y este ya no.",
+      "sugerencia": "Cambiar la frase por: «Cada anulación queda marcada en su intento al cumplirse (una viva sin intento anotado no deja marca y un reintento la vuelve a anular)»."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/plataforma/suscripciones.ts",
+      "linea": 51,
+      "detalle": "El comentario de suscripcionViva nombra como usuarios de la regla a cobro/cambios.ts, cobro/baja.ts y la consola; desde este cambio también la usa cobro/contratar.ts (lo mismo con «nadie la llama y la baja pide revisión» de pasarelaDeSuscripcion, línea 62). El archivo está fuera de §4 y en el «NO» de la spec.",
+      "sugerencia": "No tocar en esta tarea. En el próximo cambio de ese archivo, sumar cobro/contratar.ts a los dos comentarios."
+    }
+  ]
+}

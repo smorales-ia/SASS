@@ -1,0 +1,82 @@
+{
+  "version": 3,
+  "issue": 93,
+  "agente": "constructor",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-29T23:05:00Z",
+  "paso": "construccion",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Candado por agente · FA que todo agente cumple", "util": "si" },
+      { "ruta": ".fabrica/tareas/93/01-spec.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/93/02-pruebas.md", "seccion": "Notas para construir", "util": "si" },
+      { "ruta": ".fabrica/tareas/93/contexto.md", "util": "parcial" },
+      { "ruta": "capabase_core/src/plantillas/matrices.ts", "seccion": "etiquetasDeWord · elegir", "util": "si" },
+      { "ruta": "capabase_core/src/engine/capabase.ts", "seccion": "cleanCatalogData · extractFields · reviewFields · approve · matrixDocx", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "constructor-01",
+      "tipo": "regla_aplicada",
+      "resumen": "FA-125: se reutilizaron etiquetasDeWord, matrices.elegir, isFieldActive, formatNumber y revisionIncompleta en vez de escribir un lector de etiquetas o un formato de miles propio.",
+      "firma": "metodo/reutilizar-antes-de-crear",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": "capabase_core/src/plantillas/matrices.ts", "extracto": "etiquetasDeLaElegida(job, t) = elegir + etiquetasDeWord" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-02",
+      "tipo": "regla_aplicada",
+      "resumen": "FA-138: el typecheck del jurídico fallaba por @sentry/nextjs sin instalar aunque node_modules existía; pnpm install --frozen-lockfile lo resolvió sin tocar archivos versionados.",
+      "firma": "entorno/dependencias-incompletas",
+      "alcance": "factory",
+      "evidencia": [
+        { "comando": "pnpm install --frozen-lockfile && pnpm typecheck", "extracto": "Packages: +43 · capausuario_nicho_juridico typecheck: tsc --noEmit (sin errores)" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".fabrica/brain/reglas.md",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-03",
+      "tipo": "leccion",
+      "resumen": "Quitar un corte silencioso obliga a no volver a medir lo ya guardado: si no, una semilla o un valor leído entero bloquea con 400 la edición de otro campo.",
+      "firma": "api/validar-solo-lo-nuevo",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-99"],
+      "evidencia": [
+        { "ruta": "capabase_core/src/engine/capabase.ts", "extracto": "cleanCatalogData: const nuevo = stored[f.key] !== v · reviewFields: nv !== j.fields[key]?.value" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Un test que inserte un ítem con un text de 301 caracteres y haga PATCH de otro campo: 200",
+      "severidad": "media",
+      "confianza": "inferida"
+    },
+    {
+      "id": "constructor-04",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "Los máximos de 30.000 y 300 y el bloqueo por persona sin etiqueta vienen del issue, no de la Spec: queda escribirlos en la Spec (§1.13).",
+      "firma": "spec/maximos-y-personas-fuera-de-spec",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-58", "RF-60", "RF-61"],
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/93/01-spec.md", "extracto": "§8 Fuera de la Spec" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

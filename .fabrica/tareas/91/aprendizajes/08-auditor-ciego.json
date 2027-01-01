@@ -1,0 +1,83 @@
+{
+  "version": 3,
+  "issue": 91,
+  "agente": "auditor-ciego",
+  "modelo": "claude-fable-5-1",
+  "fecha": "2026-12-29T20:36:00Z",
+  "paso": "auditoria",
+  "vuelta": 3,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "FA, carpeta de la tarea, carril, candado", "util": "si" },
+      { "ruta": ".fabrica/tareas/91/01-spec.md", "seccion": "§3 alcance, §4 archivos, §5 C1–C21, §6 supuestos", "util": "si" },
+      { "ruta": "factory.config.json", "seccion": "repo.rama_integracion, gate, riesgo.reglas_proyecto", "util": "si" },
+      { "ruta": "docs/brain/reglas/tests.md", "seccion": "RO-99", "util": "si" },
+      { "ruta": "docs/brain/reglas/comandos.md", "seccion": "RO-86", "util": "parcial" },
+      { "ruta": ".fabrica/aprendizajes.schema.json", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Qué hace hoy `aplicar` con los eventos que siguen a uno que falla (corta o continúa)? La spec dice «rechaza, como hoy» sin precisarlo.",
+        "donde_busco": ["docs/brain/INDICE.md", ".fabrica/tareas/91/01-spec.md"],
+        "respuesta_hallada_en": "git diff de capabase_core/src/cobro/aplicar.ts (origin/dev...HEAD): antes cortaba el bucle; ahora sigue y rechaza al final"
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "auditor-ciego-01",
+      "tipo": "leccion",
+      "resumen": "Una spec que dice «como hoy» sobre un comportamiento (aquí: qué pasa con el resto del lote cuando un efecto falla) debe decir cuál es ese hoy; el constructor lo cambió sin que ningún Cn lo midiera",
+      "sintoma": "aplicar.ts sigue con los demás eventos del lote y rechaza al final; la spec solo decía «aplicar rechaza, como hoy» y hoy cortaba en el primer error",
+      "causa_raiz": "La spec fijó el resultado (rechaza) y no el recorrido (corta o continúa); el constructor eligió continuar y lo fijó con una prueba propia",
+      "prevencion": "En §5 o §6 de la spec, cuando se cita «como hoy», escribir la conducta actual con ruta:línea para que el auditor pueda contrastarla",
+      "firma": "spec/como-hoy-sin-definir",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "evidencia": [
+        { "ruta": "capabase_core/src/cobro/aplicar.ts", "linea": 99, "extracto": "try { await this.efectos(...); await this.eventos.update(id, (r) => void (r.terminado = true)); } catch (e) { fallo ??= { error: e }; } } if (fallo) throw fallo.error;" },
+        { "ruta": ".fabrica/tareas/91/01-spec.md", "linea": 298, "extracto": "Un efecto que falla al reaplicar deja el registro en `terminado: false` y `aplicar` rechaza, como hoy." }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/spec-factory/SKILL.md",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "auditor-ciego-02",
+      "tipo": "leccion",
+      "resumen": "En un lote ordenado «pagos primero» (morosidad.ts:171), continuar tras un pago que falla deja que un rechazo del mismo lote abra una mora que el reintento del pago cierra después",
+      "sintoma": "Riesgo de borde no cubierto por C1–C21: pago_fallido enviado por una mora que el pago reaplicado revierte",
+      "causa_raiz": "El orden del lote protegía la regla de la mora falsa suponiendo que el pago se aplicaba antes que el rechazo; con la continuación, un pago fallido deja pasar al rechazo",
+      "prevencion": "Si se mantiene la continuación, que un fallo en un pago_confirmado marque la empresa para saltar sus rechazos del mismo lote, o documentar el borde en la bitácora",
+      "firma": "api/lote-pagos-primero-con-fallo",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "capabase_core/src/cobro/morosidad.ts", "linea": 171, "extracto": "const orden = [...eventos].sort((a, b) => Number(b.tipo === \"pago_confirmado\") - Number(a.tipo === \"pago_confirmado\"));" },
+        { "ruta": "capabase_core/src/cobro/aplicar.ts", "linea": 96, "extracto": "Si un efecto falla, ese registro queda sin terminar, los demás eventos del lote se aplican igual" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Prueba en capabase_core/test/cobro-pagos-perdidos.test.ts: lote [pago que falla antes del cobro, rechazo de la misma cuenta] no deja pago_fallido",
+      "severidad": "baja",
+      "confianza": "inferida"
+    },
+    {
+      "id": "auditor-ciego-03",
+      "tipo": "regla_aplicada",
+      "resumen": "Comprobar que un método del store usado por primera vez en el núcleo (findOne con filtro) está en la interfaz y en postgres-store, no solo en MemoryStore: lo estaba",
+      "firma": "tests/store-metodo-en-postgres",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "capabase_core/src/store/store.ts", "linea": 17, "extracto": "findOne(filtro: Filtro | Predicado<T>, pred?: Predicado<T>): Promise<T | undefined>;" },
+        { "ruta": "capabase_core/src/store/postgres-store.ts", "linea": 184, "extracto": "async findOne(f: Filtro | Predicado<U>, p?: Predicado<U>)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -n findOne capabase_core/src/store/store.ts capabase_core/src/store/postgres-store.ts",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

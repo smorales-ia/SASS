@@ -1,0 +1,48 @@
+{
+  "version": 3,
+  "issue": 89,
+  "agente": "revisor-codigo",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2026-12-29T19:43:00Z",
+  "paso": "revision",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Escala de severidad, §Carpeta de una tarea", "util": "si" },
+      { "ruta": "capabase_core/docs/PRIVACIDAD.md", "seccion": "aviso al sitio de ventas (diff de #82)", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-codigo-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Al resolver a mano un conflicto en un texto legal, una frase quedó en un párrafo cuya condición («solo para prestar el servicio») no le corresponde",
+      "firma": "git/conflicto-en-texto-legal",
+      "alcance": "proyecto",
+      "causa_raiz": "Se conservó la frase de la otra rama al final de un párrafo reescrito por esta tarea, sin releer el párrafo resultante",
+      "prevencion": "Tras mezclar dos textos, releer cada párrafo entero; una frase ajena va en párrafo propio si el test lo permite",
+      "evidencia": [
+        { "ruta": "capausuario_nicho_juridico/lib/legal.ts", "linea": 204, "comando": "git diff origin/dev...HEAD -- capausuario_nicho_juridico/lib/legal.ts" }
+      ],
+      "severidad": "media",
+      "confianza": "medida",
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false
+    },
+    {
+      "id": "revisor-codigo-02",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "La política no da base para el aviso al sitio de ventas, no nombra el token guardado ni qué queda en ese sitio tras la baja",
+      "firma": "spec/politica-incompleta-aviso-ventas",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "capausuario_nicho_juridico/lib/legal.ts", "linea": 198 }
+      ],
+      "severidad": "baja",
+      "confianza": "medida",
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false
+    }
+  ]
+}

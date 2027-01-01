@@ -1,0 +1,68 @@
+{
+  "version": 3,
+  "issue": 91,
+  "agente": "aprobador",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-29T20:10:00Z",
+  "paso": "aprobacion-vuelta-1",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "severidad, carril, candado", "util": "si" },
+      { "ruta": ".fabrica/tareas/91/01-spec.md", "seccion": "§2 RO-99, §4, C4, C5", "util": "si" },
+      { "ruta": ".fabrica/tareas/91/03-construccion.md", "seccion": "Desvíos y Tests que creo mal", "util": "si" },
+      { "ruta": ".fabrica/tareas/91/04-gate.json", "util": "si" },
+      { "ruta": "capabase_core/src/engine/capabase.ts", "seccion": "runDailyOnStart (560, 749)", "util": "si" },
+      { "ruta": "capabase_core/test/tareas.test.ts", "seccion": "LISTA (34-47)", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "aprobador-01",
+      "tipo": "motivo_vuelta_aprobador",
+      "resumen": "Un test de integración que llama tareas.correr tras whenReady encuentra los candados del día tomados por el arranque y todo sale saltada",
+      "sintoma": "C5 de cobro-pagos-perdidos.test.ts falla con `expected undefined to deeply equal { suspendidas: 0 }` con cualquier código",
+      "causa_raiz": "Capabase.whenReady corre las diarias pendientes (runDailyOnStart) con el reloj fijo del test y deja `<tarea>:<día>` en tareas_corridas; el probador-rojo vio rojo por el orden y no llegó a la aserción de detalle",
+      "solucion": "Antes de correr, borrar los candados del día de las tareas que el caso mide (patrón de consola.test.ts:463)",
+      "prevencion": "El probador-rojo que use app.tareas.correr después de whenReady comprueba que el caso pasa con un código correcto simulado o suelta los candados del arranque",
+      "firma": "tests/candado-tareas-tras-arranque",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 749, "extracto": "private async runDailyOnStart() { await this.tareas.correr(new Date(), { solo: \"diarias\" })" },
+        { "ruta": "capabase_core/test/cobro-pagos-perdidos.test.ts", "linea": 244, "comando": "pnpm run test (gate)", "extracto": "expected undefined to deeply equal { suspendidas: 0 }" }
+      ],
+      "costo": { "vueltas_aprobador": 1 },
+      "destino_sugerido": "bitacora",
+      "destino_ruta": "docs/brain/reglas/tests.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -n \"whenReady\" en un test que luego llama tareas.correr sin tocar tareas_corridas",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "aprobador-02",
+      "tipo": "motivo_vuelta_aprobador",
+      "resumen": "La spec listó en §4 cuatro pruebas del orden de TAREAS (RO-99) y olvidó tareas.test.ts, que también lo fija",
+      "sintoma": "5 casos de capabase_core/test/tareas.test.ts en rojo tras reordenar TAREAS; el constructor no puede tocarlo por CE1",
+      "causa_raiz": "El redactor buscó la lista literal del orden y no la constante LISTA de tareas.test.ts:34",
+      "solucion": "Sumar la fila a §4 y que el probador-rojo cambie LISTA",
+      "prevencion": "Al invertir un orden o una forma (RO-99), el redactor corre la suite afectada con el cambio aplicado o busca por el par de nombres adyacentes (\"prueba\" seguido de \"cobros\") en todo test/",
+      "firma": "spec/ro99-pruebas-no-listadas",
+      "alcance": "factory",
+      "reglas_relacionadas": ["RO-99"],
+      "fuga": true,
+      "evidencia": [
+        { "ruta": "capabase_core/test/tareas.test.ts", "linea": 36, "extracto": "{ nombre: \"prueba\", frecuencia: \"diaria\" }, seguido de cobros" },
+        { "ruta": ".fabrica/tareas/91/01-spec.md", "linea": 121, "extracto": "§4 lista tareas-hora, carpeta-volver-a-guardar, integracion-cierre5 y respaldo; no tareas.test.ts" }
+      ],
+      "costo": { "vueltas_aprobador": 1 },
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": "docs/brain/reglas/tests.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "rg -n '\"prueba\"' capabase_core/test/ antes de cerrar §4 de una spec que reordene TAREAS",
+      "severidad": "media",
+      "confianza": "medida"
+    }
+  ]
+}

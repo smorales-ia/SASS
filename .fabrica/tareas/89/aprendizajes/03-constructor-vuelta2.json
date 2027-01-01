@@ -1,0 +1,65 @@
+{
+  "version": 3,
+  "issue": 89,
+  "agente": "constructor",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-29T19:40:00Z",
+  "paso": "construccion",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Candado por agente y §Auditoría vigente", "util": "si" },
+      { "ruta": ".fabrica/tareas/89/01-spec.md", "seccion": "§8 Fuera de la Spec y Anexo A", "util": "si" },
+      { "ruta": ".fabrica/tareas/89/02-pruebas.md", "seccion": "Candado", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/lib/legal.test.ts", "seccion": "tarea 82 · C15", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "constructor-01",
+      "tipo": "regla_aplicada",
+      "resumen": "Conflicto con dev resuelto conservando los dos lados: antes de elegir, se leyó el test que trajo la otra tarea para saber qué texto exige",
+      "firma": "conflicto/conservar-ambos-lados-segun-tests",
+      "alcance": "factory",
+      "reglas_relacionadas": ["FA-125", "FA-111"],
+      "evidencia": [
+        { "comando": "cd capausuario_nicho_juridico && pnpm exec vitest run legal.test.ts lib/legal.test.ts lib/retencion.test.ts venta.test.ts", "extracto": "Test Files  4 passed (4) · Tests  17 passed (17)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-02",
+      "tipo": "leccion",
+      "resumen": "Un criterio «idéntico al anexo literal» choca con cualquier mezcla de dev que toque el mismo archivo; la spec debería decir qué hacer si otra tarea lo cambia",
+      "firma": "spec/anexo-literal-vs-mezcla",
+      "alcance": "factory",
+      "reglas_relacionadas": [],
+      "evidencia": [
+        { "comando": "diff <(awk '/^```ts$/{f=1;next} /^```$/{f=0} f' .fabrica/tareas/89/01-spec.md) capausuario_nicho_juridico/lib/legal.ts", "extracto": "196a197 (párrafo del aviso al sitio de ventas) · 203c204 (frase de #82 en «Quién más los procesa»)" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-03",
+      "tipo": "regla_aplicada",
+      "resumen": "FA-138: tras la mezcla faltaba @sentry/nextjs en node_modules; pnpm install --frozen-lockfile antes del typecheck",
+      "firma": "entorno/node-modules-antes-de-vitest",
+      "alcance": "factory",
+      "reglas_relacionadas": ["FA-138"],
+      "evidencia": [
+        { "comando": "pnpm install --frozen-lockfile && pnpm typecheck", "extracto": "capausuario_nicho_juridico typecheck: Done" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

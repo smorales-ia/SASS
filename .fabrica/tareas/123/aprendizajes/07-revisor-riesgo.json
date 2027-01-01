@@ -1,0 +1,40 @@
+{
+  "version": 3,
+  "issue": 123,
+  "agente": "revisor-riesgo",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2026-12-30T00:20:00Z",
+  "paso": "riesgo",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Contrato de riesgo", "util": "si" },
+      { "ruta": "CLAUDE.md", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/123/01-spec.md", "seccion": "§6 Riesgos y supuestos", "util": "si" },
+      { "ruta": ".fabrica/tareas/123/03-construccion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/123/05-rev-codigo.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/123/05-rev-seguridad.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/123/06-aprobacion.json", "seccion": "descartes", "util": "si" },
+      { "ruta": "factory.config.json", "seccion": "riesgo.reglas_proyecto", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-riesgo-01",
+      "tipo": "regla_aplicada",
+      "resumen": "La regla de proyecto capabase_core/src/cobro/** de riesgo.reglas_proyecto dio alto; la recepción había previsto bajo y la spec lo corrigió",
+      "firma": "factory/riesgo-cobro-nucleo",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "comando": "node scripts/fabrica/riesgo.mjs origin/dev HEAD", "extracto": "\"nivel\": \"alto\" · capabase_core/src/cobro/contratar.ts · cobro y notificaciones de pago de todos los SaaS (capabase_core/src/cobro/**)" },
+        { "ruta": ".fabrica/tareas/123/01-spec.md", "extracto": "Nivel esperado: alto por capabase_core/src/cobro/** ... La recepción lo previó «bajo»: ese dato no calza con la config." }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Ya la verifica la regla capabase_core/src/cobro/** de riesgo.reglas_proyecto en factory.config.json; no hace falta otra.",
+      "severidad": "alta",
+      "confianza": "medida"
+    }
+  ]
+}

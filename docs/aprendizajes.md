@@ -437,3 +437,262 @@ del aprobador 0 · retomas 0 · esperas 0 · 1 relanzado · capturas 11 válidas
   como corrección de transporte (`01-redactor-spec:redactor-spec-03`).
 **Destino:** `brevo/nombre-adjunto-codificado` y `spec/nivel-riesgo-esperado` al buzón; fila del índice para el saneo de
 nombres de archivo y preguntas de batería al PR de reglas; duda sobre el idioma del código para smorales-ia.
+
+### 2026-12-29 — Tarea #82 · Contrato de conversión con el embudo iapro
+**Contexto:** `/crear-cuenta` conserva el origen y las UTM, y el núcleo avisa al sitio de ventas (`capabase_core/src/embudo/`)
+cuando una cuenta que llegó desde él se crea, contrata su primer plan o cierra su cancelación. Riesgo alto, auditoría
+PASA. La spec quedó bloqueada una vez por decisión de producto (a quién se avisa y el cambio a la política de privacidad);
+smorales-ia respondió P1 en el issue.
+**Números:** 122,5 min (spec 66,4 con la espera, auditoría 16,3) · gate 1 verde / 0 rojos · revisión 3 aprobado, 1 cambios ·
+otra vuelta del aprobador 0 · retomas 0 · esperas 0 · 1 relanzado · capturas 13 válidas, 0 inválidas · 27 ítems ·
+7 «no encontrado» · 0 fugas en las capturas (1 contada en el barrido).
+**Inconvenientes:**
+- `api/org-campo-nuevo-sale-al-cliente`: el campo nuevo `Org.embudo` (código del enlace y marca del primer plan) llega al
+  navegador en la sesión, porque `sinPerfil` quita un solo campo por nombre; el arreglo quedó fuera por no estar en §4
+  (`05-revisor-seguridad-vuelta1:revisor-seguridad-01`, `05-revisor-codigo-vuelta1:revisor-codigo-01`,
+  `06-aprobador-vuelta1:aprobador-01`, `08-auditor-ciego:auditor-03`).
+- `texto-legal/promesa-que-el-nucleo-no-cumple` (1 fuga): la política de privacidad enumera lo que se envía al embudo
+  sin el código del enlace ni el nombre del producto; la spec copió el texto de la Respuesta P1 sin contrastarlo con el
+  cuerpo del aviso (`08-auditor-ciego:auditor-02`, `05-revisor-ux-vuelta1:revisor-ux-01`).
+- `tests/diaria-candado-tomado-por-el-arranque` (3.ª tarea, como en #64 y #66): la prueba que corre `plataforma/tareas`
+  el mismo día del arranque ve las diarias saltadas; hay que mover el reloj al día siguiente (`02-probador-rojo:probador-rojo-01`).
+- `factory/riesgo-avisos-sin-regla`: `capabase_core/src/embudo/` hace envíos irreversibles a un tercero y no tiene regla de
+  riesgo (`07-revisor-riesgo:revisor-riesgo-01`). `spec/privacidad-envio-externo`: un envío de datos personales a un
+  sistema externo chocó con la política publicada y bloqueó la spec (`09-director:director-02`).
+- Una vez cada una: el pedido citó §1.10 como pantallas y RN-09 con otro sentido (`spec/cita-del-pedido-no-coincide`,
+  `00-recepcion:recepcion-01`, `01-redactor-spec:redactor-spec-03`); el redactor no pudo leer la spec de la hermana #89,
+  que solo vive en su rama (`factory/hermano-sin-spec-legible`); el candado leyó una regex de grep como ruta y bloqueó
+  `pnpm --filter <carpeta>` (ya enviadas); PR borrador ya abierto al desbloquear (HTTP 422) y etiqueta de disparo quitada
+  y repuesta (`09-director:director-01`, `director-03`).
+**Destino:** issue pedido para que la sesión no entregue los datos internos de la empresa y pregunta para smorales-ia
+sobre el texto de privacidad; `factory/hermano-sin-spec-legible` y `spec/fa137-mencion-en-prosa` al buzón; al PR de
+reglas, la regla de las diarias del arranque, la regla de riesgo de `src/embudo/` y una fila del índice.
+
+### 2026-12-29 — Tarea #89 · Términos y privacidad: propuesta completa de los textos y correcciones de la portada
+**Contexto:** versión 0.2 de los términos y la privacidad del nicho jurídico (`capausuario_nicho_juridico/lib/legal.ts`), aún
+«preliminar», con el texto entero en el Anexo A de la spec y C11 comparándolo con un diff; arreglos de la portada y de la
+tarjeta de plan. Riesgo medio, auditoría PASA. Esperó la reserva mientras #82 entraba a `dev` y tocaba el mismo archivo.
+**Números:** 147,9 min (PR 63,2, gate 25,1, auditoría 20,7) · gate 3 verdes / 0 rojos · revisión 11 aprobado, 1 cambios ·
+otra vuelta del aprobador 1 · retomas 0 · esperas 1 · 0 relanzados · capturas 26 válidas, 1 inválida
+(`05-revisor-codigo-vuelta1`) · 45 ítems · 4 «no encontrado» · 1 fuga en las capturas (2 contadas en el barrido).
+**Inconvenientes:**
+- `spec/anexo-literal-vs-mezcla`: C11 pedía `legal.ts` idéntico al Anexo A y #82 ya había sumado a `dev` dos párrafos sobre
+  el aviso al sitio de ventas; quitarlos dejaba la política desmentida por el código, así que ganó la skill y el aprobador
+  aceptó C11 con ese agregado (`08-auditor-ciego:auditor-ciego-01`, `05-revisor-seguridad-vuelta3:revisor-seguridad-02`,
+  `06-aprobador-vuelta2:aprobador-02`, `09-director:director-02`).
+- `git/conflicto-en-texto-legal` (motivo de la vuelta 2 del aprobador): al resolver el conflicto, la frase de #82 quedó al
+  final de un párrafo que dice «solo para prestar el servicio»; pasó a párrafo propio en la vuelta 3
+  (`06-aprobador-vuelta2:aprobador-01`, `05-revisor-codigo-vuelta2:revisor-codigo-01`).
+- `git/revision-tras-mezcla-con-integracion` y `mezcla/hook-cierre-revierte-archivos-de-la-integracion`: en la vuelta por
+  conflicto, el diff de siempre ya no mostraba la vuelta y el hook de cierre del constructor devolvió a HEAD tres archivos
+  que traía la mezcla; se repusieron desde `MERGE_HEAD` antes del commit (`05-revisor-seguridad-vuelta2:revisor-seguridad-01`,
+  `09-director:director-01`).
+- `spec/texto-legal-plazos-humanos`: el texto trae plazos comerciales (devolución, avisos de precio y de cierre, baja y
+  entrega de datos) que solo cumple una persona; quedan para smorales-ia antes de quitar «preliminar»
+  (`01-redactor-spec:redactor-spec-02`, `05-revisor-seguridad-vuelta3:revisor-seguridad-03`, `06-aprobador-vuelta1:aprobador-01`).
+- `spec/rn-02-exportar-sin-pantalla`: RN-02, RF-13, la tarjeta del plan y el diálogo de cancelar prometen «exportar» y
+  ninguna pantalla lo ofrece; los textos públicos pasaron a «ver y descargar» (`01-redactor-spec:redactor-spec-01`,
+  `05-revisor-ux-vuelta1:revisor-ux-01`).
+- `factory/riesgo-avisos-sin-regla`: el texto legal del nicho y las preguntas frecuentes comunes salen riesgo bajo
+  (`07-revisor-riesgo:revisor-riesgo-01..02`). `ui/esqueleto-no-sigue-al-contenido`: el esqueleto de la tarjeta de plan
+  quedó con una línea menos las tres vueltas (`05-revisor-ui-vuelta1..3:revisor-ui-01`, baja).
+- Una vez cada una: los `git grep` de «Verifica» sin `':(exclude).fabrica'` (FA-137, 1 fuga; `08-auditor-ciego:auditor-ciego-02`);
+  `riesgo.mjs 89` responde «alto» por uso incorrecto (`08-auditor-ciego:auditor-ciego-04`); node_modules incompleto
+  (`02-probador-rojo:probador-rojo-01`); un heredoc de pruebas frenado por el guardia (1 fuga, `02-probador-rojo:probador-rojo-02`);
+  falta la fila de los textos legales en el índice (`00-recepcion:recepcion-01`).
+**Destino:** `spec/anexo-literal-vs-mezcla`, `git/revision-tras-mezcla-con-integracion`, `factory/git-grep-exclusion-fabrica`
+y `metodo/texto-legal-contraste-controles` al buzón; issues pedidos con las preguntas de los plazos y de exportar; al PR
+de reglas, riesgo medio para los textos públicos, la fila del índice y una pregunta de batería.
+
+### 2026-12-29 — Tarea #90 · Baja de la cuenta: cancelar el cobro en la pasarela y dar pantalla para exportar y dar de baja
+**Contexto:** la baja de la empresa (`DELETE` de la cuenta) cancela antes el cobro en la pasarela, y la sección «Tus datos»
+del paquete común ofrece exportar y dar de baja. Riesgo alto (cobro), auditoría PASA. La Spec no tiene esa baja: la spec
+de la tarea partió de `capabase_core/docs/PRIVACIDAD.md` §6-7.
+**Números:** 167,3 min (pruebas 93,1, gate 23,9, auditoría 15,8) · gate 3 verdes / 0 rojos · revisión 7 aprobado, 5 cambios ·
+otra vuelta del aprobador 2 · retomas 0 · esperas 2 · 0 relanzados · capturas 27 válidas, 0 inválidas · 50 ítems ·
+7 «no encontrado» · 0 fugas.
+**Inconvenientes:**
+- `ui/dialogo-sin-alto-maximo` (motivo de la vuelta 1 del aprobador, 3.ª tarea): el diálogo de baja usa `AlertDialogContent`
+  sin alto máximo ni desplazamiento y a 375 px los botones quedan fuera de la pantalla; se tomó el patrón de los diálogos
+  vecinos (`06-aprobador-vuelta1:aprobador-01`, `05-revisor-ux-vuelta1:revisor-ux-01`, `05-revisor-ui-vuelta1:revisor-ui-01`,
+  `03-constructor-vuelta2:constructor-01`). En la misma vuelta, `ui/select-toque-menor-44`: botones de 40 px en el teléfono
+  (`06-aprobador-vuelta1:aprobador-02`).
+- `ui/break-words-en-grid-auto-desborda` (motivo de la vuelta 2): el pendiente de la vuelta 1 cambió `break-all` por
+  `break-words` en el nombre de la cuenta, pero dentro de una rejilla sin `grid-cols` la columna implícita crece con la palabra
+  y el diálogo volvió a desbordar; se arregló con `grid-cols-1` en la vuelta 3 (`06-aprobador-vuelta2:aprobador-01`,
+  `05-revisor-codigo-vuelta2:revisor-codigo-01`, `03-constructor-vuelta3:constructor-01`, `09-director:director-02`).
+- `tests/desborde-medido-por-nombre-de-clase`: C15 seguía verde con el desborde porque jsdom no mide anchos y la prueba solo
+  mira la clase; la medición real fue una réplica en Chrome de otro revisor, porque el de UI no pudo medir (candado con la
+  ruta en variable, `factory/candado-grep-variable`) (`06-aprobador-vuelta2:aprobador-02`, `06-aprobador-vuelta3:aprobador-01`,
+  `05-revisor-ui-vuelta3:revisor-ui-01`).
+- `cobro/baja-manual-con-suscripcion-externa`: con un pago manual sobre una cuenta que tiene la suscripción de la pasarela
+  viva, la baja no la cancela y el diálogo promete que no hay más cobros; cumple la spec y queda para smorales-ia
+  (`05-revisor-codigo-vuelta1:revisor-codigo-01`, `06-aprobador-vuelta3:aprobador-02`, `07-revisor-riesgo:revisor-riesgo-02`).
+- `api/get-que-escribe-almacenamiento`: `Suscripciones.deEmpresa` crea la suscripción si falta, así que un camino que promete
+  «no cambia nada» puede escribir antes de fallar (`05-revisor-seguridad-vuelta1:revisor-seguridad-03`, `-vuelta3:revisor-seguridad-03`,
+  `08-auditor-ciego:auditor-ciego-03`). `secretos/error-proveedor-en-log`: el saneo del error de la pasarela vive en cada
+  adaptador y no en el contrato `ProveedorCobro` (`05-revisor-seguridad-vuelta1:revisor-seguridad-02`).
+- `ui/termino-de-rubro-en-pantalla-comun`: «las operaciones» en un texto del paquete común (`01-redactor-spec:redactor-spec-02`,
+  `08-auditor-ciego:auditor-ciego-02`); sigue la duda abierta.
+- Una vez cada una: el redactor agotó turnos antes del borrador (`01-redactor-spec:redactor-spec-05`); node_modules atrasado
+  (`02-probador-rojo:probador-rojo-01`); un literal de un `.md` partido por el ancho de línea (`03-constructor-vuelta1:constructor-03`);
+  `issue.md` cambia su fecha al retomar y ensucia el árbol antes de mezclar (`09-director:director-01`); una exclusión sin caso
+  que la distinga (`05-revisor-codigo-vuelta1:revisor-codigo-02`); falta la fila de la baja en el índice (`00-recepcion:recepcion-01`).
+**Destino:** `ui/break-words-en-grid-auto-desborda` y `tests/desborde-medido-por-nombre-de-clase` al buzón; issue pedido con
+la pregunta de la baja con pago manual; al PR de reglas, el diálogo con alto máximo, el toque de 44 px y el contenedor del
+texto largo en stack-app §Móvil, y la fila de la baja en el índice con su pregunta de batería.
+
+### 2026-12-29 — Tarea #91 · Cobro: ningún pago se pierde y ningún rechazo ajeno deja en mora
+**Contexto:** la revisión de cobros también mira las cuentas suspendidas por fin de la prueba o por cancelación y corre antes
+que la de pruebas (cambio pedido a propósito, contra RF-23 y RF-28 de la Spec); un evento de pago a medias se reintenta; un
+pago de una empresa inexistente avisa a los operadores. Riesgo alto (cobro y tareas), auditoría PASA. Corrió en paralelo con
+#90 y trajo RO-120 a mitad de camino con la mezcla de `dev`.
+**Números:** 159,8 min (pruebas 77,1, gate 26,0, construcción 22,2) · gate 2 verdes / 1 rojo · revisión 7 aprobado, 1 cambios,
+1 omitida · otra vuelta del aprobador 2 · retomas 0 · esperas 2 · 2 relanzados · capturas 25 válidas, 0 inválidas ·
+47 ítems · 5 «no encontrado» · 2 fugas en las capturas (1 contada en el barrido).
+**Inconvenientes:**
+- `tests/prueba-previa-fragil-ante-cambio-aditivo` (RO-99, 1 fuga; motivo de la vuelta 1 del aprobador y del gate rojo): la
+  spec listó cuatro pruebas que fijan el orden de `TAREAS` y omitió `test/tareas.test.ts` (`06-aprobador-vuelta1:aprobador-02`,
+  `09-director:director-01`, `04-probador-gate-vuelta1:probador-gate-02`, `03-constructor-vuelta1:constructor-02`,
+  `02-probador-rojo-vuelta2:probador-rojo-02`).
+- `tests/diaria-candado-tomado-por-el-arranque` (RO-120; también en la vuelta 1): C5 corría las diarias con la fecha del
+  arranque y las vio todas «saltada»; RO-120 llegó con la mezcla de `dev`, así que no cuenta como fuga
+  (`06-aprobador-vuelta1:aprobador-01`, `04-probador-gate-vuelta1:probador-gate-01`, `03-constructor-vuelta1:constructor-01`,
+  `09-director:director-02`).
+- `spec/reintento-sin-aislamiento-en-lote` (motivo de la vuelta 2): al volver reintentable un evento a medias, uno que falla
+  siempre frenaba al resto del lote en cada corrida; la vuelta 3 sigue con los demás y relanza el primer error al final
+  (`06-aprobador-vuelta2:aprobador-01`, `05-revisor-codigo-vuelta2:revisor-codigo-01`, `02-probador-rojo-vuelta3:probador-rojo-01`,
+  `03-constructor-vuelta3:constructor-v3-01`). Ligado: `api/orden-de-eventos-en-lote` (seguir tras un pago que falla deja que
+  un rechazo del mismo lote abra una mora, `08-auditor-ciego:auditor-ciego-02`), `api/reintento-repite-efectos` (un corte tras
+  escribir el estado pierde avisos, `05-revisor-codigo-vuelta2:revisor-codigo-02`) y `api/reintento-en-curso` (la marca no
+  distingue en curso de cortado, deuda baja; `05-revisor-codigo-vuelta3:revisor-codigo-01`).
+- `spec/como-hoy-sin-definir`: la spec decía «rechaza, como hoy» sin decir qué hacía hoy `aplicar` con el resto del lote, y
+  el constructor lo cambió sin que un criterio lo midiera (`08-auditor-ciego:auditor-ciego-01`).
+- `spec/aviso-pago-sin-empresa` y `api/aviso-sin-empresa-huerfano`: el aviso por un pago de una empresa inexistente no tiene
+  texto en la Spec, reusa el de «pago sin plan» (remite a la consola) y queda guardado bajo una empresa que no existe
+  (`01-redactor-spec:redactor-spec-02`, `05-revisor-ux-vuelta2:revisor-ux-01`, `05-revisor-seguridad-vuelta2:revisor-seguridad-01`).
+- `spec/rf-23-sincroniza-suspendidas`: el pedido cambia RF-23 y RF-28 a propósito y la Spec sigue diciendo lo contrario
+  (`00-recepcion:recepcion-01`, `01-redactor-spec:redactor-spec-01`).
+- Una vez cada una: la recepción dio por pendientes puntos que #63 ya había construido (`metodo/medir-premisa-antes-de-construir`,
+  `01-redactor-spec:redactor-spec-03`); el redactor sin Edit (`01-redactor-spec:redactor-spec-04`); el candado niega un comando
+  que nombra node_modules (`02-probador-rojo-vuelta2:probador-rojo-03`); `@sentry/nextjs` sin instalar en el contenedor
+  (`02-probador-rojo:probador-rojo-02`); el guardia frena un grep con el nombre de la CLI (`05-revisor-seguridad-vuelta3:revisor-seguridad-03`);
+  un campo nuevo dentro de una constante `POR_CONFIRMAR_*` que el gate no puede verificar (`07-revisor-riesgo:revisor-riesgo-02`).
+**Destino:** `spec/reintento-sin-aislamiento-en-lote`, `spec/como-hoy-sin-definir`, `metodo/medir-premisa-antes-de-construir`
+y `factory/redactor-sin-edit` al buzón; issues pedidos con las preguntas de RF-23/RF-28 y del aviso de un pago sin empresa;
+al PR de reglas, la fila del cobro en el índice con su pregunta de batería.
+
+### 2026-12-29 — Tarea #92 · Cobro: una sola suscripción viva por empresa y corte cierto al cancelar
+**Contexto:** una sola regla de «suscripción viva» y de la pasarela que la cobra (`plataforma/suscripciones.ts`), usada por
+los cambios de plan, la baja y la consola; la baja cancela en la pasarela antes de borrar; una cuenta por pasarela con su
+período vencido entra en mora. Riesgo alto (cobro, plataforma y avisos), auditoría PASA. Esperó dos horas y media por
+archivos reservados de #82 y #91, y al retomarla la spec se rehízo antes de traer `dev`.
+**Números:** 222,2 min (pruebas 169,7, casi todo en espera; auditoría 12,2; spec 12,1) · gate 1 verde / 0 rojos · revisión
+4 aprobado, 0 cambios, 0 omitidas · otra vuelta del aprobador 0 · retomas 0 · esperas 3 · 0 relanzados · capturas 13
+válidas, 0 inválidas · 26 ítems · 4 «no encontrado» · 0 fugas en las capturas (1 contada en el barrido).
+**Inconvenientes:**
+- `factory/retomar-sin-traer-integracion` (severidad alta): al retomar la espera, «respuestas» dio RESPEC antes de mezclar
+  `dev` y el redactor reescribió la spec sin ver `cobro/baja.ts` de #90; el constructor midió la premisa y la rama ya traía
+  `dev` (`01-redactor-spec:redactor-spec-01`, `09-director:director-01`, `03-constructor-vuelta1:constructor-01`).
+- `factory/spec-integracion-sin-medir-forma-de-respuesta`: la spec pidió 200 para `POST plataforma/orgs/:id/payments`, que
+  responde 201 desde antes y estaba fuera de alcance; las pruebas esperan 201 (`02-probador-rojo:probador-rojo-01`,
+  `06-aprobador-vuelta1:aprobador-01`, `08-auditor-ciego:auditor-01`).
+- `tests/integracion-sin-origin-csrf` (RO-118, 1 fuga; 2.ª tarea tras #67): las pruebas nuevas de cobro y de la baja mutan
+  con cookie sin `Origin`, así que la protección contra pedidos de otro sitio no se prueba
+  (`05-revisor-seguridad-vuelta1:revisor-seguridad-02`).
+- `spec/suscripcion-viva-sin-definicion` y `spec/respuestas-sin-volver-a-la-spec`: la Spec no define la suscripción viva,
+  ni la mora de 12 días por pasarela, ni el texto del aviso a operadores por esa mora, ni la baja de la cuenta; la spec de
+  la tarea los fijó como supuestos (`01-redactor-spec:redactor-spec-02` a `redactor-spec-05`).
+- `api/marca-pasarela-de-suscripcion`: con Lemon Squeezy el intento guarda su propio id, así que tras un pago manual la
+  pasarela de la suscripción quedaba desconocida; se agregó la marca `proveedorSuscripcion`, que se escribe en
+  `pagoConfirmado` y se borra junto a `suscripcionExterna` (`03-constructor-vuelta1:constructor-03`, `08-auditor-ciego:auditor-02`).
+- `reutilizacion/fila-aviso-duplicada`: `contratar.ts` sigue decidiendo con el proveedor del último pago, no con la regla
+  nueva; fuera de alcance, lo toma el issue #123 (`05-revisor-codigo-vuelta1:revisor-codigo-01`).
+- Una vez cada una: la consola dice «procesador de pagos» y los avisos nuevos «pasarela» (`ui/termino-doble-pasarela`,
+  `05-revisor-ux-vuelta1:revisor-ux-01`); `riesgo.mjs` no sube a alto un campo nuevo de `interface Suscripcion` en
+  `types.ts` ni un plazo nuevo que depende de la pasarela (`factory/riesgo-tipo-persistido-suscripcion` y
+  `factory/riesgo-plazo-supuesto-pasarela`, `07-revisor-riesgo:revisor-riesgo-02` y `-03`); `pnpm --filter
+  capa_estructura_sass` corre sin error y sin pruebas, porque el paquete se llama `@capabase/estructura`
+  (`comandos/pnpm-filter-nombre-paquete`, `08-auditor-ciego:auditor-03`); la recepción propuso partir un issue con tres RF
+  (`spec/rf-multiples`, `00-recepcion:recepcion-01`).
+**Destino:** `factory/retomar-sin-traer-integracion` al buzón; issue pedido con la pregunta de la suscripción viva y las
+reglas de cobro que no están en la Spec, e issue pedido a código para que las pruebas manden `Origin`; al PR de reglas, la
+línea de RO-118 para quien escribe pruebas, la marca `proveedorSuscripcion` en plataforma-datos y la fila de la suscripción
+viva y de las rutas de cobro en el índice con su pregunta de batería.
+
+### 2026-12-30 — Tarea #93 · Escritura: no cortar textos largos ni generar sin una persona de la operación
+**Contexto:** el núcleo deja de cortar en silencio los textos largos (máximos de 30.000 y 300 caracteres con un 400 al
+pasarlos y un aviso al leerlos) y no deja aprobar ni generar si una persona de la operación no tiene su etiqueta en la
+matriz (`requiredPeople` en `lib/pack.ts` del jurídico); la revisión conserva lo escrito tras un guardado rechazado.
+Riesgo alto (motor, plantillas y el pack del jurídico), auditoría PASA, PR #124. Esperó casi cuatro horas por archivos
+reservados de #82 y #89 a #92.
+**Números:** 371,1 min (pruebas 237,1, casi todo en espera; construcción 57,1; gate 24,6) · gate 3 verdes / 0 rojos ·
+revisión 5 aprobado, 7 cambios, 0 omitidas · otra vuelta del aprobador 2 · retomas 0 · esperas 5 · 0 relanzados ·
+capturas 27 válidas, 0 inválidas · 62 ítems · 7 «no encontrado» · 0 fugas en las capturas (1 contada en el barrido).
+**Inconvenientes:**
+- `ui/borrador-sin-guardar-no-bloquea` (severidad alta, vuelta 1 del aprobador): la spec pidió conservar el borrador tras
+  un 400 y nadie dijo qué pasa con «Aprobar y generar», que quedó habilitado con un valor en pantalla que no se guardó y
+  con el pie diciendo «Cambios guardados» (`06-aprobador-vuelta1:aprobador-01`, `05-revisor-ui-vuelta1:revisor-ui-01`,
+  `05-revisor-ux-vuelta1:revisor-ux-01`, `05-revisor-codigo-vuelta1:revisor-codigo-01`, `08-auditor-ciego:auditor-02`).
+- `ui/error-deshabilita-reintento` (1 fuga de la Regla D, vuelta 2 del aprobador): el pendiente de la vuelta 1
+  deshabilitó la casilla «Confirmar» por cualquier error de guardado; cuando falló la propia confirmación no quedó cómo
+  reintentar hasta recargar. Se ató el bloqueo a «hay un valor sin guardar» (`06-aprobador-vuelta2:aprobador-01`,
+  `05-revisor-ux-vuelta2:revisor-ux-01`, `05-revisor-ui-vuelta2:revisor-ui-01`, `09-director:director-01`).
+- `ui/error-huerfano-bloquea`: el error de un campo apagado (fiador) o de una tarjeta desmontada seguía bloqueando aprobar
+  y generar sin fila donde corregirlo (`06-aprobador-vuelta2:aprobador-02`, `05-revisor-codigo-vuelta2:revisor-codigo-02`,
+  `05-revisor-codigo-vuelta3:revisor-codigo-01`). `ui/aviso-persistente-sin-limpieza` (2.ª tarea tras #67): la nota de
+  lectura larga no se quitaba al acortar el valor (`05-revisor-codigo-vuelta1:revisor-codigo-02`).
+- `api/lectura-de-archivo-en-ruta-caliente`: leer la matriz Word en cada guardado de la revisión sumó un error sin manejar
+  a rutas que antes no dependían del archivo; se le puso un `try/catch`, pero su log no distingue archivo ausente de Word
+  ilegible (`api/log-sin-causa`) (`05-revisor-seguridad-vuelta1:revisor-seguridad-01`, `06-aprobador-vuelta1:aprobador-02`,
+  `05-revisor-seguridad-vuelta2:revisor-seguridad-02`).
+- `factory/pendiente-seguridad-sin-test`: la lógica del núcleo de las vueltas 2 y 3 quedó sin prueba en el repo porque un
+  archivo de prueba fuera de §4 rompe CE1 (`06-aprobador-vuelta2:aprobador-03`, `07-revisor-riesgo:revisor-riesgo-03`,
+  `09-director:director-02`).
+- `spec/maximos-y-personas-fuera-de-spec`: los máximos, el 400, el aviso de lectura larga y el bloqueo por persona sin
+  etiqueta vienen del issue y no están en la Spec; tampoco hay texto para «cambios sin guardar» y el aviso de persona no se
+  recalcula al abrir la revisión (`08-auditor-ciego:auditor-04`, `01-redactor-spec:redactor-spec-01`, `-02`,
+  `06-aprobador-vuelta1:aprobador-03`, `06-aprobador-vuelta3:aprobador-02`).
+- Una vez cada una: las pantallas de revisión borraban el borrador en un `finally` (`ui/borrador-perdido-en-error`,
+  `01-redactor-spec:redactor-spec-03`); al quitar el corte hubo que no volver a medir lo ya guardado
+  (`api/validar-solo-lo-nuevo`, `03-constructor-vuelta1:constructor-03`); `riesgo.mjs` deja bajo un cambio de `lib/pack.ts`
+  que bloquea la generación (`factory/riesgo-pack-bloquea-generacion`, `07-revisor-riesgo:revisor-riesgo-02`); la suite
+  completa de vitest no nombra los archivos de prueba (`tests/vitest-resumen-no-lista-archivos`,
+  `08-auditor-ciego:auditor-01`); el revisor de seguridad leyó por obligación una decisión de un orquestador que este
+  proyecto no tiene (`factory/lectura-obligatoria-sin-plataforma`, `05-revisor-seguridad-vuelta1:revisor-seguridad-03`).
+**Destino:** al PR de reglas, la propuesta RO-121 (un borrador que sobrevive a un error bloquea lo que lee el valor
+guardado, sin quitar el reintento ni sobrevivir a su fila) y la fila de la revisión y los máximos de texto en el índice
+con su pregunta de batería; issue pedido con las preguntas de la Spec; `factory/lectura-obligatoria-sin-plataforma` y
+`tests/vitest-resumen-no-lista-archivos` al buzón.
+
+### 2026-12-30 — Tarea #123 · Cobro: volver a contratar tras un pago manual no deja dos suscripciones
+**Contexto:** `contratar.ts` decide con la regla de la suscripción viva de #92 (`suscripcionViva` y
+`pasarelaDeSuscripcion`) en vez del proveedor del último pago, así que volver a contratar tras un pago manual anula la
+suscripción viva de la otra pasarela. Riesgo alto (`capabase_core/src/cobro/**`), auditoría PASA, PR #125. El gate esperó
+hora y media por un corte de la sesión (límite de uso) y se retomó en otra.
+**Números:** 139 min (gate 110,9, casi todo en espera del relevo; auditoría 8,2) · gate 1 verde / 0 rojos · revisión 2
+aprobado, 0 cambios, 0 omitidas · otra vuelta del aprobador 0 · retomas 0 · esperas 1 · 1 relanzado · capturas 11
+válidas, 0 inválidas · 20 ítems · 3 «no encontrado» · 0 fugas.
+**Inconvenientes:**
+- `spec/cobro-lemonsqueezy-sin-anular`: con Lemon Squeezy como pasarela viva y elegida, contratar desde impago no anula nada
+  (su adaptador no trae `anular`) y la baja sí cancela; la baja da 409 con intentos sin pagar de otro proveedor y
+  contratar los ignora; y la regla de anular al volver a contratar vive en una respuesta de #63, no en RF-21
+  (`01-redactor-spec:redactor-spec-01` a `-03`, `05-revisor-seguridad-vuelta1:revisor-seguridad-03`,
+  `06-aprobador-vuelta1:aprobador-01`). Quedan para el responsable.
+- `entorno/node-modules-desfasado` (y `entorno/node-modules-anidado`): al retomar en otra sesión, `node_modules` venía
+  atrasado y el typecheck del jurídico falló por `@sentry/nextjs`; `pnpm install --frozen-lockfile` lo arregló (FA-138).
+  Una captura anterior lo dio por ausente mirando solo la raíz, cuando pnpm lo instala en la carpeta de la app
+  (`02-probador-rojo:probador-rojo-01`, `03-constructor-vuelta1:constructor-02`, `04-probador-gate-vuelta1:probador-gate-01`,
+  `09-director:director-01`).
+- `api/irreversible-externo-sin-traza` (5.ª tarea): `marcarAnulado` solo marca intentos, así que una suscripción viva sin
+  intento se anula en la pasarela sin dejar marca (`05-revisor-codigo-vuelta1:revisor-codigo-01`).
+- `spec/nivel-riesgo-esperado`: la recepción previó riesgo bajo para `cobro/**`, que `riesgo.reglas_proyecto` marca alto;
+  la spec lo corrigió y el revisor de riesgo lo confirmó con la regla (`01-redactor-spec:redactor-spec-04`,
+  `07-revisor-riesgo:revisor-riesgo-01`).
+- Una vez cada una: en la nube, `git fetch origin dev` puede no crear `origin/dev` y el fetch con refspec sí
+  (`git/fetch-sin-ref-remota`, `08-auditor-ciego:auditor-01`); el núcleo usa nombres en español y la skill pide «código en
+  inglés» (`spec/nombres-codigo-espanol-capa-estructural`, 3.ª tarea, `08-auditor-ciego:auditor-03`); el índice no dice
+  dónde vive la regla de anular al contratar (`brain/cobro-sin-adr`, `00-recepcion:recepcion-01`).
+**Destino:** al PR de reglas, la propuesta RO-122 (una escritura irreversible en una pasarela deja su rastro en la base)
+y la regla de anular al contratar en la fila del cobro del índice con su pregunta de batería; issue pedido con P1, P2 y
+RF-21; `entorno/node-modules-anidado` y `git/fetch-sin-ref-remota` al buzón.
