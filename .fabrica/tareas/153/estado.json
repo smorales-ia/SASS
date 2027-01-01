@@ -2,8 +2,8 @@
   "id": "153",
   "titulo": "Enlace de alta de operador: nunca en el log y en la respuesta solo fuera de producción (RF-14)",
   "rama": "fabrica/153-enlace-alta-operador-log",
-  "etapa": "pruebas",
-  "vueltas": 0,
+  "etapa": "construccion",
+  "vueltas": 1,
   "riesgo": null,
   "bloqueo": null,
   "espera": null,
@@ -36,6 +36,12 @@
       "etapa": "pruebas",
       "resultado": "reanudada",
       "fecha": "2027-01-01T22:23:12.432Z",
+      "sesion": "cse_012gisQPdkCFD8WUxEsZcRGw"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "rojo",
+      "fecha": "2027-01-01T22:25:16.917Z",
       "sesion": "cse_012gisQPdkCFD8WUxEsZcRGw"
     }
   ],

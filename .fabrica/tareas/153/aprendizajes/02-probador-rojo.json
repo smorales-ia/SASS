@@ -1,0 +1,33 @@
+{
+  "version": 3,
+  "issue": 153,
+  "agente": "probador-rojo",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2027-01-01T22:30:00Z",
+  "paso": "pruebas",
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "util": "si" },
+      { "ruta": "capabase_core/test/operadores.test.ts", "util": "si" },
+      { "ruta": "capabase_core/src/plataforma/operadores.ts", "seccion": "arrancar, enviarAlta, invitar", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "probador-rojo-01",
+      "tipo": "leccion",
+      "resumen": "Los casos de RF-14 nuevos fallan en C1, C2 y C4 contra el código actual; C3, C5 y C6 son guardas que ya pasan.",
+      "firma": "tests/rf14-enlace-en-log-rojo",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-14"],
+      "evidencia": [
+        { "ruta": "capabase_core/test/operadores.test.ts", "extracto": "pnpm exec vitest run test/operadores.test.ts test/operadores-correo-real.test.ts -> Tests 3 failed | 33 passed (36)" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}
