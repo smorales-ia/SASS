@@ -2,15 +2,15 @@
   "id": "134",
   "titulo": "[decisión] ¿Llevamos a la Especificación lo que respondiste en las tandas #18, #22 y #27?",
   "rama": "fabrica/134-especificacion-respuestas-tandas",
-  "etapa": "bloqueada",
+  "etapa": "recepcion",
   "vueltas": 0,
   "riesgo": null,
-  "bloqueo": {
-    "etapa": "recepcion",
-    "motivo": "recepcion: decisión de producto — ¿llevamos a la Especificación las respuestas que dio smorales-ia en las tandas #18, #22 y #27? El issue es una pregunta sin RF/RN ni § que construir",
-    "fecha": "2027-01-01T17:56:58.322Z"
+  "bloqueo": null,
+  "espera": {
+    "motivo": "relevo de sesión · desbloqueada: el responsable respondió en el texto del issue (sección Respuestas): sí",
+    "desde": "2027-01-01T18:07:14.296Z",
+    "ultima": "2027-01-01T18:07:14.296Z"
   },
-  "espera": null,
   "historial": [
     {
       "etapa": "recepcion",
@@ -23,6 +23,23 @@
       "resultado": "BLOQUEADO: recepcion: decisión de producto — ¿llevamos a la Especificación las respuestas que dio smorales-ia en las tandas #18, #22 y #27? El issue es una pregunta sin RF/RN ni § que construir",
       "fecha": "2027-01-01T17:56:58.322Z",
       "sesion": "cse_012gisQNa3ukpgdadVUR9UqY"
+    },
+    {
+      "etapa": "recepcion",
+      "resultado": "desbloqueada: el responsable respondió en el texto del issue (sección Respuestas): sí",
+      "fecha": "2027-01-01T18:07:14.296Z",
+      "sesion": "cse_012gisQL9Fc1k3RGpJijjx5e"
+    }
+  ],
+  "desbloqueos": [
+    {
+      "fecha": "2027-01-01T18:07:14.296Z",
+      "arreglo": "el responsable respondió en el texto del issue (sección Respuestas): sí",
+      "bloqueo": {
+        "etapa": "recepcion",
+        "motivo": "recepcion: decisión de producto — ¿llevamos a la Especificación las respuestas que dio smorales-ia en las tandas #18, #22 y #27? El issue es una pregunta sin RF/RN ni § que construir",
+        "fecha": "2027-01-01T17:56:58.322Z"
+      }
     }
   ]
 }
