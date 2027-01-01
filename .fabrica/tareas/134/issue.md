@@ -6,7 +6,7 @@
 
 - **Etiquetas:** fabrica, origen:bibliotecario, decision-de-producto
 - **Puso la etiqueta `fabrica`:** smorales-ia
-- **Recibido:** 2027-01-01T17:56:12Z
+- **Recibido:** 2027-01-01T18:07:33Z
 
 ## Cuerpo (literal, sin resumir ni corregir; solo sin RUT, correos ni teléfonos)
 
@@ -24,4 +24,7 @@ Pregunta: ¿quieres que una tarea actualice la Especificación con esas respuest
 ---
 **Es una pregunta de producto para ti.** Responde en un comentario; la decisión entra primero a la Spec.
 No le pongas `fabrica` hasta que la decisión esté en la Spec.
+
+## Respuestas
+Sí. Que una tarea de la fábrica actualice la Especificación con las respuestas que di en los issues de las tandas #18, #22 y #27: límites, plazos de conservación, textos de error, quién ve el historial de cobros, días de prueba y textos de la bienvenida. Donde una respuesta choque con otra o no esté clara, que quede como supuesto escrito y yo lo corrijo en la revisión.
 ```

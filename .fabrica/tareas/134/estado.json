@@ -6,11 +6,7 @@
   "vueltas": 0,
   "riesgo": null,
   "bloqueo": null,
-  "espera": {
-    "motivo": "relevo de sesión · desbloqueada: el responsable respondió en el texto del issue (sección Respuestas): sí",
-    "desde": "2027-01-01T18:07:14.296Z",
-    "ultima": "2027-01-01T18:07:14.296Z"
-  },
+  "espera": null,
   "historial": [
     {
       "etapa": "recepcion",
@@ -28,6 +24,12 @@
       "etapa": "recepcion",
       "resultado": "desbloqueada: el responsable respondió en el texto del issue (sección Respuestas): sí",
       "fecha": "2027-01-01T18:07:14.296Z",
+      "sesion": "cse_012gisQL9Fc1k3RGpJijjx5e"
+    },
+    {
+      "etapa": "recepcion",
+      "resultado": "reanudada",
+      "fecha": "2027-01-01T18:07:28.921Z",
       "sesion": "cse_012gisQL9Fc1k3RGpJijjx5e"
     }
   ],
