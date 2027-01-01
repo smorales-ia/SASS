@@ -1,6 +1,7 @@
 "use client";
 
-import { CalendarClock, CalendarX, RotateCcw } from "lucide-react";
+import Link from "next/link";
+import { CalendarClock, CalendarX, Download, RotateCcw } from "lucide-react";
 
 import type { Cuenta, MotivoSuspension } from "@capabase/core/client";
 import { Alerta } from "../../comun/alerta";
@@ -42,10 +43,15 @@ export interface PlanActualProps {
   onReanudar?: () => Promise<void>;
   /** Abre el diálogo de cancelación. Sin ella (quien no es admin), no se muestra el botón. */
   onAbrirCancelar?: () => void;
+  /**
+   * Ruta de «Tus datos» en Privacidad (RF-38). Con la cuenta suspendida o con una cancelación en curso, la tarjeta
+   * enlaza ahí para descargarlos (RF-39). Sin ella (quien no es admin), no se muestra el enlace.
+   */
+  datosHref?: string;
 }
 
 /** Tarjeta del plan actual: nombre, estado, precio, período y las acciones de cancelar o reanudar. */
-export function PlanActual({ productName, cuenta, onReanudar, onAbrirCancelar }: PlanActualProps) {
+export function PlanActual({ productName, cuenta, onReanudar, onAbrirCancelar, datosHref }: PlanActualProps) {
   const reanudar = useAccion<void>(onReanudar ?? (async () => {}));
   const { plan, estado } = cuenta;
   const periodo = textoPeriodo(cuenta);
@@ -54,6 +60,7 @@ export function PlanActual({ productName, cuenta, onReanudar, onAbrirCancelar }:
   const mostrarCancelar = Boolean(onAbrirCancelar) && enCurso && !cuenta.cancelarAlFinal;
   // con un medio de pago que no deshace la cancelación (RF-43 · P0) no se ofrece reanudar
   const puedeReanudar = Boolean(onReanudar) && !cuenta.sinReanudar;
+  const enlaceDatos = datosHref && (estado === "suspendida" || cuenta.cancelarAlFinal) ? datosHref : null;
 
   return (
     <section
@@ -97,7 +104,7 @@ export function PlanActual({ productName, cuenta, onReanudar, onAbrirCancelar }:
         </p>
       ) : null}
 
-      {terminaEl || estado === "suspendida" ? (
+      {terminaEl || estado === "suspendida" || enlaceDatos ? (
         <div className="flex flex-col gap-3 border-t border-border p-5 sm:px-6">
           {estado === "suspendida" ? (
             <Alerta tono="destructive" titulo="Tu cuenta está suspendida">
@@ -128,6 +135,14 @@ export function PlanActual({ productName, cuenta, onReanudar, onAbrirCancelar }:
                 ? "Después de esa fecha tu cuenta queda en solo lectura. Podrás contratar de nuevo cuando termine el período pagado."
                 : "Después de esa fecha tu cuenta queda en solo lectura. Reanúdalo para seguir con el mismo plan."}
             </Alerta>
+          ) : null}
+          {enlaceDatos ? (
+            <Button asChild variant="outline" className="h-10 w-full sm:w-auto sm:self-start">
+              <Link href={enlaceDatos}>
+                <Download aria-hidden="true" />
+                Descargar tus datos
+              </Link>
+            </Button>
           ) : null}
           <MensajeError mensaje={reanudar.error} />
         </div>

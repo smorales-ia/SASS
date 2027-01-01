@@ -19,7 +19,6 @@ import {
   DialogoCambiarPlan,
   DialogoCancelar,
   DialogoContratar,
-  DialogoInstrucciones,
   HistorialDeCobros,
   PlanActual,
   PlanActualSkeleton,
@@ -31,6 +30,8 @@ import { formatoFechaLarga } from "../lib/formato";
 
 const EMPRESA_HREF = "/configuracion/empresa";
 const EQUIPO_HREF = "/configuracion/equipo";
+// «Tus datos» (RF-38) vive en Privacidad; solo el admin lo ve allí, por eso solo su tarjeta enlaza (RF-39)
+const PRIVACIDAD_HREF = "/configuracion/privacidad";
 
 async function cargar() {
   const [sesion, pack, cuenta] = await Promise.all([api.me(), api.pack(), api.account()]);
@@ -117,11 +118,6 @@ function PlanAdmin({
   const [contratar, setContratar] = React.useState<Eleccion>({ open: false, plan: null });
   const [cambiar, setCambiar] = React.useState<Eleccion>({ open: false, plan: null });
   const [cancelarAbierto, setCancelarAbierto] = React.useState(false);
-  const [instrucciones, setInstrucciones] = React.useState<{ open: boolean; plan: Plan | null; texto: string }>({
-    open: false,
-    plan: null,
-    texto: "",
-  });
 
   // Con la cuenta en curso, cualquier plan se cambia; en prueba o suspendida se contrata (ninguno es «Tu plan»). Si el
   // servidor dice que se puede volver a contratar (la pasarela canceló la suscripción pagada), también se contrata.
@@ -129,16 +125,11 @@ function PlanAdmin({
   // Sin leer aún el perfil (o si falló la lectura) se deja seguir: el núcleo igual responde 400 si faltan datos.
   const completo = perfil.estado.tipo === "listo" ? perfilCompleto(perfil.estado.datos) : true;
 
+  // «Contactar» de un plan sin precio llega aquí también: en prueba o suspendida abre el diálogo de contratar en modo
+  // pago manual, que confirma antes de enviar el pedido a los operadores (RF-39, ADR-010)
   function elegir(plan: Plan) {
     if (enCurso) setCambiar({ open: true, plan });
     else setContratar({ open: true, plan });
-  }
-
-  /** Plan sin precio en prueba o suspendida: se contrata directo y se muestran las instrucciones del pago manual. */
-  async function contactar(plan: Plan) {
-    const inicio = await api.subscribe(plan.id);
-    if (inicio.tipo === "redirigir") window.location.assign(inicio.url);
-    else setInstrucciones({ open: true, plan, texto: inicio.texto });
   }
 
   return (
@@ -152,6 +143,7 @@ function PlanAdmin({
           void recargarCuenta();
         }}
         onAbrirCancelar={() => setCancelarAbierto(true)}
+        datosHref={PRIVACIDAD_HREF}
       />
       {cuenta.limites ? <UsoDelPlan uso={cuenta.uso} limites={cuenta.limites} jobNounPlural={jobNounPlural} /> : null}
 
@@ -164,7 +156,6 @@ function PlanAdmin({
         error={planes.estado.tipo === "error" ? planes.estado.mensaje : null}
         onReintentar={planes.recargar}
         onElegir={elegir}
-        onContactar={enCurso ? undefined : contactar}
       />
 
       <HistorialDeCobros
@@ -188,13 +179,6 @@ function PlanAdmin({
         empresaHref={EMPRESA_HREF}
         jobNounPlural={jobNounPlural}
         onContratar={(plan) => api.subscribe(plan.id)}
-      />
-
-      <DialogoInstrucciones
-        open={instrucciones.open}
-        onOpenChange={(open) => setInstrucciones((i) => ({ ...i, open }))}
-        plan={instrucciones.plan}
-        texto={instrucciones.texto}
       />
 
       <DialogoCambiarPlan

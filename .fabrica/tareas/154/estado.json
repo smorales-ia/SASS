@@ -2,7 +2,7 @@
   "id": "154",
   "titulo": "«Contactar» con confirmación en Configuración › Plan y enlace a «Tus datos» (RF-39, RF-38)",
   "rama": "fabrica/154-contactar-confirmacion-plan-datos",
-  "etapa": "construccion",
+  "etapa": "gate",
   "vueltas": 1,
   "riesgo": null,
   "bloqueo": null,
@@ -30,6 +30,12 @@
       "etapa": "pruebas",
       "resultado": "rojo",
       "fecha": "2027-01-01T22:24:13.680Z",
+      "sesion": "cse_012gisQNZd88AxaRY9hXSeEQ"
+    },
+    {
+      "etapa": "construccion",
+      "resultado": "ok",
+      "fecha": "2027-01-01T22:28:31.162Z",
       "sesion": "cse_012gisQNZd88AxaRY9hXSeEQ"
     }
   ],
