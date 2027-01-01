@@ -6,7 +6,11 @@
   "vueltas": 2,
   "riesgo": null,
   "bloqueo": null,
-  "espera": null,
+  "espera": {
+    "motivo": "relevo de sesión · corte: límite de uso · reset 2027-01-02T03:00:00.000Z",
+    "desde": "2027-01-01T22:36:40.813Z",
+    "ultima": "2027-01-01T22:36:40.813Z"
+  },
   "historial": [
     {
       "etapa": "recepcion",
@@ -54,6 +58,12 @@
       "etapa": "aprobacion",
       "resultado": "otra_vuelta 2",
       "fecha": "2027-01-01T22:33:51.433Z",
+      "sesion": "cse_012gisQMAoQLe3FresWREAdF"
+    },
+    {
+      "etapa": "construccion",
+      "resultado": "en espera: relevo de sesión · corte: límite de uso · reset 2027-01-02T03:00:00.000Z",
+      "fecha": "2027-01-01T22:36:40.813Z",
       "sesion": "cse_012gisQMAoQLe3FresWREAdF"
     }
   ],
