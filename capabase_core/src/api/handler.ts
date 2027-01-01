@@ -641,7 +641,8 @@ export function createHandlers(app: Capabase): { GET: Handler; POST: Handler; PA
       return json(await app.listJobs(s, { ...filtrosDeLista(q), page: Number(q.get("page") ?? 1), pageSize: Number(q.get("pageSize") ?? 20) }));
     },
     "POST jobs": async ({ req, s }) => json(await app.createJob(s, await body(req)), 201),
-    "GET jobs/:id": async ({ s, p }) => json(await app.getJob(s, p.id)),
+    // tarea #95: abrir la revisión trae lo que depende de la matriz con la vigente de este momento (sin guardar)
+    "GET jobs/:id": async ({ s, p }) => json(await app.openJob(s, p.id)),
     "PATCH jobs/:id": async ({ req, s, p }) => json(await app.updateJob(s, p.id, await body(req))),
     "DELETE jobs/:id": async ({ s, p }) => (await app.deleteJob(s, p.id), json({ ok: true })),
     // #66 RF-72: plazos de un trabajo (leer, todo rol; guardar, editor con la cuenta activa antes de buscar) y próximos 14 días

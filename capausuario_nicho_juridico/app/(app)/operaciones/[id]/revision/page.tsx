@@ -25,6 +25,7 @@ import { useSession } from "@/components/session-provider";
 import { currentValues, toEditable, toSubmit, type PackField } from "@/lib/field-values";
 import { errorMessage } from "@/lib/format";
 import { ordenarPorNivel } from "@/lib/nivel-lectura";
+import { separarPorMatriz } from "@/lib/revision-grupos";
 import { useJob } from "@/lib/use-job";
 import { useMediaQuery } from "@/lib/use-media-query";
 import { useResource } from "@/lib/use-resource";
@@ -159,13 +160,12 @@ function Review({ job, setJob }: { job: Job; setJob: (j: Job) => void }) {
   const warningIssues = job.issues.filter((i) => i.level !== "error");
   const readOnly = !canEdit;
 
-  const groupMap = new Map<string, PackField[]>();
-  for (const f of activeFields) {
-    const g = f.group ?? "Otros datos";
-    if (!groupMap.has(g)) groupMap.set(g, []);
-    groupMap.get(g)!.push(f);
-  }
-  const groups = [...groupMap.entries()];
+  // tarea #95: lo que la matriz vigente no usa sale de sus grupos y va aparte, con la misma fila editable
+  const { grupos, fueraDeMatriz } = separarPorMatriz(activeFields, job.unusedFields);
+  const secciones: Array<{ id: string; title: string; list: PackField[] }> = [
+    ...grupos.map(([g, list]) => ({ id: g, title: g, list })),
+    ...(fueraDeMatriz.length ? [{ id: "fuera-de-matriz", title: "Tu matriz no usa estos datos", list: fueraDeMatriz }] : []),
+  ];
 
   /** Encola un guardado para que las respuestas lleguen en orden; la promesa devuelta falla si falla el guardado */
   const encolar = useCallback(
@@ -373,7 +373,7 @@ function Review({ job, setJob }: { job: Job; setJob: (j: Job) => void }) {
               </div>
             </div>
 
-            {groups.map(([group, list]) => {
+            {secciones.map(({ id: group, title, list }) => {
               const shown = onlyPending ? list.filter((f) => pendingKeys.includes(f.key) || job.issues.some((i) => i.field === f.key && i.level === "error") || !!saveErrors[f.key]) : list;
               if (!shown.length) return null;
               const groupPending = list.filter((f) => pendingKeys.includes(f.key)).length;
@@ -381,7 +381,7 @@ function Review({ job, setJob }: { job: Job; setJob: (j: Job) => void }) {
                 <section key={group} aria-labelledby={`grp-${group}`} className="space-y-3">
                   <div className="flex items-baseline justify-between gap-2 border-b border-border pb-2">
                     <h2 id={`grp-${group}`} className="text-lg font-bold text-primary">
-                      {group}
+                      {title}
                     </h2>
                     {groupPending ? (
                       <span className="text-xs font-semibold text-warning">{groupPending} por confirmar</span>
