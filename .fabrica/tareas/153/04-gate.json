@@ -1,0 +1,14 @@
+{
+  "ok": true,
+  "sha": "d8ea06fb6e6485cfa102caca1627ae8d177c35d4",
+  "pasos": [
+    { "nombre": "typecheck", "ok": true, "resumen": "tsc --noEmit sin errores en capabase_core, capa_estructura_sass, capausuario_nicho_generico y capausuario_nicho_juridico" },
+    { "nombre": "lint", "ok": true, "resumen": "0 errores, 7 avisos de deuda conocida (no-unused-vars en tests del nicho juridico: reportes.test.ts, segundo-comprador.test.ts, cierre4/5-integracion.test.ts, envio-notaria.test.ts)" },
+    { "nombre": "test", "ok": true, "resumen": "TZ=UTC · core 1633/1633 (140 archivos) · estructura 348/348 · generico 14/14 · juridico 226/226" },
+    { "nombre": "test:hooks", "ok": true, "resumen": "node --test: 1052 pruebas, 1025 pass, 0 fail, 27 skipped" },
+    { "nombre": "brain:check", "ok": true, "resumen": "0 errores en ERRORES (0); avisos de tamaño en agentes y CLAUDE.md de hooks (deuda conocida, no cuentan)" },
+    { "nombre": "spec:check", "ok": true, "resumen": "spec-mapa al día (sha 8b3ac8c14e8d50b4); 127 archivos revisados, 0 errores, 0 avisos" },
+    { "nombre": "build", "ok": true, "resumen": "pnpm -r build terminó sin error en las 4 piezas (rutas de nicho juridico compiladas)" }
+  ],
+  "fecha": "2027-01-01T22:35:09Z"
+}
