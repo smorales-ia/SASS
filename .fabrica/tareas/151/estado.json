@@ -6,11 +6,7 @@
   "vueltas": 0,
   "riesgo": null,
   "bloqueo": null,
-  "espera": {
-    "motivo": "relevo de sesión · desbloqueada: el responsable respondió en el texto del issue (## Respuestas): «no disponible» = más de 24 horas seguidas por causa nuestra; texto literal de la Ley 21.719; sin subir versión; sin USD; piso del tope en ______",
-    "desde": "2027-01-01T22:21:08.134Z",
-    "ultima": "2027-01-01T22:21:08.134Z"
-  },
+  "espera": null,
   "historial": [
     {
       "etapa": "recepcion",
@@ -28,6 +24,12 @@
       "etapa": "recepcion",
       "resultado": "desbloqueada: el responsable respondió en el texto del issue (## Respuestas): «no disponible» = más de 24 horas seguidas por causa nuestra; texto literal de la Ley 21.719; sin subir versión; sin USD; piso del tope en ______",
       "fecha": "2027-01-01T22:21:08.134Z",
+      "sesion": "cse_012gisQP6AQHjnBPm7xRKYgd"
+    },
+    {
+      "etapa": "recepcion",
+      "resultado": "reanudada",
+      "fecha": "2027-01-01T22:21:31.616Z",
       "sesion": "cse_012gisQP6AQHjnBPm7xRKYgd"
     }
   ],
