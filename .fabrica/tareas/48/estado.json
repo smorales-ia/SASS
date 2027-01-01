@@ -2,7 +2,7 @@
   "id": "48",
   "titulo": "[lección a código] Juntar en un solo lugar el cálculo del día en Santiago, copiado cuatro veces",
   "rama": "fabrica/48-calculo-dia-santiago-unico",
-  "etapa": "pr",
+  "etapa": "cerrada",
   "vueltas": 1,
   "riesgo": "bajo",
   "bloqueo": null,
@@ -66,6 +66,12 @@
       "etapa": "auditoria",
       "resultado": "PASA",
       "fecha": "2027-01-01T18:07:31.893Z",
+      "sesion": "cse_012gisQNY3NFzxioFqnm4oUC"
+    },
+    {
+      "etapa": "pr",
+      "resultado": "https://github.com/smorales-ia/SASS/pull/141",
+      "fecha": "2027-01-01T18:09:22.356Z",
       "sesion": "cse_012gisQNY3NFzxioFqnm4oUC"
     }
   ],
