@@ -1,20 +1,13 @@
 {
   "revisor": "ui",
-  "veredicto": "cambios",
+  "veredicto": "aprobado",
   "hallazgos": [
-    {
-      "severidad": "media",
-      "archivo": "capausuario_nicho_juridico/app/(app)/mantenedores/page.tsx",
-      "linea": 299,
-      "detalle": "El Select de un enum opcional no permite volver a dejarlo vacío (Radix no tiene opción sin valor). En Mutuarias, si cambia el representante y no se conoce su tratamiento o estado civil, quedan los de la persona anterior y la escritura concuerda «doña»/«casada» con quien no corresponde; antes de guardar se puede cancelar, después no hay forma de borrarlos. Los campos de texto vecinos sí se vacían. El constructor lo anotó como fuera de alcance, pero el control lo agrega este diff y el archivo está en §4. Verificado en el código, sin foto.",
-      "sugerencia": "Si el campo no es required, agregar un SelectItem con centinela (p. ej. «Sin dato») que guarde \"\", como SIN_ITEM en operaciones/nueva/page.tsx."
-    },
     {
       "severidad": "baja",
       "archivo": "capausuario_nicho_juridico/app/(app)/operaciones/lote/page.tsx",
       "linea": 248,
-      "detalle": "Sin cambio en el archivo, pero por el requires nuevo del pack el lote muestra ahora «Banco alzante» y «Apoderado» con el placeholder «Elige …», sin «Sin {rótulo}»: parecen obligatorios y, una vez elegidos, no se pueden quitar. El botón no los exige (grupoListo). La spec dice que el lote no cambia (§3 NO): decide el aprobador.",
-      "sugerencia": "En una tarea aparte (o si el aprobador amplía §4), repetir en el lote el patrón «Sin {rótulo}» para r.required === false."
+      "detalle": "Por el requires nuevo del pack, el lote muestra «Banco alzante» y «Apoderado» con el placeholder «Elige …», sin «Sin {rótulo}»: parecen obligatorios y, una vez elegidos, no se pueden quitar. El botón no los exige. La spec dice que el lote no cambia; el aprobador lo mandó a Pendientes del PR.",
+      "sugerencia": "En la tarea aparte ya anotada, repetir en el lote el patrón «Sin {rótulo}» para r.required === false."
     },
     {
       "severidad": "baja",
@@ -33,7 +26,7 @@
     {
       "severidad": "baja",
       "archivo": "capausuario_nicho_juridico/app/(app)/mantenedores/page.tsx",
-      "linea": 302,
+      "linea": 304,
       "detalle": "El disparador mide 36 px (h-9), bajo los 44 px de toque a 375 px. Es igual a los Input vecinos y a field-row.tsx (patrón previo).",
       "sugerencia": "Sin cambio en esta tarea; si se sube, hacerlo en todos los controles del formulario."
     }

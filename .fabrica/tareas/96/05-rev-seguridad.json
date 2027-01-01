@@ -5,9 +5,9 @@
     {
       "severidad": "baja",
       "archivo": "capabase_core/src/engine/capabase.ts",
-      "linea": 2937,
-      "detalle": "`vacioOpcional` (`blankOk` y sin valor) se evalúa antes que `!!f.required && !st.value` y que `humanReview`: un `FieldDef` que lleve a la vez `blankOk: true` y `required: true` (o `humanReview: true`) quedaría vacío sin pedir confirmación, y el tipo (`types.ts:55-60`) no lo impide. Hoy ningún campo del pack combina las dos marcas (los 27 de la tabla, `alzante.*`, `apoderado.*`, `mutuaria.representante*` y `DEL_PROYECTO` van sin `required`), así que no hay riesgo en esta rama; es una deuda que el próximo pack pagaría sin aviso.",
-      "sugerencia": "Dejar dicho en el comentario de `blankOk` (`types.ts:56-59`) que no se combina con `required` ni con `humanReview`, o hacer que `vacioOpcional` no aplique cuando `f.required` es verdadero: `const vacioOpcional = !!f.blankOk && !f.required && !st.value;`. Opcional; no frena la tarea."
+      "linea": 325,
+      "detalle": "`vacioOpcional(f, value)` (`blankOk` y sin valor) se evalúa antes que `required` y `humanReview` en las dos líneas que calculan `requiresConfirmation` (`:2938` al leer y `:3040` tras `reviewFields`): un `FieldDef` con `blankOk: true` y a la vez `required: true` o `humanReview: true` queda vacío sin pedir confirmación, y el tipo (`types.ts:51-55`) no lo impide. En esta vuelta la prueba nueva de C2 (`capabase_core/test/campos-respaldo.test.ts:24,131`, campo `x.d` con `blankOk` + `required`) fija ese comportamiento como contrato. Hoy ningún campo del pack combina las marcas (los 27 de la tabla, `alzante.*`, `apoderado.*`, `mutuaria.representante*` y `DEL_PROYECTO` van sin `required`), así que no hay riesgo en esta rama; es una deuda que el próximo pack pagaría sin aviso (ADR-010).",
+      "sugerencia": "Dejar dicho en el comentario de `blankOk` (`types.ts:51-54`) que no se combina con `required` ni con `humanReview`, o excluir `f.required` de `vacioOpcional` y ajustar el caso `x.d` de la prueba. Opcional; no frena la tarea."
     }
   ]
 }
