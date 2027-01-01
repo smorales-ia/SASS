@@ -224,6 +224,9 @@ modelo `modelo-prueba`; datos inventados):
 - **S5 ·** las partes de un documento se cortan en un salto de línea cuando lo hay dentro de los 60.000 caracteres (para
   no partir un dato a la mitad); sin salto, se corta en 60.000. La concatenación de las partes es siempre el texto
   completo (C7).
+- **S6 ·** la tarea sigue sin esperar la reserva de archivos por orden del responsable (smorales-ia, 1-ene-2027, sesión
+  de control): comparte `capabase_core/src/engine/capabase.ts` con #95 y #96, y `capabase_core/README.md` con #96. Si
+  una de ellas entra antes a `dev`, el conflicto se resuelve con `mezcla.mjs` (reanudador.md §1.3).
 
 ## 7. Preguntas abiertas
 - P1 · El pedido junta lectura por grupos, documentos por partes y ajustes del gateway (la recepción propuso partirlo
