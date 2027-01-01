@@ -2,7 +2,7 @@
   "id": "154",
   "titulo": "«Contactar» con confirmación en Configuración › Plan y enlace a «Tus datos» (RF-39, RF-38)",
   "rama": "fabrica/154-contactar-confirmacion-plan-datos",
-  "etapa": "spec",
+  "etapa": "pruebas",
   "vueltas": 0,
   "riesgo": null,
   "bloqueo": null,
@@ -19,6 +19,13 @@
       "resultado": "ok",
       "fecha": "2027-01-01T22:17:48.060Z",
       "sesion": "cse_012gisQNZd88AxaRY9hXSeEQ"
+    },
+    {
+      "etapa": "spec",
+      "resultado": "ok",
+      "fecha": "2027-01-01T22:22:21.467Z",
+      "sesion": "cse_012gisQNZd88AxaRY9hXSeEQ"
     }
-  ]
+  ],
+  "issue_huella": "6657462670a5020c"
 }
