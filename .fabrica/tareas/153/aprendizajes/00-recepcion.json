@@ -1,0 +1,35 @@
+{
+  "version": 3,
+  "agente": "recepcion",
+  "modelo": "claude-haiku-5-5",
+  "fecha": "2027-01-01T22:30:00Z",
+  "paso": "recepcion",
+  "issue": 153,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Carpeta de una tarea, Candado por agente, Contrato de riesgo", "util": "si" },
+      { "ruta": "CLAUDE.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/153/issue.md", "util": "si" },
+      { "ruta": "docs/brain/INDICE.md", "seccion": "Núcleo por carpeta · Reglas de la capa de servidor · Reglas de pruebas", "util": "parcial" },
+      { "ruta": "docs/brain/decisiones/ADR-034-capa-estructural-propia.md", "util": "parcial" },
+      { "ruta": "docs/brain/reglas/capa-servidor.md", "seccion": "RO-118 · RO-122", "util": "parcial" },
+      { "ruta": "docs/brain/reglas/tests.md", "seccion": "RO-119 · RO-120", "util": "parcial" },
+      { "ruta": "docs/brain/spec-mapa.md", "seccion": "RF-14 · RF-26 · RF-30 · RN-09", "util": "si" },
+      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_2.md", "seccion": "líneas 70, 79, 83, 36", "util": "si" },
+      { "ruta": "factory.config.json", "seccion": "commits, interfaces, riesgo.reglas_proyecto", "util": "si" },
+      { "ruta": ".fabrica/plantillas/00-recepcion.md", "util": "si" },
+      { "ruta": ".fabrica/aprendizajes.schema.json", "util": "si" },
+      { "ruta": "capabase_core/src/plataforma/operadores.ts", "seccion": "arrancar, enviarAlta, invitar", "util": "si" },
+      { "ruta": "capabase_core/src/avisos/correo.ts", "seccion": "correoFromEnv", "util": "si" },
+      { "ruta": "capabase_core/src/client-types.ts", "seccion": "InvitacionOperador", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Qué archivo del núcleo decide el enlace de alta de operador y su envío?",
+        "donde_busco": ["docs/brain/INDICE.md (fila «Núcleo por carpeta»)", "Glob capabase_core/src/plataforma/*.ts"],
+        "respuesta_hallada_en": "capabase_core/src/plataforma/operadores.ts por Glob y lectura"
+      }
+    ]
+  },
+  "items": []
+}
