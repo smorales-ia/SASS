@@ -1,0 +1,84 @@
+{
+  "version": 3,
+  "origen": "tarea",
+  "issue": 135,
+  "agente": "revisor-seguridad",
+  "modelo": "claude-fable-5-1",
+  "fecha": "2027-01-01T21:20:00Z",
+  "paso": "revision",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Carpeta de una tarea · Escala de severidad · diff de la tarea", "util": "si" },
+      { "ruta": "CLAUDE.md", "seccion": "Reglas de oro", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/135/01-spec.md", "seccion": "§3 Alcance · §4 Archivos · §6 Riesgos", "util": "si" },
+      { "ruta": ".fabrica/tareas/135/03-construccion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/135/04-gate.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/135/contexto.md", "seccion": "RO que aplican", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-005-doppler-secretos.md", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-004-ambientes-dev-qa-prd.md", "util": "parcial" },
+      { "ruta": ".fabrica/brain/decisiones/DF-001-airtable-cerebro-make-transporte.md", "util": "no" },
+      { "ruta": "docs/brain/reglas/capa-servidor.md", "seccion": "RO-106", "util": "si" },
+      { "ruta": "factory.config.json", "seccion": "riesgo.reglas_proyecto · capabase_core/src/store/**", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-seguridad-01",
+      "tipo": "regla_aplicada",
+      "resumen": "RO-106 se cierra en código: MemoryStore.insert rechaza el id repetido con el mismo Error que FileStore y PostgresStore, y la prueba de contrato corre los tres.",
+      "firma": "tests/contrato-tres-almacenes",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-106"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capabase_core/src/store/file-store.ts", "linea": 166, "extracto": "if (m.has(item.id)) throw new Error(`Duplicado: ${item.id}`);" },
+        { "ruta": "capabase_core/test/store-contrato.test.ts", "linea": 44, "extracto": "describe.each(almacenes)(\"#135 · contrato de %s\", …)" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": "docs/brain/reglas/capa-servidor.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -n \"Duplicado\" capabase_core/src/store/file-store.ts capabase_core/src/store/postgres-store.ts → tres sitios, un mensaje",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-02",
+      "tipo": "puntero_roto",
+      "resumen": "RO-106 sigue diciendo «Hoy no» y cita file-store.ts:143; MemoryStore está en :148 y su insert en :164-169. Con #135 en dev la regla queda vieja hasta que el bibliotecario la cierre.",
+      "firma": "brain/ro-106-desactualizada",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-106"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "docs/brain/reglas/capa-servidor.md", "linea": 7, "extracto": "Hoy no: `MemoryStore.insert` sobrescribe un id repetido (`capabase_core/src/store/file-store.ts:143`)" },
+        { "ruta": "capabase_core/src/store/file-store.ts", "linea": 148, "extracto": "export class MemoryStore implements Store {" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": "docs/brain/reglas/capa-servidor.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "brain:check ya avisa de rutas con línea inexistente; agregar a RO-106 el puntero a capabase_core/test/store-contrato.test.ts como prueba que la sostiene",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-03",
+      "tipo": "leccion",
+      "resumen": "Para un cambio en src/store/** la revisión de seguridad se resuelve midiendo dos cosas: que el test no lea DATABASE_URL ni process.env (PGlite por constructor) y que el almacén tocado no lo instancie ningún src/ fuera de pruebas.",
+      "firma": "tests/store-sin-base-real",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-106", "ADR-029"],
+      "fuga": false,
+      "evidencia": [
+        { "comando": "grep -n \"process.env\\|DATABASE_URL\" capabase_core/src/store/postgres-store.ts capabase_core/test/store-contrato.test.ts", "extracto": "(sin salida)" },
+        { "comando": "grep -rn \"new MemoryStore\" capabase_core/src capausuario_nicho_*/app capausuario_nicho_*/lib", "extracto": "capausuario_nicho_juridico/lib/segundo-comprador.test.ts:60 (solo un test)" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "los dos grep de la evidencia, sobre el diff de cualquier tarea que toque capabase_core/src/store/**",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

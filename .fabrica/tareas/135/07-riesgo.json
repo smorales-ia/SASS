@@ -1,0 +1,26 @@
+{
+  "nivel": "alto",
+  "motivos": [
+    "script: capabase_core/src/store/file-store.ts — alto — capa que escribe la base de todos los SaaS: índices y lecturas en producción (capabase_core/src/store/**)",
+    "juicio: capabase_core/src/store/file-store.ts — alto — sin subida (el script ya da alto): cambio en el núcleo que comparten todos los nichos (skill reglas-proyecto); invierte la conducta de MemoryStore.insert ante un id repetido (+2 líneas, rechaza con «Duplicado: <id>»). MemoryStore no se instancia fuera de pruebas (grep «new MemoryStore» sin coincidencias fuera de test/ y *.test.*), así que no escribe en producción; lo cubre capabase_core/test/store-contrato.test.ts (C1..C6 en los tres almacenes) y el gate corrió la suite completa del núcleo y del jurídico en verde",
+    "juicio: .fabrica/tareas/135/ — bajo — entre el sha del gate (fb00392) y HEAD (3322a82) solo cambiaron informes de la tarea; ningún archivo de código quedó sin probar",
+    "juicio: 06-aprobacion.json — bajo — sin descartes; ningún hallazgo alta abierto ni descartado"
+  ],
+  "auto_merge": false,
+  "script": {
+    "nivel": "alto",
+    "auto_merge": false,
+    "motivos": [
+      {
+        "archivo": "capabase_core/src/store/file-store.ts",
+        "nivel": "alto",
+        "regla": "capa que escribe la base de todos los SaaS: índices y lecturas en producción (capabase_core/src/store/**)"
+      }
+    ],
+    "lineas": 2,
+    "lineas_fabrica": 836,
+    "lineas_tests": 113,
+    "archivos": 21,
+    "confirmacion": null
+  }
+}

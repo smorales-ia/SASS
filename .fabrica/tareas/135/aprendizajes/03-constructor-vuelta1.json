@@ -1,0 +1,59 @@
+{
+  "version": 3,
+  "issue": 135,
+  "agente": "constructor",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2027-01-01T21:00:00Z",
+  "paso": "construccion",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": "docs/brain/reglas/capa-servidor.md", "seccion": "RO-106", "util": "si" },
+      { "ruta": "docs/brain/reglas/tests.md", "seccion": "RO-99", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/135/01-spec.md", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "constructor-01",
+      "tipo": "regla_aplicada",
+      "resumen": "MemoryStore.insert copia el contrato Duplicado de FileStore y PostgresStore; la prueba de contrato de los tres queda en verde",
+      "firma": "tests/contrato-de-almacenes",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-106"],
+      "evidencia": [
+        {
+          "ruta": "capabase_core/src/store/file-store.ts",
+          "linea": 166,
+          "comando": "cd capabase_core && pnpm exec vitest run test/store-contrato.test.ts",
+          "extracto": "Tests  18 passed (18)"
+        }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": "docs/brain/reglas/capa-servidor.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "capabase_core/test/store-contrato.test.ts corre los mismos casos en los tres almacenes",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-02",
+      "tipo": "regla_aplicada",
+      "resumen": "Invertir la conducta de MemoryStore se midió con las dos suites completas antes de cerrar: ninguna prueba dependía de la sobrescritura",
+      "firma": "tests/invertir-comportamiento",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-99"],
+      "evidencia": [
+        {
+          "comando": "pnpm --filter @capabase/core test && pnpm --filter capausuario_nicho_juridico test",
+          "extracto": "core: Tests 1625 passed (1625) · juridico: Tests 226 passed (226)"
+        }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}
