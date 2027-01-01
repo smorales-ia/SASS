@@ -1,9 +1,12 @@
 {
-  "decision": "otra_vuelta",
-  "vuelta": 1,
-  "pendientes": [
-    "[rev-codigo] capabase_core/src/ai/lectura.ts:137 — la lectura por grupos (hasta 1 + 2 x ceil(datos/20) llamadas, 180 s x 3 intentos cada una) corre dentro de un solo paso y no renueva la toma de la cola (PLAZO_TOMA_MS = 15 min, src/cola/cola.ts:27) ni mira la cancelación, que hoy solo revisa step() (src/engine/capabase.ts:2790-2793): agrega a readInGroups un parámetro opcional `beforeAsk?: () => Promise<void>` que se espera FUERA del try (antes de cada intento, porque el catch de lectura.ts:145 se traga todo error); en capabase.ts crea un método privado con las dos primeras comprobaciones de step() (cancelled.has(job.id) → CancelError; trabajoEnCurso de este job y cola.renovar(...) false → CancelError), pásalo como beforeAsk desde extractFields y llámalo antes de cada parte en el bucle por partes de compareRead (capabase.ts:3872), haciendo que el catch de capabase.ts:3884 relance CancelError en vez de convertirlo en aiFound = null — verifica: `grep -n \"beforeAsk\" capabase_core/src/ai/lectura.ts capabase_core/src/engine/capabase.ts` muestra el parámetro, su await fuera del try y su paso desde extractFields; `grep -n \"CancelError\" capabase_core/src/engine/capabase.ts` muestra el relanzamiento en compareRead; `cd capabase_core && pnpm exec vitest run` sigue en verde (lectura-ia.test.ts 18/18)",
-    "[rev-codigo] capabase_core/src/engine/capabase.ts:2869 — el tipo en línea de aiValues repite AiValue (exportado en src/ai/lectura.ts:32): importa AiValue junto a readInGroups y declara `let aiValues: Record<string, AiValue> | null = null;` — verifica: `grep -n \"aiValues: Record<string, AiValue>\" capabase_core/src/engine/capabase.ts` imprime una línea y `grep -n \"value: string | null; source?: string | null\" capabase_core/src/engine/capabase.ts` no imprime nada; `pnpm typecheck` sin errores"
-  ],
-  "descartes": []
+  "decision": "listo",
+  "vuelta": 2,
+  "pendientes": [],
+  "descartes": [
+    {
+      "origen": "rev-seguridad",
+      "hallazgo": "capabase_core/src/engine/capabase.ts:3893 — el cotejo por partes hace una llamada al nivel maxima por cada parte de 60.000 caracteres, sin tope de partes; un .txt de 25 MB (maxFileBytes, capabase.ts:435) son unas 437 llamadas pagadas en una sola petición de compare de un editor autenticado",
+      "razon": "La regla no aplica y queda fuera del alcance SÍ: la spec fija el comportamiento (§3 SÍ «un dato se da por no encontrado solo después de mirar todas las partes», verificado por C9 y C10) y acepta el costo en §6 Riesgo · datos («un cotejo, una por parte»). Poner un tope de partes contradice ese criterio, y cuántas partes se cotejan con IA y cuántas quedan al lector local es una decisión de producto para el responsable (el mismo revisor lo dice). No es fuga de datos ni de secretos, y cada parte renueva la toma y corre de una en una (capabase.ts:3895). Va a «Pendientes» del PR como pedido aparte: tope de caracteres o de partes por cotejo con IA, y anotar el costo en docs/brain/despliegue.md junto a LLM_MAX_TOKENS."
+    }
+  ]
 }

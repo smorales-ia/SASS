@@ -1,0 +1,73 @@
+{
+  "version": 3,
+  "issue": 108,
+  "agente": "aprobador",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2027-01-01T17:50:00Z",
+  "paso": "aprobacion-vuelta-2",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Escala de severidad · §Carril", "util": "si" },
+      { "ruta": ".fabrica/tareas/108/01-spec.md", "seccion": "§3 Alcance · §6 Riesgos", "util": "si" },
+      { "ruta": ".fabrica/tareas/108/03-construccion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/108/04-gate.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/108/05-rev-seguridad.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/108/05-rev-codigo.json", "util": "si" },
+      { "ruta": "capabase_core/src/ai/lectura.ts", "seccion": "readInGroups", "util": "si" },
+      { "ruta": "capabase_core/src/engine/capabase.ts", "seccion": "seguirEnCurso · extractFields · compareRead", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Hay un tope de costo por petición para las llamadas a la IA que dispara una persona (cotejo por partes)?",
+        "donde_busco": [".claude/skills/reglas-proyecto/SKILL.md", ".claude/skills/stack-app/SKILL.md", ".fabrica/tareas/108/01-spec.md"],
+        "respuesta_hallada_en": "Ninguna regla; la spec §6 acepta «un cotejo, una por parte» sin contar el tamaño máximo de archivo (25 MB, capabase.ts:435)"
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "aprobador-01",
+      "tipo": "decision_tomada",
+      "resumen": "Se descarta con razón la media de seguridad sobre el cotejo por partes sin tope: la spec exige mirar todas las partes y el tope es decisión de producto",
+      "sintoma": "El revisor de seguridad subió en la vuelta 2 una media sobre código que ya estaba en la vuelta 1: un .txt de 25 MB son ~437 llamadas al nivel maxima en una petición de compare",
+      "causa_raiz": "La spec estimó el costo del cotejo («una por parte») sin cruzarlo con maxFileBytes; ningún criterio pone un tope de partes",
+      "solucion": "Descarte en 06-aprobacion.json (contradice §3 SÍ y C9/C10; decisión del responsable) y pedido aparte en «Pendientes» del PR: tope de caracteres o de partes por cotejo con IA",
+      "prevencion": "Una spec que convierte una llamada a un proveedor pagado en N llamadas por tamaño de entrada acota N con el tamaño máximo que el sistema acepta (maxFileBytes) y dice qué pasa al superarlo",
+      "firma": "spec/llamadas-pagadas-sin-tope",
+      "alcance": "proyecto",
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 3893 },
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 435 },
+        { "ruta": ".fabrica/tareas/108/01-spec.md", "linea": 54 }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/reglas-proyecto/SKILL.md",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "aprobador-02",
+      "tipo": "decision_tomada",
+      "resumen": "Los pendientes de la vuelta 1 (latido de la cola y cancelación entre llamadas; AiValue importado) se cierran sin prueba propia del latido; queda como deuda baja para el PR",
+      "sintoma": "seguirEnCurso y beforeAsk no tienen prueba en capabase_core/test/: quitarlos deja la suite en verde",
+      "causa_raiz": "lectura-ia.test.ts está en el candado y §4 de la spec no nombraba otro archivo de prueba, así que el constructor no podía agregarla",
+      "solucion": "Aceptar la vuelta con la prueba como pendiente del PR (p. ej. capabase_core/test/lectura-ia-cola.test.ts)",
+      "prevencion": "Cuando el aprobador pide un cambio de comportamiento nuevo en una otra_vuelta, nombra también dónde va su prueba, o lo marca [probador-rojo] si el archivo del candado debe crecer",
+      "firma": "fabrica/pendiente-sin-prueba-por-candado",
+      "alcance": "factory",
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 2806 },
+        { "ruta": "capabase_core/src/ai/lectura.ts", "linea": 141 }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -rn \"beforeAsk\\|seguirEnCurso\" capabase_core/test/ sin salida mientras falte la prueba",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}
