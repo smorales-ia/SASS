@@ -24,3 +24,14 @@ Regla D y §Mensajes de la skill `reglas-proyecto`. Numeración: la de `comandos
   `field.required` del pack) y `toEditable` no recibió `keepDecimals`, así que un cruce guardaba el dividendo sin sus
   ceros (vuelta 1 del aprobador); en #93, quitar el corte de `normalizeValue` dejaba sin cota a llamadores no listados;
   en #67, `regenerate` quedó sin la guardia de en curso de los otros llamadores. Desde 2027-01-01, #67 · #93 · #95.
+
+- **RO-129 · Un dato o un mantenedor que pasa a opcional se sigue en cada pantalla que lo muestra:** volver opcional
+  un `requires` (`required: false`) o sumar un enum opcional obliga a la spec a buscar con grep quién recorre
+  `requires` (`requires?.some`, `requires?.map`: la pantalla de lote, el vacío de Mantenedores, nueva operación) y a
+  poner cada pantalla en §4 o en el NO. El vacío de algo opcional no dice que falta para seguir. Un Select opcional
+  trae su opción para volver a vacío (`Sin elegir` en `mantenedores/page.tsx`, `SIN_ITEM` en
+  `operaciones/nueva/page.tsx`), con `value=""` y no `undefined` para seguir controlado, y un placeholder que no dice
+  «pendiente». Síntoma: en #96 Bancos alzantes y Apoderados decían «Agrega el primero para poder crear operaciones.»
+  siendo opcionales, el tratamiento del representante no se podía quitar una vez elegido y la pantalla de lote pintaba
+  todo `requires` (vuelta 1 del aprobador). Causa: la spec agregó `required: false` sin revisar quién lee `requires`.
+  Desde 2027-01-01, #96.
