@@ -845,3 +845,40 @@ relanzado · capturas 28 válidas, 0 inválidas · 49 ítems · 5 «no encontrad
 (un requires o un enum opcional nuevo se sigue en cada pantalla) y la fila de equivalencias en el índice; issues
 pedidos: la prueba de `blankOk` con `required`, la de equivalencias y la pregunta de la Spec; al buzón,
 `mezcla/hook-cierre-revierte-archivos-de-la-integracion`, `metodo/mezcla-propiedad-campo-nuevo` y `factory/ceguera-grep-raiz`.
+
+### 2027-01-01 — Tarea #108 · Lectura con IA: no perder datos por respuestas cortadas ni documentos largos
+**Contexto:** la lectura con IA pasa a leer por grupos de datos y por partes del documento, reintenta una respuesta
+cortada y exige al proveedor no guardar los documentos. Toca el motor común (`capabase_core/src/engine/**`,
+`src/ai/`). Riesgo alto, auditoría PASA, PR #138.
+**Números:** 4310 min (4250 en pruebas, en espera; spec 8,6, gate 12,8) · gate 2 verdes / 0 rojos · revisión 2
+aprobado, 2 cambios, 0 omitidas · 2 vueltas (1 extra; otra vuelta del aprobador 1) · retomas 0 · esperas 6 · 0
+relanzados · capturas 16 válidas, 0 inválidas · 36 ítems · 8 «no encontrado» · 1 fuga.
+**Inconvenientes:**
+- `api/cola-sin-latido` (costó la vuelta 1): la lectura por grupos y el cotejo por partes metían varias llamadas lentas
+  dentro de un trabajo de la cola sin renovar la toma ni mirar la cancelación entre llamadas; la toma y la
+  cancelación solo se revisan en `step()` y la spec no nombraba la cola (`06-aprobador-vuelta1:aprobador-01`,
+  `05-revisor-codigo-vuelta1:revisor-codigo-01`, «no encontrado» de los dos). En la vuelta 2 el corte quedó fuera del
+  `try` que absorbe las fallas de la llamada (`03-constructor-vuelta2:constructor-v2-02`,
+  `05-revisor-seguridad-vuelta2:revisor-seguridad-03`, `08-auditor-ciego:auditor-ciego-02`).
+- `api/costo-ia-sin-tope`: sin el recorte de 60.000 caracteres, un cotejo de un archivo de 25 MB son unas 437 llamadas
+  pagadas por petición; el aprobador lo dejó como decisión del responsable (`05-revisor-seguridad-vuelta2:revisor-seguridad-01`,
+  `06-aprobador-vuelta2:aprobador-01`, `07-revisor-riesgo:revisor-riesgo-03`).
+- `spec/privacidad-proveedor-ia`: ni la Spec ni ADR-013 dicen qué se exige al proveedor de IA; la exigencia de cero
+  retención va solo con OpenRouter (`01-redactor-spec:redactor-spec-01`, `05-revisor-seguridad-vuelta1:revisor-seguridad-03`).
+- `reutilizacion/tipo-duplicado-sdk` (fuga, 2.ª tarea): el tipo del dato leído con IA se escribió en línea en el motor
+  cuando el módulo nuevo ya lo exportaba (`06-aprobador-vuelta1:aprobador-02`).
+- `factory/pendiente-seguridad-sin-test`: lo que agregó la vuelta 2 (latido y corte) quedó sin prueba propia porque el
+  único archivo de prueba de la spec estaba bajo candado (`05-revisor-codigo-vuelta2:revisor-codigo-01`,
+  `07-revisor-riesgo:revisor-riesgo-02`, `06-aprobador-vuelta2:aprobador-02`).
+- `spec/readme-copiado-cita-archivo-excluido` (2.ª tarea): `README.md` y `ARQUITECTURA.md` mandan a copiar un
+  `.env.example` que no existe (`01-redactor-spec:redactor-spec-02`).
+- Una vez cada una: el issue citó RF-45 para la lectura con IA (`spec/cita-del-pedido-no-coincide`, 3.ª tarea), C10
+  traía dos RUT distintos como si calzaran (`spec/criterio-con-datos-contradictorios`), una aserción dentro del gateway
+  doble la atrapaba el motor (`tests/asercion-atrapada-por-catch-del-motor`), la respuesta cortada viaja en una
+  propiedad no enumerable del error (`secretos/propiedad-no-enumerable-en-error`), el nombre del archivo entra sin
+  escapar al prompt (`api/prompt-nombre-archivo-sin-escapar`, ya estaba en dev) y una mezcla limpia que toca un archivo
+  de la tarea no pide regate (`mezcla/limpia-archivo-compartido-sin-regate`).
+**Destino:** al PR de reglas, RO-130 (un trabajo de la cola con varias llamadas lentas renueva la toma y mira la
+cancelación entre llamadas), la fila del gateway de IA en el índice y la corrección de `README.md` y `ARQUITECTURA.md`;
+issues pedidos: la privacidad del proveedor de IA y el tope de llamadas pagadas; al buzón,
+`metodo/peor-caso-contra-limite-de-subida`.

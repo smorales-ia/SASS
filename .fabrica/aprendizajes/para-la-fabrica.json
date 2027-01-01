@@ -3300,6 +3300,30 @@
       ],
       "tarea": 96,
       "version_fabrica": "1.1.18"
+    },
+    {
+      "firma": "metodo/peor-caso-contra-limite-de-subida",
+      "alcance": "factory",
+      "resumen": "Un cambio que manda más entrada a un servicio pagado se revisa con el peor caso contra el tamaño máximo que el sistema acepta; la spec estimó el costo sin ese cruce.",
+      "sintoma": "En #108 quitar el recorte de 60.000 caracteres dejó el cotejo con IA sin tope de partes: un archivo de 25 MB son unas 437 llamadas pagadas en una sola petición; antes era 1.",
+      "causa_raiz": "La spec estimó el costo («un cotejo, una por parte») sin contrastarlo con maxFileBytes, y ningún criterio ponía un tope de partes.",
+      "prevencion": "Cuando un cambio quita un recorte de entrada hacia un servicio pagado, el redactor y el revisor de seguridad buscan el límite aguas arriba (maxFileBytes, tope del plan), calculan el peor caso y piden un tope propio o una decisión.",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/108/aprendizajes/05-revisor-seguridad-vuelta2.json",
+          "linea": 36
+        },
+        {
+          "ruta": ".fabrica/tareas/108/aprendizajes/05-revisor-seguridad-vuelta2.json",
+          "linea": 56
+        },
+        {
+          "ruta": ".fabrica/tareas/108/aprendizajes/06-aprobador-vuelta2.json",
+          "linea": 30
+        }
+      ],
+      "tarea": 108,
+      "version_fabrica": "1.1.18"
     }
   ]
 }
