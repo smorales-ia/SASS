@@ -2,7 +2,7 @@
   "id": "135",
   "titulo": "[lección a código] Que los tres almacenes de datos traten igual un registro repetido",
   "rama": "fabrica/135-almacenes-registro-repetido",
-  "etapa": "construccion",
+  "etapa": "gate",
   "vueltas": 1,
   "riesgo": null,
   "bloqueo": null,
@@ -30,6 +30,12 @@
       "etapa": "pruebas",
       "resultado": "rojo",
       "fecha": "2027-01-01T20:56:13.880Z",
+      "sesion": "cse_012gisQL13FSHoaXFVCf7rBg"
+    },
+    {
+      "etapa": "construccion",
+      "resultado": "ok",
+      "fecha": "2027-01-01T20:59:40.821Z",
       "sesion": "cse_012gisQL13FSHoaXFVCf7rBg"
     }
   ],
