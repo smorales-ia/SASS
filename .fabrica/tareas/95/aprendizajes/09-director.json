@@ -1,0 +1,47 @@
+{
+  "version": 3,
+  "issue": 95,
+  "agente": "director",
+  "modelo": "claude-opus-5-5",
+  "sesion": "cse_012gisQLGm3vmZUBjtJ2xjvN",
+  "fecha": "2027-01-01T17:34:23Z",
+  "paso": "pr",
+  "operacion": {
+    "minutos": 70,
+    "relanzados": [
+      { "agente": "redactor-spec", "motivo": "retomado dos veces (misma sesión del agente) para sumar a §4 archivos que las pruebas y el aprobador necesitaron: tests/flujo-escritura.test.ts, lib/field-values.ts y su test" }
+    ],
+    "bloqueos_guardia": []
+  },
+  "lecturas": { "archivos": [], "no_encontrado": [] },
+  "items": [
+    {
+      "id": "director-01",
+      "tipo": "leccion",
+      "resumen": "Al retomar una espera con RESPEC, el redactor-spec reescribió la spec sobre la base vieja porque la mezcla con dev va después, antes del probador-rojo. Mezclar antes de relanzar el redactor evitaría citas de líneas viejas y supuestos sobre código que ya cambió.",
+      "firma": "espera/respec-antes-de-mezcla",
+      "alcance": "factory",
+      "reglas_relacionadas": ["DF-047", "DF-063"],
+      "fuga": false,
+      "evidencia": [{ "comando": "estado.mjs respuestas 95", "extracto": "RESPEC · el issue de la tarea 95 cambió desde su spec" }],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "director-02",
+      "tipo": "leccion",
+      "resumen": "Commitear 06-aprobacion.json antes de «estado.mjs vuelta» hace que vuelta lo rechace por informe de una pasada anterior; se arregla con git rm --cached en un commit, vuelta, y volver a agregarlo. El orden correcto es vuelta primero y commit después.",
+      "firma": "estado/commit-antes-de-vuelta",
+      "alcance": "factory",
+      "reglas_relacionadas": ["DF-020"],
+      "fuga": false,
+      "evidencia": [{ "comando": "estado.mjs vuelta 95", "extracto": "06-aprobacion.json es de una pasada anterior" }],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

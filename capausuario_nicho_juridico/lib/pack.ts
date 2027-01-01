@@ -10,7 +10,7 @@
  */
 import path from "node:path";
 import type { DocBlock, FieldDef, Issue, Pack, TemplateData } from "@capabase/core";
-import { equalDecimals, ordinal, sumDecimals } from "@capabase/core";
+import { equalDecimals, normalizeText, ordinal, sumDecimals } from "@capabase/core";
 import { TEXTOS_LEGALES } from "./legal";
 import { enlaceSeguro } from "./informe-final";
 import { filaOperacion } from "./lista-operaciones";
@@ -22,6 +22,15 @@ export const ESTADOS_CIVILES = ["Soltero(a)", "Casado(a)", "Divorciado(a)", "Viu
 export const REGIMENES = ["Sociedad conyugal", "Separación total de bienes", "Participación en los gananciales", "Patrimonio reservado (art. 150)"];
 /** RF-60: tipo de cédula de cada persona; sin valor por omisión (suponer «Nacional» sería inventar, ADR-010) */
 export const TIPOS_CEDULA = ["Nacional", "De extranjería"];
+/**
+ * Tarea #95: la escritura dice «de nacionalidad {…}», así que el gentilicio va en femenino. Equivalencias fijas de los que
+ * nombraba la ayuda (S9); se aplican al leer y al escribir
+ */
+const NACIONALIDAD_FEMENINA: Record<string, string> = { chileno: "chilena", venezolano: "venezolana" };
+const HINT_NACIONALIDAD = "Gentilicio en femenino y minúsculas: chilena, venezolana…";
+/** Tarea #95: lo que en bodega o estacionamiento significa que no hay (sin mayúsculas, tildes ni espacios de los bordes, S8) */
+const SIN_UNIDAD = ["no", "no tiene", "sin", "n/a", "no aplica", "-", "ninguno"];
+const hayUnidad = (v: unknown) => !!v && !SIN_UNIDAD.includes(normalizeText(String(v)));
 
 // ── Comprador ──
 const comprador: FieldDef[] = [
@@ -29,7 +38,7 @@ const comprador: FieldDef[] = [
   { key: "comprador.rut", label: "RUT del comprador", type: "rut", group: "Comprador", required: true, aliases: ["RUT", "Rut Cliente", "RUT Deudor"] },
   { key: "comprador.tipoCedula", label: "Tipo de cédula del comprador", type: "enum", options: TIPOS_CEDULA, group: "Comprador", required: true },
   { key: "comprador.genero", label: "Tratamiento", type: "enum", options: ["Femenino", "Masculino"], group: "Comprador", required: true, hint: "Femenino si es 'doña', Masculino si es 'don'. Dedúcelo solo si el documento lo dice expresamente o por el estado civil escrito (casada/casado)." },
-  { key: "comprador.nacionalidad", label: "Nacionalidad", type: "text", group: "Comprador", required: true, aliases: ["Nacionalidad"], hint: "Gentilicio en minúsculas: chilena, chileno, venezolana…" },
+  { key: "comprador.nacionalidad", label: "Nacionalidad", type: "text", group: "Comprador", required: true, aliases: ["Nacionalidad"], hint: HINT_NACIONALIDAD, valueMap: NACIONALIDAD_FEMENINA },
   { key: "comprador.estadoCivil", label: "Estado civil", type: "enum", options: ESTADOS_CIVILES, group: "Comprador", required: true, humanReview: true, aliases: ["Estado Civil"] },
   { key: "comprador.regimen", label: "Régimen matrimonial", type: "enum", options: REGIMENES, group: "Comprador", required: true, humanReview: true, aliases: ["Régimen Matrimonial", "Régimen Conyugal", "Régimen"], showIf: { key: "comprador.estadoCivil", equals: "Casado(a)" } },
   { key: "comprador.conyuge", label: "Nombre del cónyuge", type: "text", group: "Comprador", aliases: ["Cónyuge", "Nombre Cónyuge"], showIf: { key: "comprador.estadoCivil", equals: "Casado(a)" } },
@@ -76,6 +85,7 @@ const segundoComprador: FieldDef[] = [
       humanReview: f.humanReview,
       showIf: f.showIf ? { key: aSegundo(f.showIf.key), equals: f.showIf.equals } : { key: `${SEGUNDO}.tiene`, equals: "true" },
       hint: sufijo === "nombre" ? "Nombre completo del segundo comprador, si la operación tiene dos" : f.hint,
+      valueMap: f.valueMap,
     };
   }),
 ];
@@ -94,7 +104,7 @@ const fields: FieldDef[] = [
   { key: "fiador.rut", label: "RUT del fiador", type: "rut", group: "Fiador solidario", required: true, aliases: ["RUT Fiador", "RUT Codeudor"], showIf: { key: "fiador.tiene", equals: "true" } },
   { key: "fiador.tipoCedula", label: "Tipo de cédula del fiador", type: "enum", options: TIPOS_CEDULA, group: "Fiador solidario", required: true, showIf: { key: "fiador.tiene", equals: "true" } },
   { key: "fiador.genero", label: "Tratamiento del fiador", type: "enum", options: ["Femenino", "Masculino"], group: "Fiador solidario", required: true, showIf: { key: "fiador.tiene", equals: "true" } },
-  { key: "fiador.nacionalidad", label: "Nacionalidad del fiador", type: "text", group: "Fiador solidario", required: true, aliases: ["Nacionalidad Fiador"], showIf: { key: "fiador.tiene", equals: "true" } },
+  { key: "fiador.nacionalidad", label: "Nacionalidad del fiador", type: "text", group: "Fiador solidario", required: true, aliases: ["Nacionalidad Fiador"], showIf: { key: "fiador.tiene", equals: "true" }, hint: HINT_NACIONALIDAD, valueMap: NACIONALIDAD_FEMENINA },
   { key: "fiador.estadoCivil", label: "Estado civil del fiador", type: "enum", options: ESTADOS_CIVILES, group: "Fiador solidario", required: true, humanReview: true, aliases: ["Estado Civil Fiador", "Estado Civil Codeudor"], showIf: { key: "fiador.tiene", equals: "true" } },
   // RF-60: régimen y cónyuge del fiador casado, de confirmación obligatoria como su estado civil
   { key: "fiador.regimen", label: "Régimen matrimonial del fiador", type: "enum", options: REGIMENES, group: "Fiador solidario", required: true, humanReview: true, showIf: { key: "fiador.estadoCivil", equals: "Casado(a)" } },
@@ -137,8 +147,8 @@ const fields: FieldDef[] = [
   { key: "credito.tasa", label: "Tasa de interés anual", type: "percent", decimals: 2, group: "Precio y crédito", required: true, aliases: ["Tasa", "Tasa Anual", "Tasa de Interés"] },
   { key: "credito.cae", label: "Carga anual equivalente (CAE)", type: "percent", decimals: 2, group: "Precio y crédito", aliases: ["CAE", "Carga Anual Equivalente"] },
   { key: "credito.costoTotal", label: "Costo total del crédito", ...UF, group: "Precio y crédito", aliases: ["Costo Total del Crédito", "Costo Total"] },
-  { key: "credito.dividendo", label: "Dividendo mensual", type: "money", unit: "UF", group: "Precio y crédito", required: true, aliases: ["Dividendo 1 al", "Valor Dividendo n° 1", "Dividendo"], hint: "Con todos sus decimales" },
-  { key: "credito.ultimoDividendo", label: "Último dividendo", type: "money", unit: "UF", group: "Precio y crédito", aliases: ["Valor Último Dividendo", "Último Dividendo", "Dividendo final"] },
+  { key: "credito.dividendo", label: "Dividendo mensual", type: "money", unit: "UF", group: "Precio y crédito", required: true, aliases: ["Dividendo 1 al", "Valor Dividendo n° 1", "Dividendo"], hint: "Con todos sus decimales", keepDecimals: true },
+  { key: "credito.ultimoDividendo", label: "Último dividendo", type: "money", unit: "UF", group: "Precio y crédito", aliases: ["Valor Último Dividendo", "Último Dividendo", "Dividendo final"], keepDecimals: true },
   { key: "credito.primerVencimiento", label: "Primer vencimiento", type: "date", group: "Precio y crédito", aliases: ["Fecha Primer Vencimiento", "Fecha 1er Dividendo", "Primer Vencimiento"] },
   { key: "credito.tablaDesarrollo", label: "Tabla de desarrollo (N° de protocolización)", type: "text", group: "Precio y crédito", aliases: ["Nº Protocolización tabla", "Nº Protocolización", "N° Protocolización", "No. Tabla Desarrollo", "Tabla de Desarrollo"] },
   { key: "bancoAlzante", label: "Banco alzante", type: "text", group: "Precio y crédito", aliases: ["Banco Alzante"] },
@@ -380,8 +390,9 @@ function prepareEscritura(data: TemplateData): TemplateData {
   const inm = (data.inmueble ?? {}) as Persona;
   inm.esDepartamento = inm.tipo === "Departamento";
   inm.esCasa = inm.tipo !== "Departamento";
-  inm.tieneEstacionamiento = !!inm.estacionamiento;
-  inm.tieneBodega = !!inm.bodega;
+  // tarea #95: «No tiene», «Sin», «N/A»… cuentan como que no hay
+  inm.tieneEstacionamiento = hayUnidad(inm.estacionamiento);
+  inm.tieneBodega = hayUnidad(inm.bodega);
   inm.tieneParticularidades = !!inm.particularidades;
   data.tieneAlzamiento = !!data.bancoAlzante;
   data.tieneMandatario = !!(data.mandatario as Persona | undefined)?.nombre;
@@ -789,6 +800,8 @@ export const pack: Pack = {
       id: "suma-precio",
       description: "Crédito + ahorro + subsidio = precio",
       templates: ["escritura"],
+      // tarea #95: lo que la regla necesita sigue obligatorio aunque la matriz no lo use
+      fields: ["precio", "credito.monto", "ahorro", "subsidio.total"],
       check: (v) => {
         if (!v["precio"] || !v["credito.monto"] || !v["ahorro"] || !v["subsidio.total"]) return [];
         const suma = sumDecimals([v["credito.monto"], v["ahorro"], v["subsidio.total"]]);
@@ -801,6 +814,7 @@ export const pack: Pack = {
       id: "desglose-subsidio",
       description: "Subsidio base + bonos = subsidio total",
       templates: ["escritura"],
+      fields: ["subsidio.total"],
       check: (v) => {
         const parts = [v["subsidio.base"], v["subsidio.integracion"], v["subsidio.captacion"]].filter(Boolean) as string[];
         if (!parts.length || !v["subsidio.total"]) return [];
@@ -811,11 +825,13 @@ export const pack: Pack = {
     {
       id: "rut-distintos",
       description: "Comprador y vendedor distintos",
+      fields: ["comprador.rut", "vendedor.rut"],
       check: (v) => (v["comprador.rut"] && v["comprador.rut"] === v["vendedor.rut"] ? [{ level: "error", field: "vendedor.rut", message: "El RUT del vendedor es igual al del comprador" }] : []),
     },
     {
       id: "rangos",
       description: "Tasa y plazo razonables",
+      fields: ["credito.tasa", "credito.plazo"],
       check: (v) => {
         const out = [];
         const tasa = Number(v["credito.tasa"]);

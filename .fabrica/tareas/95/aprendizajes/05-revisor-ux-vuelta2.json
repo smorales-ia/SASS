@@ -1,0 +1,18 @@
+{
+  "version": 3,
+  "issue": 95,
+  "agente": "revisor-ux",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2027-01-01T17:45:00Z",
+  "paso": "revision",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/95/01-spec.md", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/95/03-construccion.md", "seccion": "Pendientes del aprobador (vuelta 2)", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": []
+}

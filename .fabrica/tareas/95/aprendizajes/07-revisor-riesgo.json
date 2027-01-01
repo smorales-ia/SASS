@@ -1,0 +1,76 @@
+{
+  "version": 3,
+  "issue": 95,
+  "agente": "revisor-riesgo",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2027-01-01T17:40:00Z",
+  "paso": "riesgo",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Contrato de riesgo", "util": "si" },
+      { "ruta": ".fabrica/tareas/95/01-spec.md", "seccion": "§6 Riesgos y supuestos", "util": "si" },
+      { "ruta": ".fabrica/tareas/95/03-construccion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/95/04-gate.json", "seccion": "sha", "util": "si" },
+      { "ruta": ".fabrica/tareas/95/06-aprobacion.json", "seccion": "descartes", "util": "si" },
+      { "ruta": "factory.config.json", "seccion": "riesgo.reglas_proyecto", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-riesgo-01",
+      "tipo": "regla_aplicada",
+      "resumen": "riesgo.reglas_proyecto (engine/**, api/**, plantillas/**, plantilla fija y su generador) dejó #95 en alto sin depender del juicio; la spec §6 lo anticipaba",
+      "firma": "factory/riesgo-reglas-proyecto-motor",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "comando": "node scripts/fabrica/riesgo.mjs origin/dev HEAD", "extracto": "\"nivel\": \"alto\", \"auto_merge\": false; 7 motivos alto; lineas 385, lineas_tests 737" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "ya cubierto por riesgo.reglas_proyecto en factory.config.json",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-riesgo-02",
+      "tipo": "hallazgo_revisor",
+      "resumen": "capausuario_nicho_juridico/lib/pack.ts sale bajo en el script aunque decide datos que llegan a la escritura notarial (prepareEscritura, valueMap, keepDecimals)",
+      "sintoma": "En #95 pack.ts cambia la nacionalidad guardada (chileno → chilena), los decimales de los dividendos y si la escritura nombra bodega o estacionamiento (hayUnidad); el script no lo marca porque ninguna regla cubre lib/pack.ts",
+      "causa_raiz": "riesgo.reglas_proyecto cubre la plantilla fija y su generador, pero no el prepare del pack que arma los datos que la plantilla imprime",
+      "prevencion": "Sumar capausuario_nicho_*/lib/pack.ts a riesgo.reglas_proyecto (al menos medio): un PR que solo cambie el prepare de la escritura no entraría solo a dev sin que alguien lo mire",
+      "firma": "factory/riesgo-pack-datos-escritura",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "capausuario_nicho_juridico/lib/pack.ts", "extracto": "inm.tieneEstacionamiento = hayUnidad(inm.estacionamiento); inm.tieneBodega = hayUnidad(inm.bodega);" },
+        { "ruta": "capausuario_nicho_juridico/lib/pack.ts", "extracto": "const NACIONALIDAD_FEMENINA: Record<string, string> = { chileno: \"chilena\", venezolano: \"venezolana\" };" }
+      ],
+      "destino_sugerido": "check_ci",
+      "destino_ruta": "factory.config.json",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "regla en riesgo.reglas_proyecto: { nivel: \"medio\" (o \"alto\"), patron: \"capausuario_nicho_*/lib/pack.ts\", motivo: \"dominio del nicho: campos, obligatorios y prepare de los datos que llegan a la plantilla fija\", excepto_tests: true }",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-riesgo-03",
+      "tipo": "hallazgo_revisor",
+      "resumen": "capabase_core/src/util/chile.ts (parseNumber, normalizador de montos de todos los nichos) sale bajo en el script",
+      "sintoma": "#95 agrega keepZeros a parseNumber; un error ahí cambia todos los montos canónicos de todos los SaaS y el script no lo ve porque util/** no está en riesgo.reglas_proyecto",
+      "causa_raiz": "riesgo.reglas_proyecto lista módulos del núcleo por carpeta de dominio; util/chile.ts (RUT, montos, números) es común al motor pero queda fuera",
+      "prevencion": "Sumar capabase_core/src/util/chile.ts (y si se quiere capabase_core/src/util/**) a riesgo.reglas_proyecto como medio o alto",
+      "firma": "factory/riesgo-util-montos-nucleo",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "capabase_core/src/util/chile.ts", "extracto": "export function parseNumber(input: string | number | null | undefined, opts: NumberOptions = {}): string | null {" }
+      ],
+      "destino_sugerido": "check_ci",
+      "destino_ruta": "factory.config.json",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "regla en riesgo.reglas_proyecto: { nivel: \"alto\", patron: \"capabase_core/src/util/chile.ts\", motivo: \"RUT, montos y números canónicos de todos los SaaS\", excepto_tests: true }",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

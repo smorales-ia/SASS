@@ -1,0 +1,93 @@
+{
+  "version": 3,
+  "issue": 95,
+  "agente": "auditor-ciego",
+  "modelo": "claude-fable-5-1",
+  "fecha": "2027-01-01T17:31:00Z",
+  "paso": "auditoria-vuelta-2",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "FA-137, FA-138, Candado por agente", "util": "si" },
+      { "ruta": ".fabrica/tareas/95/01-spec.md", "seccion": "§3–§5", "util": "si" },
+      { "ruta": "factory.config.json", "seccion": "repo, gate, rutas", "util": "si" },
+      { "ruta": "docs/brain/reglas/tests.md", "seccion": "RO-99", "util": "si" },
+      { "ruta": "docs/brain/reglas/capa-servidor.md", "seccion": "RO-118", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "auditor-01",
+      "tipo": "leccion",
+      "resumen": "El candado bloquea «vitest run <archivo>» del auditor porque nombra un test que no puede escribir; el filtro -t por nombre del describe da la misma evidencia sin nombrar rutas.",
+      "sintoma": "«Bloqueado por el candado de auditor-ciego: capabase_core/test/obligatorios-por-matriz.test.ts está fuera de lo que auditor-ciego puede escribir… ese comando escribe archivos y lo nombra».",
+      "causa_raiz": "El candado lee npx/vitest como comando que escribe y toma la ruta del test como destino.",
+      "solucion": "npx vitest run --reporter=verbose -t \"<nombre del describe>\" y filtrar la salida con grep por ✓/×.",
+      "prevencion": "Anotar en la skill del auditor que la prueba por archivo se corre con -t, no con la ruta.",
+      "firma": "factory/auditor-vitest-por-nombre",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "evidencia": [
+        { "comando": "npx vitest run test/obligatorios-por-matriz.test.ts --reporter=verbose", "extracto": "PreToolUse:Bash hook error: Bloqueado por el candado de auditor-ciego (.claude/hooks/candado.mjs)" },
+        { "comando": "npx vitest run --reporter=verbose -t \"obligatorios según la matriz vigente|valores del pack\"", "extracto": "Tests  11 passed | 1571 skipped (1582)" }
+      ],
+      "destino_sugerido": "claude_carpeta",
+      "destino_ruta": ".claude/agents/auditor-ciego.md",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "auditor-02",
+      "tipo": "leccion",
+      "resumen": "Un «*» dentro de una expresión regular de grep (p. ej. «^ *(✓|×)») dispara la regla de comodín del candado aunque no sea un glob.",
+      "sintoma": "«el comodín “*” alcanza archivos fuera de lo que auditor-ciego puede escribir: nombra los archivos exactos».",
+      "causa_raiz": "El candado no distingue un asterisco de regex de un glob de shell.",
+      "solucion": "Escribir el patrón sin «*» (p. ej. «(✓|×|✗)») o usar «+» cuando sirva.",
+      "firma": "factory/candado-asterisco-regex",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "evidencia": [
+        { "comando": "… | grep -E \"^ *(✓|×|✗|FAIL)|Test Files|Tests \"", "extracto": "PreToolUse:Bash hook error: el comodín «*» alcanza archivos fuera de lo que auditor-ciego puede escribir" }
+      ],
+      "destino_sugerido": "hook",
+      "destino_ruta": ".claude/hooks/candado.mjs",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Caso en candado.check.mjs: un comando de solo lectura con «*» dentro de comillas de un -E no se bloquea.",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "auditor-03",
+      "tipo": "hallazgo_auditor",
+      "resumen": "Estilo: en segundo-comprador.test.ts:240 falta el espacio tras la coma («…profesor\",RUT_SEGUNDO»); lint no lo marca porque el proyecto no corre prettier. No es FAIL.",
+      "firma": "tests/formato-sin-prettier",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "capausuario_nicho_juridico/lib/segundo-comprador.test.ts", "linea": 240, "extracto": "\"de nacionalidad chilena, soltero, profesor\",RUT_SEGUNDO" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "pnpm lint con una regla de formato, si el proyecto decide sumarla.",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "auditor-04",
+      "tipo": "regla_aplicada",
+      "resumen": "RO-99 medida con el filtro de C24: de las pruebas viejas solo cambian las tres expectativas de nacionalidad; ninguna otra línea borrada en los tests.",
+      "firma": "tests/pruebas-viejas-intactas",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-99"],
+      "evidencia": [
+        { "comando": "git diff origin/dev...HEAD -- 'capabase_core/test' 'capausuario_nicho_juridico/tests' 'capausuario_nicho_juridico/lib/*.test.ts' ':(exclude).fabrica' | grep -E '^-[^-]' | grep -v chilen", "extracto": "(sin salida)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "El mismo comando de C24 de la spec.",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

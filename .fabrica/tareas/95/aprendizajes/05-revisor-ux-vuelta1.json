@@ -1,0 +1,48 @@
+{
+  "version": 3,
+  "issue": 95,
+  "agente": "revisor-ux",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2027-01-01T17:00:00Z",
+  "paso": "revision",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      {
+        "ruta": ".claude/skills/fabrica/referencia.md",
+        "util": "si"
+      },
+      {
+        "ruta": ".fabrica/tareas/95/01-spec.md",
+        "util": "si"
+      },
+      {
+        "ruta": ".fabrica/tareas/95/03-construccion.md",
+        "seccion": "Notas fuera del alcance",
+        "util": "si"
+      }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-ux-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Al relajar un obligatorio en el núcleo, la fila de la pantalla seguía diciendo que el dato es obligatorio",
+      "causa_raiz": "La spec pidió «la misma fila editable de hoy» y la fila lee field.required del pack, no la obligatoriedad efectiva",
+      "prevencion": "Una spec que cambia cuándo un campo es obligatorio nombra también cómo se ve su fila",
+      "firma": "ui/obligatorio-efectivo-en-fila",
+      "evidencia": [
+        {
+          "ruta": "capausuario_nicho_juridico/components/review/field-row.tsx",
+          "linea": 259
+        }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "alta",
+      "confianza": "inferida",
+      "alcance": "proyecto"
+    }
+  ]
+}

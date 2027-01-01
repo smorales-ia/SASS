@@ -1,0 +1,13 @@
+{
+  "revisor": "ui",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "capausuario_nicho_juridico/app/(app)/operaciones/[id]/revision/page.tsx",
+      "linea": 167,
+      "detalle": "Sigue de la vuelta 1 (no era pendiente del aprobador): en «Tu matriz no usa estos datos» los datos salen de su grupo y rótulos como «Nacionalidad», «Tratamiento», «Estado civil» o «Nombre del cónyuge» no dicen de quién son.",
+      "sugerencia": "En otra tarea, mostrar el grupo de origen junto al rótulo o agrupar por group dentro de la sección."
+    }
+  ]
+}
