@@ -40,12 +40,12 @@
   "salud": {
     "fecha": "2027-01-01",
     "ventana_tareas": 10,
-    "vueltas_promedio_aprobador": 2,
-    "vueltas_extra_promedio": 1,
+    "vueltas_promedio_aprobador": 2.1,
+    "vueltas_extra_promedio": 1.1,
     "gates_rojos_por_tarea": 0.1,
     "auditorias_falla": 0,
-    "fugas_30d": 4,
-    "no_encontrado_por_tarea": 4.7,
+    "fugas_30d": 3,
+    "no_encontrado_por_tarea": 4.9,
     "firmas_sin_canonizar": 0,
     "bateria_ciega": {
       "puntaje": 0.951,
@@ -53,9 +53,9 @@
       "proyecto": 1,
       "fecha": "2027-01-01"
     },
-    "fugas": 74,
+    "fugas": 75,
     "fabrica": {
-      "enviadas": 188,
+      "enviadas": 192,
       "respondidas": 0,
       "fugas_fa": 0
     },
