@@ -1,0 +1,19 @@
+{
+  "nivel": "bajo",
+  "motivos": [
+    "juicio: capabase_core/test/ayudantes/colecciones.ts — bajo — ayudante de pruebas nuevo (329 líneas de código, bajo el límite de 400); solo lee los .ts de capabase_core/src/ y su lógica la cubre capabase_core/test/ayudantes/colecciones.test.ts (C1, C2, C3, C4, C6, C7); no toca src/engine, src/auth ni src/api (solo importa COLECCIONES_DE_TRABAJO de engine/retencion.ts para leerla)",
+    "juicio: capabase_core/test/aislamiento.test.ts — bajo — la guardia de RF-03 (b) cambia la lista POR_EMPRESA escrita a mano por la descubierta; no queda más débil: C4 exige las 11 colecciones de antes más operaciones_borradas y vistos_carpeta, y C10 exige sinResolver vacío",
+    "juicio: sin escrituras a la base ni al orquestador, sin autenticación, sin configuración del despliegue ni secretos; el gate probó a8eb0ed y después solo cambiaron informes de .fabrica/tareas/166/; el aprobador no descartó ningún hallazgo (descartes vacío) y no hubo hallazgos alta"
+  ],
+  "auto_merge": true,
+  "script": {
+    "nivel": "bajo",
+    "auto_merge": true,
+    "motivos": [],
+    "lineas": 329,
+    "lineas_fabrica": 947,
+    "lineas_tests": 184,
+    "archivos": 22,
+    "confirmacion": null
+  }
+}
