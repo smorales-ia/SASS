@@ -1,0 +1,52 @@
+{
+  "version": 3,
+  "issue": 151,
+  "agente": "aprobador",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2027-01-02T00:10:00Z",
+  "paso": "aprobacion-vuelta-1",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Escala de severidad", "util": "si" },
+      { "ruta": ".fabrica/tareas/151/01-spec.md", "seccion": "§5 Criterios", "util": "si" },
+      { "ruta": ".fabrica/tareas/151/04-gate.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/151/05-rev-codigo.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/151/05-rev-seguridad.json", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "aprobador-01",
+      "tipo": "regla_aplicada",
+      "resumen": "Listo en vuelta 1: la segunda verificación de C9 (9 líneas «-» en legal.ts) se midió contra git y el código no cambió entre el sha del gate y HEAD.",
+      "firma": "factory/aprobador-verifica-diff-contra-gate",
+      "alcance": "factory",
+      "evidencia": [
+        { "comando": "git diff --unified=0 origin/dev...HEAD -- capausuario_nicho_juridico/lib/legal.ts | grep -c '^-[^-]'", "extracto": "9" },
+        { "comando": "git diff 6c46f2f HEAD --stat", "extracto": "solo archivos de .fabrica/tareas/151/" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "aprobador-02",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "Quedan como deuda baja: párrafos fuera del alcance que aún dicen «pedir» la baja, «Devoluciones» sin el caso de oponerse a un proveedor, y la cabecera de legal.ts sobre subir versión (P1, P4).",
+      "firma": "spec/textos-legales-coherencia-pendiente",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "capausuario_nicho_juridico/lib/legal.ts", "linea": 106 },
+        { "ruta": "capausuario_nicho_juridico/lib/legal.ts", "linea": 159 },
+        { "ruta": "capausuario_nicho_juridico/lib/legal.ts", "linea": 4 }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}
