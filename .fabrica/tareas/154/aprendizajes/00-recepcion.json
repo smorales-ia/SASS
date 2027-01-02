@@ -1,0 +1,30 @@
+{
+  "version": 3,
+  "agente": "recepcion",
+  "modelo": "claude-haiku-5-5",
+  "fecha": "2027-01-01T22:30:00Z",
+  "paso": "recepcion",
+  "issue": 154,
+  "lecturas": {
+    "archivos": [
+      { "ruta": "CLAUDE.md", "seccion": "Reglas de oro", "util": "si" },
+      { "ruta": ".fabrica/tareas/154/issue.md", "util": "si" },
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Contrato de riesgo y Tanda", "util": "si" },
+      { "ruta": "docs/brain/INDICE.md", "seccion": "Filas de Privacidad, Tus datos y reglas de UI", "util": "si" },
+      { "ruta": "docs/brain/reglas/ui.md", "seccion": "RO-121", "util": "parcial" },
+      { "ruta": "docs/brain/decisiones/ADR-010-revision-humana-sin-invencion.md", "util": "parcial" },
+      { "ruta": "docs/brain/spec-mapa.md", "seccion": "IDs RF-38, RF-39, RN-06", "util": "si" },
+      { "ruta": ".claude/skills/reglas-proyecto/SKILL.md", "seccion": "Regla D y Mensajes", "util": "si" },
+      { "ruta": ".claude/skills/stack-app/SKILL.md", "seccion": "Innegociables y Móvil", "util": "parcial" },
+      { "ruta": "factory.config.json", "seccion": "interfaces y commits", "util": "si" },
+      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_2.md", "seccion": "líneas 33, 143, 144 (tramos del mapa)", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Existe la ruta /configuracion/privacidad en el nicho genérico?",
+        "donde_busco": ["Glob capausuario_nicho_*/app/**/privacidad*", "INDICE fila Tus datos"]
+      }
+    ]
+  },
+  "items": []
+}

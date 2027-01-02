@@ -1,0 +1,19 @@
+{
+  "version": 3,
+  "agente": "revisor-ux",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2027-01-02T02:10:00Z",
+  "issue": 154,
+  "paso": "revision",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Escala de severidad", "util": "si" },
+      { "ruta": ".claude/skills/reglas-proyecto/SKILL.md", "seccion": "Mensajes, Regla D", "util": "si" },
+      { "ruta": ".claude/skills/stack-app/SKILL.md", "seccion": "Innegociables, Móvil", "util": "si" },
+      { "ruta": ".fabrica/tareas/154/01-spec.md", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": []
+}

@@ -1,0 +1,34 @@
+{
+  "version": 3,
+  "issue": 154,
+  "agente": "probador-rojo",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2027-01-01T22:24:00Z",
+  "paso": "pruebas",
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/154/01-spec.md", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "probador-rojo-01",
+      "tipo": "leccion",
+      "resumen": "Al pasar de un clic directo a confirmación, afirmar primero 0 llamadas hace que el rojo señale la causa y no un diálogo que falta",
+      "firma": "tests/rojo-primera-asercion",
+      "alcance": "factory",
+      "evidencia": [
+        {
+          "comando": "pnpm --filter @capabase/estructura exec vitest run src/contenedores/configuracion-plan.test.tsx",
+          "extracto": "Tests 8 failed | 31 passed (39) · expected \"vi.fn()\" to not be called at all, but actually been called 1 times"
+        }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

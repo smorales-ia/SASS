@@ -1,0 +1,78 @@
+{
+  "version": 3,
+  "issue": 154,
+  "agente": "redactor-spec",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2027-01-01T22:40:00Z",
+  "paso": "spec",
+  "lecturas": {
+    "archivos": [
+      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_2.md", "seccion": "RF-38, RF-39, RF-19, RN-06", "util": "si" },
+      { "ruta": "docs/brain/spec-mapa.md", "seccion": "RF-39, RN-06, RF-19", "util": "si" },
+      { "ruta": "docs/brain/reglas/ui.md", "seccion": "RO-121", "util": "parcial" },
+      { "ruta": ".claude/skills/fabrica/referencia.md", "util": "si" },
+      { "ruta": "capa_estructura_sass/src/contenedores/configuracion-plan.tsx", "util": "si" },
+      { "ruta": "capa_estructura_sass/src/componentes/plan/dialogo-contratar.tsx", "util": "si" },
+      { "ruta": "capa_estructura_sass/src/componentes/plan/selector-de-planes.tsx", "util": "si" },
+      { "ruta": "capa_estructura_sass/src/componentes/plan/plan-actual.tsx", "util": "si" },
+      { "ruta": "capa_estructura_sass/src/contenedores/configuracion-plan.test.tsx", "seccion": "C10-C19", "util": "si" },
+      { "ruta": "capabase_core/src/cobro/contratar.ts", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Qué frase literal usa el diálogo de pago manual para avisar que un operador coordinará el pago?",
+        "donde_busco": ["docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_2.md RF-39", "capa_estructura_sass/v0/plan", "capabase_core/src/cobro/manual.ts"],
+        "respuesta_hallada_en": "No hay literal: la spec verifica con las palabras de RF-39 (/un operador coordinará el pago/i)."
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "redactor-spec-01",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "RF-39 pide un diálogo que «avisa que un operador coordinará el pago», pero no fija la frase; tampoco v0/plan.",
+      "firma": "spec/texto-aviso-pago-manual",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_2.md", "linea": 144, "extracto": "abre un diálogo que resume el plan y avisa que un operador coordinará el pago, con «Enviar pedido» y «Cancelar»" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Grep del literal en dialogo-contratar.tsx una vez que la Spec §1.9 lo fije.",
+      "reglas_relacionadas": ["RF-39", "RN-06"],
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-02",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "El issue pide el enlace a «Tus datos» también en el diálogo de cancelar; RF-39 solo lo pide con la cuenta suspendida o con cancelación en curso.",
+      "firma": "spec/enlace-tus-datos-dialogo-cancelar",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/154/issue.md", "linea": 27, "extracto": "`componentes/plan/plan-actual.tsx` y `dialogo-cancelar.tsx` dicen «puedes ver y exportar tus datos», pero no enlazan a ningún lado." },
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_2.md", "linea": 144, "extracto": "Con la cuenta suspendida o con una cancelación en curso, Plan enlaza a «Tus datos» en Privacidad para descargarlos." }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "reglas_relacionadas": ["RF-39"],
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-03",
+      "tipo": "leccion",
+      "resumen": "Un archivo de test con casos «C4..C28» de otra spec obliga a prefijar los nombres nuevos («#154 · C1») para que los Cn no choquen.",
+      "firma": "spec/nombres-de-caso-repetidos",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": "capa_estructura_sass/src/contenedores/configuracion-plan.test.tsx", "linea": 329, "extracto": "it(\"C12 · contactar por un plan sin precio\", async () => {" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Grep de «it(\"C<n> ·» en el archivo de test de §4 antes de numerar los Cn.",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}
