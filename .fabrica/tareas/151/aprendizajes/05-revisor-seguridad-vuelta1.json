@@ -1,0 +1,86 @@
+{
+  "version": 3,
+  "origen": "tarea",
+  "issue": 151,
+  "agente": "revisor-seguridad",
+  "modelo": "claude-fable-5-1",
+  "fecha": "2027-01-02T00:20:00Z",
+  "paso": "revision",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Escala de severidad · §Carpeta de una tarea · §Carril", "util": "si" },
+      { "ruta": "CLAUDE.md", "seccion": "Reglas de oro", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/151/01-spec.md", "seccion": "§2 fuentes · §3 NO · §6 S1", "util": "si" },
+      { "ruta": ".fabrica/tareas/151/03-construccion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/151/04-gate.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/151/contexto.md", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-005-doppler-secretos.md", "util": "parcial" },
+      { "ruta": ".fabrica/brain/decisiones/DF-004-ambientes-dev-qa-prd.md", "util": "no" },
+      { "ruta": ".fabrica/brain/decisiones/DF-001-airtable-cerebro-make-transporte.md", "util": "no" },
+      { "ruta": ".claude/skills/reglas-proyecto/SKILL.md", "seccion": "§Mensajes (texto legal promete solo lo que el código hace) · §Qué mira cada agente", "util": "si" },
+      { "ruta": ".claude/skills/stack-app/SKILL.md", "seccion": "Doppler · Lo propio de este proyecto", "util": "parcial" },
+      { "ruta": "capabase_core/docs/PRIVACIDAD.md", "seccion": "§6 Exportación · §7 Baja", "util": "si" },
+      { "ruta": "capabase_core/src/api/rutas.ts", "seccion": "emp(GET org/export) · emp(DELETE org)", "util": "si" },
+      { "ruta": "capabase_core/src/engine/capabase.ts", "seccion": "exportOrg · deleteOrg (requireRole admin)", "util": "si" },
+      { "ruta": "capabase_core/src/cobro/baja.ts", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-seguridad-01",
+      "tipo": "regla_aplicada",
+      "resumen": "Texto legal nuevo contrastado con el código: las dos rutas que sostienen «solo el administrador» exigen sesión y rol admin en el servidor.",
+      "firma": "api/texto-legal-contra-codigo",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-55", "ADR-010"],
+      "evidencia": [
+        { "ruta": "capabase_core/src/api/rutas.ts", "linea": 94, "extracto": "emp(\"GET\", \"org/export\") · emp(\"DELETE\", \"org\") — emp = { sesion: true }" },
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 4160, "extracto": "this.requireRole(s, \"admin\"); (exportOrg) · :4210 idem (deleteOrg)" },
+        { "ruta": "capabase_core/src/cobro/baja.ts", "linea": 48, "extracto": "throw new HttpError(502, BAJA_PASARELA_CAIDA) — si la pasarela falla no se borra nada" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "legal.test.ts › C8 ya fija que existen la pantalla y los botones; la comprobación del servidor la cubren los tests de #90 en capabase_core/test/.",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-02",
+      "tipo": "leccion",
+      "resumen": "En una tarea de solo texto legal la superficie de secretos es nula; la revisión útil es promesa↔código (rol en el servidor, orden cancelar-antes-de-borrar) y queda medida en minutos.",
+      "firma": "metodo/revision-seguridad-texto-legal",
+      "alcance": "proyecto",
+      "sintoma": "El diff trae solo cadenas de texto y un test que lee archivos del repo con rutas fijas; ningún patrón de secreto, .env, ruta nueva ni escritura.",
+      "solucion": "Para cada promesa nueva del texto («El administrador…», «cancela el cobro…») buscar la ruta del handler (rutas.ts) y el requireRole del motor; el resto del checklist se cierra con alcance.mjs verificar (CE2) y un grep de patrones de secreto y datos personales sobre las líneas agregadas.",
+      "prevencion": "La spec ya trae en §2 las fuentes de contraste (baja.ts, seccion-tus-datos.tsx, pagina-privacidad.tsx); el revisor solo agrega rutas.ts y requireRole, que la spec no nombra.",
+      "evidencia": [
+        { "comando": "node scripts/fabrica/alcance.mjs verificar 151", "extracto": "CE1 OK · 17 archivos · CE2 OK · ninguna línea agregada calza con un patrón de secreto · CE3 OK · Carril según el diff: sin-ui" },
+        { "ruta": "capausuario_nicho_juridico/lib/legal.test.ts", "linea": 116, "extracto": "const raiz = path.join(__dirname, \"..\", \"..\"); — rutas fijas del repo, sin entrada del usuario ni adjuntos" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-03",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "Quedan dos párrafos fuera de alcance que siguen diciendo «pedir la baja» cuando la baja ya se hace desde la app (P4 de la spec); no es riesgo, es coherencia del texto público.",
+      "firma": "spec/texto-legal-parrafos-fuera-de-alcance",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-55"],
+      "evidencia": [
+        { "ruta": "capausuario_nicho_juridico/lib/legal.ts", "linea": 159, "extracto": "…puedes cancelar tu plan y pedir tus datos y la baja." },
+        { "ruta": "capausuario_nicho_juridico/lib/legal.ts", "linea": 239, "extracto": "…elimina las operaciones antes de pedir la baja…" },
+        { "ruta": ".fabrica/tareas/151/01-spec.md", "linea": 176, "extracto": "P4 · Otros textos siguen hablando de «pedir» la baja o los datos … ¿Van en otro pedido? · Bloquea: no" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -n \"pedir la baja\\|pedir tus datos\" capausuario_nicho_juridico/lib/legal.ts",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}
