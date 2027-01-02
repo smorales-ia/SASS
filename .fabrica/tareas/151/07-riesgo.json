@@ -1,0 +1,26 @@
+{
+  "nivel": "medio",
+  "motivos": [
+    "script: capausuario_nicho_juridico/lib/legal.ts — medio — términos y privacidad públicos del nicho: cada promesa a un cliente debe calzar con el código y obliga a aceptar de nuevo (capausuario_nicho_*/lib/legal.ts)",
+    "juicio: capausuario_nicho_juridico/lib/legal.ts — medio — sin subida: solo cambian 9 párrafos de texto estático (17 líneas de código); no toca base, pasarela, autenticación, capabase_core/src/{engine,auth,api}/**, despliegue ni archivos de la fábrica. Las promesas nuevas (baja inmediata que cancela el cobro, descarga desde Configuración → Privacidad) las sostiene capabase_core/src/cobro/baja.ts (502/409 sin dar de baja) y las fija la prueba C8 de legal.test.ts; el código no cambió entre el sha del gate (6c46f2f) y HEAD",
+    "juicio: capausuario_nicho_juridico/lib/legal.ts — medio — la versión queda en 0.2 con el texto cambiado, así que quien ya aceptó no vuelve a aceptar: es decisión del responsable (Respuesta 3, texto preliminar) y no un cambio que el gate deba verificar; va a Pendientes del PR junto con P1–P4 de la spec",
+    "juicio: .fabrica/tareas/151/06-aprobacion.json — sin efecto — descartes vacío, ningún hallazgo alta ni media que descartar; los 4 hallazgos de los revisores son baja"
+  ],
+  "auto_merge": true,
+  "script": {
+    "nivel": "medio",
+    "auto_merge": true,
+    "motivos": [
+      {
+        "archivo": "capausuario_nicho_juridico/lib/legal.ts",
+        "nivel": "medio",
+        "regla": "términos y privacidad públicos del nicho: cada promesa a un cliente debe calzar con el código y obliga a aceptar de nuevo (capausuario_nicho_*/lib/legal.ts)"
+      }
+    ],
+    "lineas": 17,
+    "lineas_fabrica": 1065,
+    "lineas_tests": 119,
+    "archivos": 23,
+    "confirmacion": null
+  }
+}

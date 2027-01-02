@@ -1,0 +1,44 @@
+{
+  "version": 3,
+  "issue": 151,
+  "agente": "revisor-riesgo",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2027-01-02T04:00:00Z",
+  "paso": "riesgo",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Contrato de riesgo", "util": "si" },
+      { "ruta": "factory.config.json", "seccion": "repo.rama_integracion · riesgo.reglas_proyecto", "util": "si" },
+      { "ruta": ".fabrica/tareas/151/01-spec.md", "seccion": "§6 Riesgos y supuestos", "util": "si" },
+      { "ruta": ".fabrica/tareas/151/03-construccion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/151/05-rev-seguridad.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/151/05-rev-codigo.json", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/151/06-aprobacion.json", "seccion": "descartes", "util": "si" },
+      { "ruta": "capabase_core/src/cobro/baja.ts", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-riesgo-01",
+      "tipo": "regla_aplicada",
+      "resumen": "La regla de proyecto capausuario_nicho_*/lib/legal.ts dio medio por sí sola; el juicio no subió el nivel y la spec esperaba bajo (§6 no nombraba esa regla).",
+      "sintoma": "01-spec.md §6 anota «Nivel esperado: bajo», pero riesgo.reglas_proyecto de factory.config.json ya marca legal.ts como medio.",
+      "causa_raiz": "El redactor contrastó el nivel con referencia.md y la skill reglas-proyecto, no con riesgo.reglas_proyecto de la config.",
+      "prevencion": "Al estimar el nivel en §6, leer también riesgo.reglas_proyecto de factory.config.json.",
+      "firma": "spec/nivel-esperado-reglas-proyecto",
+      "alcance": "factory",
+      "evidencia": [
+        { "comando": "node scripts/fabrica/riesgo.mjs origin/dev HEAD", "extracto": "\"nivel\": \"medio\" — capausuario_nicho_juridico/lib/legal.ts — términos y privacidad públicos del nicho; lineas 17, lineas_tests 119" },
+        { "ruta": ".fabrica/tareas/151/01-spec.md", "extracto": "Nivel esperado: bajo. lib/legal.ts y su prueba no están en la lista alta ni media de referencia.md §Contrato de riesgo" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/spec-factory/SKILL.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "spec:check podría correr riesgo.mjs sobre la tabla «Archivos a tocar» de §4 y avisar si el «Nivel esperado» de §6 es menor que el que da el script.",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}
