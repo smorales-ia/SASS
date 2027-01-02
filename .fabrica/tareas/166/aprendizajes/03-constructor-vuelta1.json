@@ -1,0 +1,83 @@
+{
+  "version": 3,
+  "issue": 166,
+  "agente": "constructor",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2027-01-02T17:12:00Z",
+  "paso": "construccion",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Candado por agente · Carpeta de una tarea", "util": "si" },
+      { "ruta": ".fabrica/tareas/166/01-spec.md", "seccion": "§3 orden de resolución · §4 firmas", "util": "si" },
+      { "ruta": ".fabrica/tareas/166/02-pruebas.md", "seccion": "Para el constructor", "util": "si" },
+      { "ruta": ".fabrica/tareas/166/contexto.md", "util": "si" },
+      { "ruta": "docs/brain/reglas/tests.md", "seccion": "RO-99 · RO-119", "util": "si" },
+      { "ruta": "capabase_core/src/datos/para-empresa.ts", "util": "si" },
+      { "ruta": "capabase_core/src/engine/retencion.ts", "seccion": "COLECCIONES_DE_TRABAJO", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "constructor-01",
+      "tipo": "regla_aplicada",
+      "resumen": "RO-119: el ayudante quita comentarios con un recorrido que respeta comillas, plantillas y regex, y conserva largo y líneas; sin parser de TypeScript.",
+      "sintoma": "Un quitador de comentarios ingenuo se traga código cuando un texto o una regex trae // o comillas (p. ej. \"https://ejemplo.cl\").",
+      "causa_raiz": "TypeScript 7 no expone createSourceFile y la guardia tiene que trabajar sobre el texto.",
+      "solucion": "Recorrido con pila de modos (código / plantilla), detección de regex por el token previo y comentarios cambiados por espacios.",
+      "prevencion": "Medir sobre todo src/ que largo y número de líneas no cambian y que ninguna línea sin comentario se altera.",
+      "firma": "tests/guardia-lee-fuente-sin-comentarios",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-119"],
+      "evidencia": [
+        {
+          "ruta": "capabase_core/test/ayudantes/colecciones.ts",
+          "comando": "prueba de apoyo en la carpeta temporal: comparar largo/líneas de sinComentarios(texto) contra texto en cada .ts de capabase_core/src",
+          "extracto": "\"difs\": [], \"sospechas\": []"
+        }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "pnpm --filter @capabase/core exec vitest run test/ayudantes/colecciones.test.ts (C4 y C6)",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-02",
+      "tipo": "regla_aplicada",
+      "resumen": "RO-99: la única tabla de nombres (NOMBRES_POR_VARIABLE) importa COLECCIONES_DE_TRABAJO del código; ningún nombre de colección escrito a mano en el ayudante.",
+      "firma": "tests/lista-sale-del-codigo",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-99"],
+      "evidencia": [
+        {
+          "comando": "grep -rn \"POR_EMPRESA\" capabase_core/test",
+          "extracto": "(sin salida, código 1)"
+        }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -rn \"POR_EMPRESA\" capabase_core/test sin salida",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-03",
+      "tipo": "regla_aplicada",
+      "resumen": "FA-125: aperturasFueraDeDatos se trajo tal cual de origin/dev (git show) y solo cambió su conjunto y el texto sin comentarios; C9 sigue con sus 10 casos.",
+      "firma": "metodo/reutilizar-lo-vigente",
+      "alcance": "factory",
+      "evidencia": [
+        {
+          "comando": "pnpm exec vitest run test/aislamiento.test.ts test/ayudantes/colecciones.test.ts",
+          "extracto": "Test Files  2 passed (2)\nTests  34 passed (34)"
+        }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}
