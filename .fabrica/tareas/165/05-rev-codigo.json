@@ -1,0 +1,13 @@
+{
+  "revisor": "codigo",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/cobro/mercadopago.ts",
+      "linea": 80,
+      "detalle": "El JSDoc de `estadoAnulacion` dice que el valor se manda «para anular una suscripción pendiente o autorizada», pero `cerrarCancelacion` (línea 305) también lo lee y actúa sobre la suscripción pagada, que tras `cancelar` queda en `paused`. La frase ya estaba antes de este cambio.",
+      "sugerencia": "Opcional: reemplazar por «para anular una suscripción pendiente, autorizada o pausada (RF-21, RF-24)», manteniendo la URL oficial y sin escribir «por confirmar» (C5)."
+    }
+  ]
+}
