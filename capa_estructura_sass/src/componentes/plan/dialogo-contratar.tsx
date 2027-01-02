@@ -76,7 +76,10 @@ export interface DialogoInstruccionesProps {
   texto: string;
 }
 
-/** Las instrucciones del pago manual tras contratar directo un plan sin precio («Contactar»). */
+/**
+ * Las instrucciones del pago manual en un diálogo propio. Las pantallas del paquete las muestran dentro de
+ * DialogoContratar; se conserva como export público.
+ */
 export function DialogoInstrucciones({ open, onOpenChange, plan, texto }: DialogoInstruccionesProps) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>

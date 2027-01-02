@@ -1,0 +1,55 @@
+{
+  "version": 3,
+  "issue": 154,
+  "agente": "constructor",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2027-01-02T02:07:00Z",
+  "paso": "construccion",
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/154/06-aprobacion.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/154/01-spec.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/154/03-construccion.md", "util": "si" },
+      { "ruta": "capa_estructura_sass/src/componentes/configuracion/seccion-tus-datos.tsx", "util": "parcial" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "constructor-01",
+      "tipo": "regla_aplicada",
+      "resumen": "FA-111: la línea que el pendiente citaba como modelo (seccion-tus-datos.tsx:42) se contrastó con el disco; el botón está en :127 y sin sm:self-start. Se aplicó la clase literal del pendiente y se anotó la diferencia",
+      "firma": "informe/contrastar-cita-con-disco",
+      "alcance": "factory",
+      "reglas_relacionadas": ["FA-111"],
+      "evidencia": [
+        {
+          "comando": "grep -rn \"h-11 w-full sm:h-10\" capa_estructura_sass/src",
+          "extracto": "capa_estructura_sass/src/componentes/configuracion/seccion-tus-datos.tsx:127: className=\"h-11 w-full sm:h-10 sm:w-auto\""
+        }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-02",
+      "tipo": "regla_aplicada",
+      "resumen": "stack-app §Móvil: un enlace con forma de botón en una tarjeta mide h-11 (44 px) a 375 px y h-10 desde sm, igual que los demás botones de toque del paquete",
+      "firma": "ui/toque-44px-movil",
+      "alcance": "proyecto",
+      "evidencia": [
+        {
+          "comando": "grep -n 'h-11 w-full sm:h-10 sm:w-auto sm:self-start' capa_estructura_sass/src/componentes/plan/plan-actual.tsx",
+          "extracto": "140: <Button asChild variant=\"outline\" className=\"h-11 w-full sm:h-10 sm:w-auto sm:self-start\">"
+        }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

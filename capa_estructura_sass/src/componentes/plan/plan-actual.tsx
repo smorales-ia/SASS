@@ -137,7 +137,7 @@ export function PlanActual({ productName, cuenta, onReanudar, onAbrirCancelar, d
             </Alerta>
           ) : null}
           {enlaceDatos ? (
-            <Button asChild variant="outline" className="h-10 w-full sm:w-auto sm:self-start">
+            <Button asChild variant="outline" className="h-11 w-full sm:h-10 sm:w-auto sm:self-start">
               <Link href={enlaceDatos}>
                 <Download aria-hidden="true" />
                 Descargar tus datos
