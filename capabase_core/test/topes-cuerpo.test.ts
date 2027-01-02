@@ -22,7 +22,7 @@ const TIPO_PRUEBA = "multipart/form-data; boundary=----prueba";
 
 type Ent = { id: string } & Record<string, any>;
 type Handlers = Record<string, (r: Request, c: { params: Promise<{ path: string[] }> }) => Promise<Response>>;
-type Metodo = "GET" | "POST" | "PUT";
+type Metodo = "GET" | "POST" | "PUT" | "PATCH";
 
 const pack: Pack = {
   id: "demo",
@@ -253,7 +253,7 @@ function usos(codigo: string, patron: RegExp, nombre: string) {
   return [...codigo.matchAll(patron)].map((m) => ({ en: m.index, texto: m[0], dentro: !!tramo && m.index > tramo.desde && m.index < tramo.hasta }));
 }
 
-const directas = (codigo: string) => [...codigo.matchAll(/\breq\s*\??\.\s*(?:formData|text|arrayBuffer|blob)\s*\(/g)].map((m) => m[0]);
+const directas = (codigo: string) => [...codigo.matchAll(/\breq\s*\??\.\s*(?:formData|text|arrayBuffer|blob|json)\s*\(/g)].map((m) => m[0]);
 const formData = (codigo: string) => usos(codigo, /\.\s*formData\s*\(/g, "formularioDe");
 const cuerpoCrudo = (codigo: string) => usos(codigo, /\breq\s*\??\.\s*body\b/g, "bytesConTope");
 
@@ -326,5 +326,88 @@ describe("#46 · cada ruta que recibe un archivo o un aviso tiene su tope", () =
     const probadas = [...w.rutas, ...w.rutasNuevas].map((r) => `${r.metodo} ${r.ruta}`);
     expect(new Set(probadas).size).toBe(8);
     expect(probadas).toHaveLength(8);
+  });
+});
+
+/**
+ * #158 · RO-110 · el cuerpo JSON también tiene tope. Las rutas que no exigen sesión (entrar, crear cuenta, verificar,
+ * recuperar y reiniciar la clave, aceptar una invitación y las tres de la consola) se cortan en 64 KiB; el resto, en
+ * 1 MiB, holgado para una revisión con textos largos. Sin red: base en memoria y carpeta temporal.
+ */
+describe("#158 · tope del cuerpo JSON", () => {
+  const TOPE_SIN_SESION = 64 * 1024;
+  const TOPE_CON_SESION = 1024 * 1024;
+  const GRANDE_JSON = '{"error":"Algo no salió bien. Inténtalo de nuevo."}';
+
+  /** Las nueve rutas que leen JSON sin exigir sesión, con un cuerpo válido mínimo */
+  const sinSesion: Array<{ metodo: Metodo; ruta: string; cuerpo: Record<string, unknown> }> = [
+    { metodo: "POST", ruta: "auth/login", cuerpo: { email: "ana@prueba.test", password: "secreta123" } },
+    { metodo: "POST", ruta: "auth/register", cuerpo: { orgName: "E", name: "N", email: "b@prueba.test", password: "secreta123" } },
+    { metodo: "POST", ruta: "auth/verify", cuerpo: { token: "t" } },
+    { metodo: "POST", ruta: "auth/forgot", cuerpo: { email: "ana@prueba.test" } },
+    { metodo: "POST", ruta: "auth/reset", cuerpo: { token: "t", password: "secreta123" } },
+    { metodo: "POST", ruta: "auth/invitation/t/accept", cuerpo: { name: "N", password: "secreta123" } },
+    { metodo: "POST", ruta: "plataforma/auth/setup/t", cuerpo: { nombre: "N", password: "secreta123" } },
+    { metodo: "POST", ruta: "plataforma/auth/login", cuerpo: { email: "olga@prueba.test", password: "secreta123" } },
+    { metodo: "POST", ruta: "plataforma/auth/totp", cuerpo: { challenge: "c", code: "000000" } },
+  ];
+
+  it("C1 · con content-length sobre 64 KiB las nueve rutas sin sesión responden 413 sin leer el cuerpo", async () => {
+    const w = await mundo();
+    const vistas: unknown[] = [];
+    for (const r of sinSesion) {
+      const cuerpo = JSON.stringify(r.cuerpo);
+      const { req, res } = pedir(w.h, r.metodo, r.ruta, { "content-type": "application/json", "content-length": String(TOPE_SIN_SESION + 1) }, cuerpo);
+      const salida = await res;
+      vistas.push({ ruta: `${r.metodo} ${r.ruta}`, status: salida.status, cuerpo: await salida.text(), leyo: req.bodyUsed });
+    }
+    expect(vistas).toEqual(sinSesion.map((r) => ({ ruta: `${r.metodo} ${r.ruta}`, status: 413, cuerpo: GRANDE_JSON, leyo: false })));
+  });
+
+  it("C2 · sin content-length una ruta sin sesión corta el cuerpo al pasar el tope y responde 413", async () => {
+    const w = await mundo();
+    const trozos = partir(new Uint8Array(8 * TROZO).fill(97)); // 512 KiB en 8 trozos de 64 KiB
+    const { flujo, entregados } = porTrozos(trozos);
+    const salida = await pedir(w.h, "POST", "auth/login", { "content-type": "application/json" }, flujo).res;
+    expect(salida.status).toBe(413);
+    expect(await salida.text()).toBe(GRANDE_JSON);
+    // se cortó apenas pasó el tope: el segundo trozo ya lo supera y los seis siguientes no se piden
+    expect(entregados.n).toBe(2);
+    expect(trozos).toHaveLength(8);
+  });
+
+  it("C3 · un cuerpo dentro del tope entra igual que antes en una ruta sin sesión", async () => {
+    const w = await mundo();
+    const salida = await json(w.h, "auth/login", { email: "ana@prueba.test", password: "secreta123" });
+    expect(salida.status).toBe(200);
+  });
+
+  it("C4 · una ruta con sesión acepta una revisión de 200 KiB y corta sobre 1 MiB", async () => {
+    const w = await mundo();
+    const largo = "a".repeat(200 * 1024);
+    const dentro = await pedir(
+      w.h,
+      "PATCH",
+      `jobs/${w.job}/fields`,
+      { cookie: w.ana, "content-type": "application/json" },
+      JSON.stringify({ changes: { "dato.libre": { value: largo } } }),
+    ).res;
+    expect(dentro.status).not.toBe(413);
+
+    const { req, res } = pedir(
+      w.h,
+      "PATCH",
+      `jobs/${w.job}/fields`,
+      { cookie: w.ana, "content-type": "application/json", "content-length": String(TOPE_CON_SESION + 1) },
+      '{"changes":{}}',
+    );
+    const fuera = await res;
+    expect(fuera.status).toBe(413);
+    expect(req.bodyUsed).toBe(false);
+  });
+
+  it("C5 · ninguna ruta de handler.ts lee el cuerpo con req.json()", async () => {
+    const codigo = await leerHandler();
+    expect([...codigo.matchAll(/\breq\s*\??\.\s*json\s*\(/g)].map((m) => m[0]), "el cuerpo JSON se lee con body(), que tiene tope (RO-110)").toEqual([]);
   });
 });

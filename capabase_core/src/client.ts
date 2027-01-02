@@ -113,6 +113,12 @@ export const ROTULOS_PERFIL_INTERNACIONAL = { pais: "País", nombreLegal: "Nombr
 /** El mensaje canónico de una llamada que no llegó al servidor (sin red); una pantalla que recibe un corte lo reutiliza */
 export const SIN_CONEXION = "No hay conexión con el servidor. Revisa tu conexión e inténtalo de nuevo.";
 
+/**
+ * El mensaje canónico de una respuesta que no se pudo leer (#157): un 200 que no trae JSON, una descarga cortada o
+ * cualquier otro fallo del navegador. Ningún texto técnico (`SyntaxError`, página del borde) llega a la pantalla
+ */
+export const RESPUESTA_INESPERADA = "Algo no salió bien. Inténtalo de nuevo.";
+
 let BASE = "/api";
 export function setApiBase(base: string) {
   BASE = base.replace(/\/$/, "");
@@ -123,7 +129,25 @@ export type InicioContratacion = { tipo: "redirigir"; url: string } | { tipo: "i
 
 async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   const res = await send(path, init);
-  return (await res.json()) as T;
+  return cuerpoJson<T>(res);
+}
+
+/** El cuerpo JSON de una respuesta correcta (#157): si no es JSON, un `ApiError` con el mensaje canónico, nunca el técnico */
+async function cuerpoJson<T>(res: Response): Promise<T> {
+  try {
+    return (await res.json()) as T;
+  } catch {
+    throw new ApiError(res.status, RESPUESTA_INESPERADA);
+  }
+}
+
+/** Los bytes de una descarga (#157): una lectura cortada tampoco deja salir el texto técnico del navegador */
+async function cuerpoBinario(res: Response): Promise<Blob> {
+  try {
+    return await res.blob();
+  } catch {
+    throw new ApiError(res.status, RESPUESTA_INESPERADA);
+  }
 }
 
 /** Hace la llamada y convierte una respuesta de error en `ApiError` con el mensaje del núcleo tal cual */
@@ -135,7 +159,7 @@ async function send(path: string, init: RequestInit = {}): Promise<Response> {
     throw new ApiError(0, SIN_CONEXION);
   }
   if (!res.ok) {
-    let msg = "Algo no salió bien. Inténtalo de nuevo.";
+    let msg = RESPUESTA_INESPERADA;
     let code: string | undefined;
     try {
       const j = await res.json();
@@ -256,7 +280,7 @@ export const api = {
   /** La lista filtrada en Excel (#66 RF-74): los mismos filtros de `listJobs`, sin paginar; solo editor o admin */
   exportJobs: async (q: Omit<JobListQuery, "page" | "pageSize"> = {}) => {
     const { page: _p, pageSize: _s, ...filtros } = q as JobListQuery;
-    return (await send(`/jobs/export?${paramsDeLista(filtros)}`)).blob();
+    return cuerpoBinario(await send(`/jobs/export?${paramsDeLista(filtros)}`));
   },
   /** La vista mensual (#66 RF-74) de `month` («AAAA-MM»); sin él, la del mes actual */
   monthlyReport: (month?: string) => request<MonthlyReport>(`/reports/monthly${month ? `?${new URLSearchParams({ month })}` : ""}`),
@@ -474,7 +498,7 @@ export const api = {
   /** Historial de cobros de la empresa (RF-22, solo admin), del más reciente al más antiguo */
   payments: async () => (await request<{ items: CobroHistorial[] }>("/account/payments")).items,
   /** La factura PDF de un cobro (RF-22, solo admin) */
-  paymentInvoice: async (id: string) => (await send(`/account/payments/${encodeURIComponent(id)}/invoice`)).blob(),
+  paymentInvoice: async (id: string) => cuerpoBinario(await send(`/account/payments/${encodeURIComponent(id)}/invoice`)),
   // avisos de la app (RF-25)
   /** Los avisos de la app de la persona de la sesión, del más nuevo al más viejo, y cuántos no leyó */
   notifications: () => request<{ items: AvisoApp[]; unread: number }>("/notifications"),
