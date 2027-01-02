@@ -1,0 +1,27 @@
+{
+  "nivel": "alto",
+  "motivos": [
+    "script: capabase_core/src/cobro/mercadopago.ts — alto — cobro y notificaciones de pago de todos los SaaS (capabase_core/src/cobro/**)",
+    "juicio: capabase_core/src/cobro/mercadopago.ts — alto — confirma el del script, sin subir: cambia el status del PUT /preapproval/{id} que anula y cierra suscripciones en Mercado Pago, una escritura irreversible en el orquestador externo (cancelled no se deshace, spec §6)",
+    "juicio: capabase_core/src/cobro/mercadopago.ts — alto — el gate no lo puede verificar contra la API real: todas las pruebas usan fetch simulado y la nube no llega a Mercado Pago (spec S1); que cancelled sea el valor admitido sale de la referencia oficial citada en el issue, no de una llamada medida",
+    "juicio: capabase_core/test/** — bajo — la lógica cambiada (cerrarCancelacion lee la tabla) la cubren los casos nuevos #165 · C2, C3, C4, C7 y C8 y los asserts existentes; gate en verde sobre cbca430, y desde ese sha solo cambió .fabrica/tareas/165/",
+    "juicio: 06-aprobacion.json — sin efecto — no hay descartes; el único hallazgo (revisor-codigo, baja, JSDoc) no sube el nivel"
+  ],
+  "auto_merge": false,
+  "script": {
+    "nivel": "alto",
+    "auto_merge": false,
+    "motivos": [
+      {
+        "archivo": "capabase_core/src/cobro/mercadopago.ts",
+        "nivel": "alto",
+        "regla": "cobro y notificaciones de pago de todos los SaaS (capabase_core/src/cobro/**)"
+      }
+    ],
+    "lineas": 11,
+    "lineas_fabrica": 910,
+    "lineas_tests": 89,
+    "archivos": 27,
+    "confirmacion": null
+  }
+}

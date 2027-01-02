@@ -1,0 +1,43 @@
+{
+  "version": 3,
+  "issue": 165,
+  "agente": "revisor-riesgo",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2027-01-02T16:45:00Z",
+  "paso": "riesgo",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Contrato de riesgo", "util": "si" },
+      { "ruta": "CLAUDE.md", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/165/01-spec.md", "seccion": "§6 Riesgos y supuestos", "util": "si" },
+      { "ruta": ".fabrica/tareas/165/03-construccion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/165/04-gate.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/165/05-rev-codigo.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/165/05-rev-seguridad.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/165/06-aprobacion.json", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-riesgo-01",
+      "tipo": "regla_aplicada",
+      "resumen": "La regla del proyecto capabase_core/src/cobro/** dejó la tarea en alto desde el script; el juicio no tuvo que subirlo y solo lo confirmó.",
+      "sintoma": "La recepción había estimado bajo; la spec ya anticipaba alto por riesgo.reglas_proyecto (§6).",
+      "causa_raiz": "Un cambio de 11 líneas en el adaptador de cobro manda un PUT irreversible a Mercado Pago que el gate solo prueba con fetch simulado.",
+      "solucion": "El script marcó alto por capabase_core/src/cobro/mercadopago.ts; auto_merge false; lo revisa el responsable.",
+      "firma": "factory/riesgo-regla-proyecto-cobro",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "comando": "node scripts/fabrica/riesgo.mjs origin/dev HEAD", "extracto": "\"nivel\": \"alto\" · capabase_core/src/cobro/mercadopago.ts · cobro y notificaciones de pago de todos los SaaS (capabase_core/src/cobro/**) · lineas 11" },
+        { "comando": "git diff --name-only cbca430 HEAD | grep -v '^.fabrica/tareas/165/'", "extracto": "sin salida (rc 1): el gate probó el código final" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Ya la cubre riesgo.reglas_proyecto de factory.config.json (capabase_core/src/cobro/**, excepto_tests).",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}
