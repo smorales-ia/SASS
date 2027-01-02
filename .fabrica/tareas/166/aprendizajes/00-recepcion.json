@@ -1,0 +1,22 @@
+{
+  "version": 3,
+  "agente": "recepcion",
+  "modelo": "claude-haiku-5-5",
+  "fecha": "2027-01-02T17:00:00Z",
+  "paso": "recepcion",
+  "issue": 166,
+  "lecturas": {
+    "archivos": [
+      { "ruta": "CLAUDE.md", "seccion": "Reglas de oro", "util": "si" },
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Carpeta de una tarea · Candado por agente", "util": "si" },
+      { "ruta": "docs/brain/INDICE.md", "seccion": "Filas 29, 33, 34, 35", "util": "si" },
+      { "ruta": "docs/brain/reglas/tests.md", "seccion": "RO-99, RO-119", "util": "si" },
+      { "ruta": "docs/brain/decisiones/ADR-034-capa-estructural-propia.md", "seccion": "matriz de aislamiento", "util": "parcial" },
+      { "ruta": "docs/brain/spec-mapa.md", "seccion": "RF-01, RF-03, RN-01, §1.2", "util": "si" },
+      { "ruta": "capabase_core/test/aislamiento.test.ts", "seccion": "POR_EMPRESA, aperturasFueraDeDatos, C10", "util": "si" },
+      { "ruta": "capabase_core/src/datos/para-empresa.ts", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": []
+}

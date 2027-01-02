@@ -1,0 +1,79 @@
+{
+  "id": "166",
+  "titulo": "La prueba de aislamiento entre empresas debe encontrar sola cada colección nueva",
+  "rama": "fabrica/166-aislamiento-encuentre-colecciones-nuevas",
+  "etapa": "cerrada",
+  "vueltas": 1,
+  "riesgo": "bajo",
+  "bloqueo": null,
+  "espera": null,
+  "historial": [
+    {
+      "etapa": "recepcion",
+      "resultado": "iniciada",
+      "fecha": "2027-01-02T16:53:21.494Z",
+      "sesion": "cse_019NUuk9A23LexPenRKbhNkj"
+    },
+    {
+      "etapa": "recepcion",
+      "resultado": "ok",
+      "fecha": "2027-01-02T16:54:35.730Z",
+      "sesion": "cse_019NUuk9A23LexPenRKbhNkj"
+    },
+    {
+      "etapa": "spec",
+      "resultado": "ok",
+      "fecha": "2027-01-02T17:04:36.577Z",
+      "sesion": "cse_019NUuk9A23LexPenRKbhNkj"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "rojo",
+      "fecha": "2027-01-02T17:06:47.992Z",
+      "sesion": "cse_019NUuk9A23LexPenRKbhNkj"
+    },
+    {
+      "etapa": "construccion",
+      "resultado": "ok",
+      "fecha": "2027-01-02T17:11:48.197Z",
+      "sesion": "cse_019NUuk9A23LexPenRKbhNkj"
+    },
+    {
+      "etapa": "gate",
+      "resultado": "verde",
+      "fecha": "2027-01-02T17:19:54.754Z",
+      "sesion": "cse_019NUuk9A23LexPenRKbhNkj"
+    },
+    {
+      "etapa": "revision",
+      "resultado": "aprobado 2 · cambios 0 · bloqueante 0",
+      "fecha": "2027-01-02T17:22:51.630Z",
+      "sesion": "cse_019NUuk9A23LexPenRKbhNkj"
+    },
+    {
+      "etapa": "aprobacion",
+      "resultado": "listo",
+      "fecha": "2027-01-02T17:23:44.068Z",
+      "sesion": "cse_019NUuk9A23LexPenRKbhNkj"
+    },
+    {
+      "etapa": "riesgo",
+      "resultado": "bajo",
+      "fecha": "2027-01-02T17:24:40.869Z",
+      "sesion": "cse_019NUuk9A23LexPenRKbhNkj"
+    },
+    {
+      "etapa": "auditoria",
+      "resultado": "PASA",
+      "fecha": "2027-01-02T17:38:06.838Z",
+      "sesion": "cse_019NUuk9A23LexPenRKbhNkj"
+    },
+    {
+      "etapa": "pr",
+      "resultado": "https://github.com/smorales-ia/SASS/pull/179",
+      "fecha": "2027-01-02T17:40:23.642Z",
+      "sesion": "cse_019NUuk9A23LexPenRKbhNkj"
+    }
+  ],
+  "issue_huella": "59c6df51aa841de2"
+}

@@ -1,0 +1,72 @@
+{
+  "version": 3,
+  "issue": 166,
+  "agente": "auditor-ciego",
+  "modelo": "claude-fable-5-1",
+  "fecha": "2027-01-02T17:40:00Z",
+  "paso": "auditoria",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Carril · Candado · Dónde se compila", "util": "si" },
+      { "ruta": "docs/brain/spec-mapa.md", "seccion": "§1.2 · RF-01 · RF-03", "util": "si" },
+      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_2.md", "seccion": "§1.2 líneas 38-45", "util": "si" },
+      { "ruta": "docs/brain/reglas/tests.md", "seccion": "RO-99 · RO-119", "util": "si" },
+      { "ruta": "docs/brain/INDICE.md", "seccion": "fila 29 (POR_EMPRESA)", "util": "parcial" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "auditor-01",
+      "tipo": "regla_aplicada",
+      "resumen": "RO-119: la guardia de RF-03 (b) ahora lee el código sin comentarios y sin lista a mano; C4 y C10 pasan con las 13 colecciones reales.",
+      "firma": "tests/guardia-lee-codigo",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-99", "RO-119", "RF-03"],
+      "evidencia": [
+        { "comando": "TZ=UTC pnpm --filter @capabase/core exec vitest run test/aislamiento.test.ts test/ayudantes/colecciones.test.ts", "extracto": "Test Files 2 passed (2) · Tests 34 passed (34)" },
+        { "ruta": "capabase_core/test/ayudantes/colecciones.ts", "linea": 40 }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -rn \"POR_EMPRESA\" capabase_core/test → sin salida",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "auditor-02",
+      "tipo": "dato_brain_falso",
+      "resumen": "docs/brain/INDICE.md fila 29 sigue diciendo que cada colección nueva se suma a POR_EMPRESA a mano; desde #166 la descubre el ayudante test/ayudantes/colecciones.ts.",
+      "firma": "brain/indice-por-empresa",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-03"],
+      "evidencia": [
+        { "ruta": "docs/brain/INDICE.md", "linea": 29, "extracto": "cada colección nueva se suma a `POR_EMPRESA` de `capabase_core/test/aislamiento.test.ts` (hoy se escribe a mano)" },
+        { "comando": "grep -rn \"POR_EMPRESA\" capabase_core/test", "extracto": "(sin salida, exit 1)" }
+      ],
+      "destino_sugerido": "indice",
+      "destino_ruta": "docs/brain/INDICE.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -n POR_EMPRESA docs/brain/INDICE.md docs/brain/pruebas/bateria-ciega.json → sin salida tras la corrección",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "auditor-03",
+      "tipo": "leccion",
+      "resumen": "Para sondear un ayudante TS de pruebas sin tocar el repo, vitest corre un archivo del scratchpad con `--dir <scratchpad>` desde el paquete; `--root /` agota la memoria al escanear todo el disco.",
+      "firma": "comandos/vitest-dir-scratchpad",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "evidencia": [
+        { "comando": "pnpm exec vitest run --dir <scratchpad> --reporter=verbose", "extracto": "✓ sonda.test.ts > sonda 157ms · 13 nombres, sinResolver: []" },
+        { "comando": "pnpm exec vitest run --root / <scratchpad>/sonda.test.ts", "extracto": "el kernel mató el proceso por falta de memoria" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

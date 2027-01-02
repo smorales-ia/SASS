@@ -1,0 +1,43 @@
+{
+  "version": 3,
+  "issue": 166,
+  "agente": "revisor-riesgo",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2027-01-02T17:50:00Z",
+  "paso": "riesgo",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Contrato de riesgo", "util": "si" },
+      { "ruta": ".fabrica/tareas/166/01-spec.md", "seccion": "§6 Riesgos y supuestos", "util": "si" },
+      { "ruta": ".fabrica/tareas/166/03-construccion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/166/05-rev-codigo.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/166/05-rev-seguridad.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/166/06-aprobacion.json", "seccion": "descartes", "util": "si" },
+      { "ruta": ".fabrica/tareas/166/04-gate.json", "seccion": "sha", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-riesgo-01",
+      "tipo": "regla_aplicada",
+      "resumen": "Un ayudante de pruebas que no es *.test.* cuenta como líneas de código para el límite de riesgo; la spec lo previó y quedó en 329 de 400, nivel bajo sin subida por juicio.",
+      "firma": "factory/riesgo-ayudante-de-pruebas-cuenta-lineas",
+      "alcance": "factory",
+      "sintoma": "capabase_core/test/ayudantes/colecciones.ts suma 329 líneas a `lineas` del script y no a `lineas_tests`.",
+      "causa_raiz": "riesgo.mjs separa los tests por el patrón *.test.* / *.spec.* / *.check.mjs; un ayudante en test/ayudantes/ no calza.",
+      "solucion": "Ninguna en esta tarea: el nivel sigue bajo y el juicio no sube (solo pruebas, sin ruta alta, gate en el sha final de código).",
+      "prevencion": "Una spec que agrega un ayudante de pruebas grande anota el límite de frenos.limite_lineas_riesgo, como hizo la §6 de esta.",
+      "evidencia": [
+        { "comando": "node scripts/fabrica/riesgo.mjs origin/dev HEAD", "extracto": "\"nivel\": \"bajo\", \"lineas\": 329, \"lineas_tests\": 184" },
+        { "ruta": ".fabrica/tareas/166/01-spec.md", "extracto": "a medio, pasar de frenos.limite_lineas_riesgo líneas en el ayudante (colecciones.ts no es *.test.* y cuenta como código)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Si se quiere, riesgo.mjs podría contar como tests los archivos bajo `**/test/ayudantes/**` que solo importa código de pruebas; hoy no hace falta.",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

@@ -1,0 +1,37 @@
+{
+  "version": 3,
+  "issue": 166,
+  "agente": "revisor-codigo",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2027-01-02T17:40:00Z",
+  "paso": "revision",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/166/01-spec.md", "util": "si" },
+      { "ruta": "docs/brain/reglas/tests.md", "seccion": "RO-99 · RO-119", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-codigo-01",
+      "tipo": "leccion",
+      "resumen": "Las pruebas del núcleo que leen código fuente tienen ya tres quitadores de comentarios distintos (dia-santiago-unico, topes-cuerpo y ayudantes/colecciones); el ayudante exportado es el candidato a único.",
+      "firma": "tests/quitador-de-comentarios-repetido",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-119"],
+      "evidencia": [
+        {
+          "comando": "grep -rn \"function sinComentarios\" capabase_core/test",
+          "extracto": "topes-cuerpo.test.ts:235 · dia-santiago-unico.test.ts:23 · ayudantes/colecciones.ts:41"
+        }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

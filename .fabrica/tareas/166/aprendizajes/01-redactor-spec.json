@@ -1,0 +1,107 @@
+{
+  "version": 3,
+  "agente": "redactor-spec",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2027-01-02T18:10:00Z",
+  "paso": "spec",
+  "issue": 166,
+  "lecturas": {
+    "archivos": [
+      { "ruta": "CLAUDE.md", "util": "parcial" },
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Carpeta de una tarea · Candado por agente · Contrato de riesgo", "util": "si" },
+      { "ruta": "docs/brain/INDICE.md", "seccion": "fila 29", "util": "parcial" },
+      { "ruta": "docs/brain/reglas/tests.md", "seccion": "RO-99, RO-119", "util": "si" },
+      { "ruta": "docs/brain/decisiones/ADR-034-capa-estructural-propia.md", "seccion": "matriz de aislamiento", "util": "parcial" },
+      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_2.md", "seccion": "§1.1 RN-01 · §1.2 RF-01, RF-03", "util": "si" },
+      { "ruta": "docs/brain/pruebas/bateria-ciega.json", "seccion": "BC-27", "util": "no" },
+      { "ruta": "capabase_core/test/aislamiento.test.ts", "seccion": "POR_EMPRESA, aperturasFueraDeDatos, C9, C10, fotoDeA", "util": "si" },
+      { "ruta": ".claude/hooks/candado.mjs", "seccion": "cabecera", "util": "si" },
+      { "ruta": ".claude/hooks/ceguera.mjs", "seccion": "revisarGit, criteriosCiegos", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "redactor-spec-01",
+      "tipo": "dato_brain_falso",
+      "resumen": "INDICE fila 29 dice que cada colección nueva se suma a mano a POR_EMPRESA; tras #166 la lista desaparece y el conjunto sale de paraEmpresa(...).collection(...)",
+      "evidencia": [
+        { "ruta": "docs/brain/INDICE.md", "linea": 29, "extracto": "cada colección nueva se suma a `POR_EMPRESA` de `capabase_core/test/aislamiento.test.ts` (hoy se escribe a mano)" },
+        { "ruta": ".fabrica/tareas/166/01-spec.md", "extracto": "§3 SÍ: ayudante capabase_core/test/ayudantes/colecciones.ts descubre las colecciones; POR_EMPRESA desaparece" }
+      ],
+      "firma": "brain/indice-por-empresa-a-mano",
+      "alcance": "proyecto",
+      "destino_sugerido": "indice",
+      "destino_ruta": "docs/brain/INDICE.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -n POR_EMPRESA docs/brain/INDICE.md sin salida después del merge de #166",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-02",
+      "tipo": "dato_brain_falso",
+      "resumen": "La pregunta BC-27 de la batería ciega espera la clave POR_EMPRESA, que deja de existir con #166",
+      "evidencia": [
+        { "ruta": "docs/brain/pruebas/bateria-ciega.json", "linea": 34, "extracto": "\"claves\": [\"src/cola\", \"POR_EMPRESA\"]" }
+      ],
+      "firma": "brain/bateria-por-empresa",
+      "alcance": "proyecto",
+      "destino_sugerido": "bateria",
+      "destino_ruta": "docs/brain/pruebas/bateria-ciega.json",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -n POR_EMPRESA docs/brain/pruebas/bateria-ciega.json sin salida después del merge de #166",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-03",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "RF-03 (a) pide datos de A y B en cada colección, pero la matriz no siembra suscripciones, cobros, avisos, operaciones_borradas ni vistos_carpeta",
+      "evidencia": [
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_2.md", "linea": 44, "extracto": "(a) Matriz: con dos empresas A y B con datos en cada colección" },
+        { "ruta": "capabase_core/test/aislamiento.test.ts", "linea": 444, "extracto": "fotoDeA: orgs, users, jobs, catalog_items, org_audit, matrices, correos_entrada, enlaces_seguimiento, conexiones_carpeta, equivalencias" }
+      ],
+      "firma": "spec/rf03-matriz-siembra-incompleta",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-03"],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "prueba que recorre coleccionesPorEmpresa(fuentes).nombres y exige registros de A en cada una tras armarMundo",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-04",
+      "tipo": "leccion",
+      "resumen": "Si la lógica de una prueba vive dentro del .test.ts, el constructor no puede escribirla (candado): sacarla a un ayudante .ts reparte probador y constructor",
+      "evidencia": [
+        { "ruta": ".claude/hooks/candado.mjs", "linea": 5, "extracto": "los tests listados en .fabrica/tareas/<id>/02-pruebas.md" },
+        { "ruta": "capabase_core/test/aislamiento.test.ts", "linea": 45, "extracto": "export function aperturasFueraDeDatos(...)" }
+      ],
+      "firma": "spec/logica-de-prueba-en-ayudante",
+      "alcance": "factory",
+      "destino_sugerido": "ampliar_regla",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "inferida"
+    },
+    {
+      "id": "redactor-spec-05",
+      "tipo": "leccion",
+      "resumen": "criteriosCiegos revisa cada tramo entre backticks de un criterio como comando: nombrar en la prosa un `git diff` suelto (sin pathspec ni exclusión) rechaza la spec aunque el comando real del mismo criterio ya traiga ':(exclude).fabrica'; en la prosa se escribe «la salida de ese diff» sin backticks. Además un comando entre backticks partido en dos líneas no se revisa (el regex es por línea)",
+      "evidencia": [
+        { "ruta": ".claude/hooks/ceguera.mjs", "linea": 229, "extracto": "for (const [, cmd] of b.texto.matchAll(/`([^`\\n]+)`/g))" },
+        { "ruta": ".fabrica/tareas/166/01-spec.md", "extracto": "C8 · Verifica: «el comando vitest (salida sin fallas) y el `git diff`, leído por el auditor» → rechazo C8: «git diff»" }
+      ],
+      "firma": "spec/backtick-git-diff-en-prosa",
+      "alcance": "factory",
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/spec-factory/SKILL.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "node -e \"import('./.claude/hooks/ceguera.mjs').then(m=>console.log(m.criteriosCiegos('- **C1** · y el `git diff`, leído')))\" imprime un hallazgo",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

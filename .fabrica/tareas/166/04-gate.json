@@ -1,0 +1,14 @@
+{
+  "ok": true,
+  "sha": "a8eb0ed4bad71241c014ae1bd16f07b22aa79bd5",
+  "pasos": [
+    { "nombre": "typecheck", "ok": true, "resumen": "pnpm -r typecheck: 4 paquetes Done, sin errores de tipos" },
+    { "nombre": "lint", "ok": true, "resumen": "0 errores; 7 avisos (deuda conocida, no cuentan), p. ej. '_m' sin uso en capausuario_nicho_juridico" },
+    { "nombre": "test", "ok": true, "resumen": "TZ=UTC: core 1662/1662 (143 archivos); capa_estructura_sass 358/358; generico 14/14; juridico 235/235" },
+    { "nombre": "test:hooks", "ok": true, "resumen": "node --test: 1052 casos, 1025 pass, 0 fail, 27 skipped" },
+    { "nombre": "brain:check", "ok": true, "resumen": "ERRORES (0); AVISOS (200), no cuentan" },
+    { "nombre": "spec:check", "ok": true, "resumen": "129 archivos revisados · 0 errores · 0 avisos" },
+    { "nombre": "build", "ok": true, "resumen": "pnpm -r build: los cuatro paquetes terminan en Done" }
+  ],
+  "fecha": "2027-01-02T17:30:00Z"
+}
