@@ -35,3 +35,13 @@ Regla D y §Mensajes de la skill `reglas-proyecto`. Numeración: la de `comandos
   siendo opcionales, el tratamiento del representante no se podía quitar una vez elegido y la pantalla de lote pintaba
   todo `requires` (vuelta 1 del aprobador). Causa: la spec agregó `required: false` sin revisar quién lee `requires`.
   Desde 2027-01-01, #96.
+
+- **RO-131 · Una relectura se ata al dato que cambia, no a un botón:** cada camino que termina bien una mutación sobre
+  lo que la pantalla muestra (otro componente que llama a la misma API, un diálogo que confirma, un pedido que se queda
+  en la misma pantalla) vuelve a leer ese dato, igual que el camino principal (p. ej. `recargarCuenta` en
+  `capa_estructura_sass/src/contenedores/configuracion-plan.tsx`). La spec que agrega una mutación o un camino nuevo
+  busca con grep los llamadores de esa API en la página y pone a cada uno un criterio de relectura. Síntoma: en #67 la
+  relectura de propuestas colgaba de `save` y «Usar este valor» de `cross-checks.tsx` no la disparaba (vuelta 1 del
+  aprobador, bloque 5); en #154, tras «Enviar pedido» del pago manual, Plan no vuelve a leer la cuenta
+  (`configuracion-plan.tsx:181`), que sí se relee tras cambiar, cancelar o reanudar. Resto conocido: ese camino de
+  Plan (issue pedido). Desde 2027-01-02, #67 · #154.
