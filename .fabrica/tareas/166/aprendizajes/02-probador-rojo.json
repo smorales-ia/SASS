@@ -1,0 +1,48 @@
+{
+  "version": 3,
+  "issue": 166,
+  "agente": "probador-rojo",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2027-01-02T17:06:29Z",
+  "paso": "pruebas",
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".fabrica/tareas/166/01-spec.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/166/contexto.md", "util": "si" },
+      { "ruta": ".claude/skills/fabrica/referencia.md", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "probador-rojo-01",
+      "tipo": "leccion",
+      "resumen": "Con un módulo de pruebas que aún no existe, los tipos del test se comprueban con una declaración en el scratchpad y rootDirs, sin escribir en el repo.",
+      "firma": "tests/tipos-contra-firma-de-spec",
+      "alcance": "factory",
+      "evidencia": [
+        { "comando": "pnpm typecheck (en capabase_core)", "extracto": "error TS2307: Cannot find module './colecciones' ... error TS7006: Parameter 'f' implicitly has an 'any' type." },
+        { "comando": "capabase_core/node_modules/.bin/tsc -p <scratchpad>/tipos/tsconfig.json", "extracto": "tsc=0" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "probador-rojo-02",
+      "tipo": "regla_aplicada",
+      "resumen": "El candado bloqueó copiar la carpeta del núcleo al scratchpad para probar los casos con una implementación desechable; no se rodeó.",
+      "firma": "factory/candado-copia-de-carpeta",
+      "alcance": "factory",
+      "evidencia": [
+        { "comando": "cp -a capabase_core <scratchpad>/", "extracto": "Bloqueado por el candado de probador-rojo: «capabase_core» es una carpeta con archivos que probador-rojo no puede escribir: nombra los archivos exactos." },
+        { "comando": "pnpm exec vitest run test/aislamiento.test.ts test/ayudantes/colecciones.test.ts", "extracto": "Test Files  2 failed (2) · Tests  no tests · Cannot find module './colecciones'" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

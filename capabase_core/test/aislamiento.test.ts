@@ -16,6 +16,7 @@ import { Capabase, FileStore, LocalGateway, LocalStorage, PostgresStore, createH
 import { hashPassword } from "../src/auth/auth";
 import type { Pack, Session } from "../src/types";
 import { PUBLICAS_PERMITIDAS } from "./ayudantes/rutas-publicas";
+import { EXCLUIDAS, aperturasFueraDeDatos, coleccionesPorEmpresa, fuentesDelNucleo, vigiladas } from "./ayudantes/colecciones";
 
 // ───────────── tipos y utilidades de la prueba ─────────────
 interface RutaT {
@@ -37,26 +38,6 @@ export function rutasSinCaso(rutas: RutaT[], casos: Array<{ clave: string }>): s
   const deRutas = rutas.filter((r) => r.sesion && !r.operador).map(clave);
   const deCasos = casos.map((c) => c.clave);
   return [...deRutas.filter((k) => !deCasos.includes(k)), ...deCasos.filter((k) => !deRutas.includes(k))];
-}
-
-const POR_EMPRESA = ["jobs", "catalog_items", "org_audit", "suscripciones", "cobros", "avisos", "matrices", "correos_entrada", "enlaces_seguimiento", "conexiones_carpeta", "equivalencias"];
-
-/** "<ruta>:<línea>" de cada `.collection(` fuera de `capabase_core/src/datos/` que rompe la lista blanca */
-export function aperturasFueraDeDatos(archivos: Array<{ ruta: string; texto: string }>): string[] {
-  const out: string[] = [];
-  for (const { ruta, texto } of archivos) {
-    if (ruta.startsWith("capabase_core/src/datos/")) continue;
-    const re = /\.collection\s*(?:<[^>]*>)?\s*\(\s*/g;
-    for (let m = re.exec(texto); m; m = re.exec(texto)) {
-      const resto = texto.slice(m.index + m[0].length);
-      const lit = /^(["'`])([^"'`$\\\n]*)\1/.exec(resto);
-      const ini = Math.max(texto.lastIndexOf(";", m.index), texto.lastIndexOf("{", m.index), texto.lastIndexOf("}", m.index));
-      const enLaExpresion = texto.slice(ini + 1, m.index).includes("paraEmpresa(");
-      const viola = lit ? POR_EMPRESA.includes(lit[2]) : true;
-      if (viola && !enLaExpresion) out.push(`${ruta}:${texto.slice(0, m.index).split("\n").length}`);
-    }
-  }
-  return out;
 }
 
 // ───────────── casos de la matriz ─────────────
@@ -657,7 +638,7 @@ describe.each(stores)("aislamiento · $nombre", ({ crear }) => {
   });
 
   it("C9 · la lista blanca detecta store.collection fuera de datos", () => {
-    const v = (ruta: string, texto: string) => aperturasFueraDeDatos([{ ruta, texto }]);
+    const v = (ruta: string, texto: string) => aperturasFueraDeDatos([{ ruta, texto }], ["jobs", "cobros"]);
     expect(v("capabase_core/src/engine/x.ts", 'this.store.collection<Job>("jobs")')).toEqual(["capabase_core/src/engine/x.ts:1"]);
     expect(v("capabase_core/src/datos/x.ts", 'this.store.collection<Job>("jobs")')).toEqual([]);
     expect(v("capabase_core/src/engine/x.ts", 'this.store.paraEmpresa(s.org.id).collection<Job>("jobs")')).toEqual([]);
@@ -671,14 +652,13 @@ describe.each(stores)("aislamiento · $nombre", ({ crear }) => {
   });
 
   it("C10 · ninguna colección por empresa se abre fuera de datos", async () => {
-    const raiz = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
-    const src = path.join(raiz, "capabase_core", "src");
-    const archivos: Array<{ ruta: string; texto: string }> = [];
-    for (const rel of await fs.readdir(src, { recursive: true })) {
-      if (!rel.endsWith(".ts")) continue;
-      archivos.push({ ruta: `capabase_core/src/${rel.split(path.sep).join("/")}`, texto: await fs.readFile(path.join(src, rel), "utf8") });
-    }
+    const archivos = await fuentesDelNucleo();
     expect(archivos.length).toBeGreaterThan(5);
-    expect(aperturasFueraDeDatos(archivos)).toEqual([]);
+    const descubiertas = coleccionesPorEmpresa(archivos);
+    expect(descubiertas.sinResolver).toEqual([]);
+    const conjunto = vigiladas(descubiertas.nombres, EXCLUIDAS);
+    expect(conjunto.sinRazon).toEqual([]);
+    expect(conjunto.vigiladas).toEqual(expect.arrayContaining(["operaciones_borradas", "vistos_carpeta"]));
+    expect(aperturasFueraDeDatos(archivos, conjunto.vigiladas)).toEqual([]);
   });
 });
