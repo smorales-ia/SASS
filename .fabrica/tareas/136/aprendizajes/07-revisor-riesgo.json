@@ -1,0 +1,41 @@
+{
+  "version": 3,
+  "agente": "revisor-riesgo",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2027-01-01T22:05:00Z",
+  "paso": "riesgo",
+  "vuelta": 2,
+  "issue": 136,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Contrato de riesgo", "util": "si" },
+      { "ruta": ".fabrica/tareas/136/01-spec.md", "seccion": "§6 Riesgos y supuestos", "util": "si" },
+      { "ruta": ".fabrica/tareas/136/03-construccion.md", "seccion": "vuelta 2", "util": "si" },
+      { "ruta": ".fabrica/tareas/136/05-rev-seguridad.json", "seccion": "revisado.guarda_de_rutas_publicas", "util": "si" },
+      { "ruta": ".fabrica/tareas/136/06-aprobacion.json", "seccion": "descartes", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-riesgo-01",
+      "tipo": "regla_aplicada",
+      "resumen": "Riesgo bajo sin subida por juicio: solo pruebas del núcleo; la guarda de rutas públicas conserva sus 21 rutas y la igualdad exacta.",
+      "sintoma": "El PR toca la guarda de rutas públicas (aislamiento y 5 pruebas de integración), que es una prueba de seguridad.",
+      "solucion": "Se comparó la lista centralizada con la de origin/dev (idéntica) y se confirmó que las comparaciones siguen siendo toEqual exacto; ningún archivo de src/api, src/engine ni src/auth en el diff.",
+      "firma": "tests/guarda-rutas-publicas-centralizada",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-99"],
+      "evidencia": [
+        { "comando": "node scripts/fabrica/riesgo.mjs origin/dev HEAD", "extracto": "{ \"nivel\": \"bajo\", \"auto_merge\": true, \"motivos\": [], \"lineas\": 49, \"lineas_tests\": 465, \"archivos\": 53 }" },
+        { "comando": "git diff origin/dev...HEAD -- capabase_core/test/aislamiento.test.ts capabase_core/test/integracion-cobro.test.ts", "extracto": "- const PUBLICAS_PERMITIDAS = [ ...21 rutas... ] / + expect(publicas).toEqual([...PUBLICAS_PERMITIDAS].sort());" },
+        { "comando": "git diff --stat b728e5ef70b95827bfb758b5549ee05c7323a533 HEAD -- ':(exclude).fabrica'", "extracto": "(vacío)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Opcional para riesgo.mjs: marcar medio un cambio a capabase_core/test/ayudantes/rutas-publicas.ts que agregue entradas a PUBLICAS_PERMITIDAS (una ruta pública nueva que la guarda pasa a permitir), contando las líneas '+' con comillas dentro del arreglo.",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

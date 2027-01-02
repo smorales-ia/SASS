@@ -15,6 +15,7 @@ import { catalogoAvisos } from "../src/avisos/catalogo";
 import { TEXTOS_AVISOS } from "../src/avisos/textos";
 import type { Correo, MensajeCorreo } from "../src/avisos/correo";
 import type { Job, Pack, Session } from "../src/types";
+import { PUBLICAS_PERMITIDAS } from "./ayudantes/rutas-publicas";
 
 const SECRETO = "s".repeat(40);
 const TEXTO_ADJUNTO = "Comprador Persona Prueba Uno, RUT 12.345.678-5";
@@ -298,30 +299,10 @@ describe("INT-1 · cierre 4 · núcleo", () => {
         "DELETE jobs/:id/seguimiento/:enlace",
       ]),
     );
-    // Las rutas sin sesión de antes de la tanda (origin/dev) más las dos que suma
-    const antes = [
-      "GET health",
-      "GET pack",
-      "POST auth/login",
-      "POST auth/register",
-      "POST auth/logout",
-      "POST auth/verify",
-      "POST auth/forgot",
-      "POST auth/reset",
-      "GET auth/invitation/:token",
-      "POST auth/invitation/:token/accept",
-      "GET plans",
-      "POST cobro/:proveedor/notificacion",
-      "GET cobro/:proveedor/vuelta",
-      "POST cobro/:proveedor/vuelta",
-      "POST auth/login/totp",
-      "GET auth/google",
-      "GET auth/google/vuelta",
-      "POST auth/google/cuenta",
-      "POST contacto",
-    ];
+    // Las rutas sin sesión son exactamente la lista única (con las dos que suma la tanda), sin copiarla aquí (RO-99)
+    expect(PUBLICAS_PERMITIDAS).toEqual(expect.arrayContaining(["POST entrada/correo/:secreto", "GET seguimiento/:token"]));
     const publicas = RUTAS.filter((r) => !r.sesion && !r.operador).map(clave);
-    expect(publicas.sort()).toEqual([...antes, "POST entrada/correo/:secreto", "GET seguimiento/:token"].sort());
+    expect(publicas.sort()).toEqual([...PUBLICAS_PERMITIDAS].sort());
 
     const nombres = TAREAS.map((t) => t.nombre as string);
     expect(nombres).toContain("respaldo");

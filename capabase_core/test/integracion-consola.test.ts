@@ -144,9 +144,11 @@ describe("INT-1 · consola, soporte y baja", () => {
     expect(tokenAna).toBeTruthy();
     const plat = RUTAS.filter((r) => r.patron.startsWith("plataforma/"));
     expect(plat.every((r) => r.operador === true)).toBe(true);
-    expect(plat.filter((r) => r.patron.startsWith("plataforma/auth/") && !r.sesion)).toHaveLength(5);
-    expect(plat.filter((r) => r.patron.startsWith("plataforma/auth/"))).toHaveLength(5);
-    expect(plat.filter((r) => !r.sesion)).toHaveLength(6);
+    // sin cuentas a mano (RO-99): toda ruta `plataforma/auth/` va sin sesión, y las sin sesión son esas más las tareas
+    const delAcceso = plat.filter((r) => r.patron.startsWith("plataforma/auth/"));
+    expect(delAcceso.map(claveRuta)).toContain("POST plataforma/auth/login"); // presencia: el conjunto no queda vacío
+    expect(delAcceso.every((r) => !r.sesion)).toBe(true);
+    expect(plat.filter((r) => !r.sesion).map(claveRuta).sort()).toEqual([...delAcceso.map(claveRuta), "POST plataforma/tareas"].sort());
     const conSesion = plat.filter((r) => !r.patron.startsWith("plataforma/auth/") && r.patron !== "plataforma/tareas");
     // las cuentas salen de RUTAS (RO-99); esta presencia evita que el barrido quede vacío
     expect(conSesion.map(claveRuta)).toEqual(expect.arrayContaining(["GET plataforma/summary", "GET plataforma/contacts", "POST plataforma/contacts/:id/answered"]));

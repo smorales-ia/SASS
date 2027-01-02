@@ -24,6 +24,8 @@ import {
   ordinal,
 } from "../src/server";
 import type { Pack, Session, ValidationRule } from "../src/types";
+import { textoAviso } from "../src/avisos/textos";
+import { correoCon } from "./ayudantes/correos";
 
 async function waitFor(app: Capabase, s: Session, id: string, statuses: string[], ms = 15000) {
   const t0 = Date.now();
@@ -351,7 +353,8 @@ describe("motor completo (modo local, sin IA)", () => {
     const enviar = vi.spyOn(app.correo, "enviar").mockResolvedValue(undefined);
     await app.invite(admin, { email: "lector@example.com", role: "lector" });
     for (let i = 0; i < 100 && enviar.mock.calls.length === 0; i++) await new Promise((r) => setTimeout(r, 10));
-    const texto = enviar.mock.calls[enviar.mock.calls.length - 1][0].texto;
+    const asunto = textoAviso("invitacion", { invitador: admin.user.name, empresa: admin.org.name }).asunto;
+    const texto = correoCon(enviar.mock.calls.map((c) => c[0]), { asunto, para: "lector@example.com" }).texto;
     enviar.mockRestore();
     const token = texto.match(/\/acceso\/invitacion\?t=([A-Za-z0-9_-]{43})/)![1];
     const res = await createHandlers(app).POST(

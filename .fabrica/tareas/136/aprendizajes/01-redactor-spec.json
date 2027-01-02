@@ -1,0 +1,83 @@
+{
+  "version": 3,
+  "issue": 136,
+  "agente": "redactor-spec",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2027-01-01T21:30:00Z",
+  "paso": "spec",
+  "lecturas": {
+    "archivos": [
+      { "ruta": "docs/brain/reglas/tests.md", "seccion": "RO-99", "util": "si" },
+      { "ruta": "docs/brain/reglas/tests.md", "seccion": "RO-119", "util": "si" },
+      { "ruta": "capabase_core/src/api/rutas.ts", "seccion": "RUTAS", "util": "si" },
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Contrato de riesgo", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "redactor-spec-01",
+      "tipo": "regla_aplicada",
+      "resumen": "RO-99 ya existía: la tarea no crea la regla, la hace cumplir en 29 pruebas del núcleo (80 lecturas de correo por posición, 2 conteos y 6 copias de la lista de públicas).",
+      "firma": "tests/prueba-previa-fragil-ante-cambio-aditivo",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-99"],
+      "evidencia": [
+        { "ruta": "docs/brain/reglas/tests.md", "linea": 5 },
+        { "comando": "grep -rln '\"GET health\"' capabase_core/test", "extracto": "aislamiento, integracion-acceso-venta, integracion-cierre4, integracion-cierre5, integracion-cobro, integracion-cuentas" }
+      ],
+      "destino_sugerido": "check_ci",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Los grep de C4, C5 y C6 de .fabrica/tareas/136/01-spec.md sin salida en capabase_core/test.",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-02",
+      "tipo": "leccion",
+      "resumen": "El guardia de topes de topes-cuerpo.test.ts sigue con 7, 2 y 8 sueltos (caso de RO-119), fuera del alcance de #136.",
+      "firma": "tests/guardia-con-numeros-sueltos",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-119"],
+      "evidencia": [
+        { "ruta": "capabase_core/test/topes-cuerpo.test.ts", "linea": 323, "extracto": "expect(archivos, aviso).toBe(7); expect(avisos, aviso).toBe(2); ... expect(new Set(probadas).size).toBe(8);" }
+      ],
+      "destino_sugerido": "test",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Atar filas probadas a sitios hallados en topes-cuerpo.test.ts C4 en vez de tres literales.",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-03",
+      "tipo": "leccion",
+      "resumen": "Otras listas completas copiadas a mano que rompe un agregado y no son rutas ni correos: TAREAS entera en integracion-cierre5.test.ts:871.",
+      "firma": "tests/prueba-previa-fragil-ante-cambio-aditivo",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-99"],
+      "evidencia": [
+        { "ruta": "capabase_core/test/integracion-cierre5.test.ts", "linea": 871 }
+      ],
+      "destino_sugerido": "test",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -n 'TAREAS.map((t) => t.nombre)).toEqual(\\[' capabase_core/test sin salida.",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-04",
+      "tipo": "leccion",
+      "resumen": "Un issue «lección a código» que propone una RO ya vigente: la recepción lo detectó y la spec parte de medir cumplimiento, no de crear la regla.",
+      "firma": "factory/leccion-a-codigo-regla-ya-vigente",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/136/issue.md", "linea": 22, "extracto": "Regla propuesta: RO-99." },
+        { "ruta": ".fabrica/tareas/136/00-recepcion.md", "linea": 20 }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

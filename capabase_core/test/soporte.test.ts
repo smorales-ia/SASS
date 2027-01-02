@@ -13,6 +13,7 @@ import { hashPassword } from "../src/auth/auth";
 import { RUTAS } from "../src/api/rutas";
 import type { Pack } from "../src/types";
 import { entrarComoOperador } from "./ayudantes/operador";
+import { correoCon } from "./ayudantes/correos";
 
 const T = Date.parse("2026-12-02T02:00:00.000Z");
 const M = 60_000;
@@ -296,7 +297,8 @@ describe("RF-17 · entrar como soporte", () => {
     }
     expect(avisos.some((a) => a.uid === "u_beto")).toBe(false);
     expect(w.enviar).toHaveBeenCalledTimes(1);
-    const msg = w.enviar.mock.calls[0][0] as { para: string; asunto: string; html: string };
+    const enviados = w.enviar.mock.calls.map((c) => c[0] as { para: string; asunto: string; html: string });
+    const msg = correoCon(enviados, { asunto: "Ingreso de soporte en tu cuenta", para: "ana@example.com" });
     expect(msg.para).toBe("ana@example.com");
     expect(msg.asunto).toBe("Ingreso de soporte en tu cuenta");
     expect(msg.html).toContain("Producto Prueba");
