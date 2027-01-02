@@ -1,0 +1,45 @@
+{
+  "version": 3,
+  "issue": 166,
+  "agente": "aprobador",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2027-01-02T17:45:00Z",
+  "paso": "aprobacion-vuelta-1",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Escala de severidad", "util": "si" },
+      { "ruta": ".fabrica/tareas/166/01-spec.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/166/02-pruebas.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/166/03-construccion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/166/04-gate.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/166/05-rev-codigo.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/166/05-rev-seguridad.json", "util": "si" },
+      { "ruta": "capabase_core/test/ayudantes/colecciones.ts", "seccion": "aperturasPorEmpresa y coleccionesPorEmpresa", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "aprobador-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "La guardia descubierta salta en silencio una apertura paraEmpresa(...).collection cuyo genérico o paréntesis no empareja, en vez de mandarla a sinResolver; queda como deuda baja.",
+      "firma": "tests/guardia-salta-en-silencio",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-03", "RO-119"],
+      "sintoma": "Tres `continue` en aperturasPorEmpresa descartan una apertura ya reconocida sin dejar rastro.",
+      "causa_raiz": "El emparejador de `<…>` y `(…)` no tiene salida de error: un fallo de lectura se trata como «no es apertura».",
+      "solucion": "En un pedido aparte, empujar esas aperturas a sinResolver con el texto que sigue a `.collection` como argumento.",
+      "prevencion": "Un ayudante que descubre por texto hace visible todo lo que reconoce y no pudo leer, igual que lo que no resuelve.",
+      "evidencia": [
+        { "ruta": "capabase_core/test/ayudantes/colecciones.ts", "linea": 213, "extracto": "if (finGenerico < 0) continue;" }
+      ],
+      "costo": { "vueltas_aprobador": 0 },
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Caso en colecciones.test.ts con `store.paraEmpresa(o).collection<Job(\"x\")` que exija una entrada en sinResolver.",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}
