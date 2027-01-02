@@ -2,7 +2,7 @@
   "id": "166",
   "titulo": "La prueba de aislamiento entre empresas debe encontrar sola cada colección nueva",
   "rama": "fabrica/166-aislamiento-encuentre-colecciones-nuevas",
-  "etapa": "recepcion",
+  "etapa": "spec",
   "vueltas": 0,
   "riesgo": null,
   "bloqueo": null,
@@ -12,6 +12,12 @@
       "etapa": "recepcion",
       "resultado": "iniciada",
       "fecha": "2027-01-02T16:53:21.494Z",
+      "sesion": "cse_019NUuk9A23LexPenRKbhNkj"
+    },
+    {
+      "etapa": "recepcion",
+      "resultado": "ok",
+      "fecha": "2027-01-02T16:54:35.730Z",
       "sesion": "cse_019NUuk9A23LexPenRKbhNkj"
     }
   ]
