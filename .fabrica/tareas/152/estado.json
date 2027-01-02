@@ -1,0 +1,115 @@
+{
+  "id": "152",
+  "titulo": "Tope de llamadas en el cotejo con IA de documentos muy grandes (#108)",
+  "rama": "fabrica/152-tope-llamadas-cotejo-ia",
+  "etapa": "cerrada",
+  "vueltas": 2,
+  "riesgo": "alto",
+  "bloqueo": null,
+  "espera": null,
+  "historial": [
+    {
+      "etapa": "recepcion",
+      "resultado": "iniciada",
+      "fecha": "2027-01-01T22:13:34.118Z",
+      "sesion": "cse_012gisQMAoQLe3FresWREAdF"
+    },
+    {
+      "etapa": "recepcion",
+      "resultado": "ok",
+      "fecha": "2027-01-01T22:15:01.484Z",
+      "sesion": "cse_012gisQMAoQLe3FresWREAdF"
+    },
+    {
+      "etapa": "spec",
+      "resultado": "ok",
+      "fecha": "2027-01-01T22:20:48.052Z",
+      "sesion": "cse_012gisQMAoQLe3FresWREAdF"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "rojo",
+      "fecha": "2027-01-01T22:22:27.342Z",
+      "sesion": "cse_012gisQMAoQLe3FresWREAdF"
+    },
+    {
+      "etapa": "construccion",
+      "resultado": "ok",
+      "fecha": "2027-01-01T22:26:02.675Z",
+      "sesion": "cse_012gisQMAoQLe3FresWREAdF"
+    },
+    {
+      "etapa": "gate",
+      "resultado": "rojo",
+      "fecha": "2027-01-01T22:32:46.119Z",
+      "sesion": "cse_012gisQMAoQLe3FresWREAdF"
+    },
+    {
+      "etapa": "revision",
+      "resultado": "omitida",
+      "fecha": "2027-01-01T22:32:46.293Z",
+      "sesion": "cse_012gisQMAoQLe3FresWREAdF"
+    },
+    {
+      "etapa": "aprobacion",
+      "resultado": "otra_vuelta 2",
+      "fecha": "2027-01-01T22:33:51.433Z",
+      "sesion": "cse_012gisQMAoQLe3FresWREAdF"
+    },
+    {
+      "etapa": "construccion",
+      "resultado": "en espera: relevo de sesión · corte: límite de uso · reset 2027-01-02T03:00:00.000Z",
+      "fecha": "2027-01-01T22:36:40.813Z",
+      "sesion": "cse_012gisQMAoQLe3FresWREAdF"
+    },
+    {
+      "etapa": "construccion",
+      "resultado": "reanudada",
+      "fecha": "2027-01-01T22:53:11.855Z",
+      "sesion": "cse_019NUuk777N2C4Zawtu1vjUe"
+    },
+    {
+      "etapa": "construccion",
+      "resultado": "ok",
+      "fecha": "2027-01-01T22:54:58.744Z",
+      "sesion": "cse_019NUuk777N2C4Zawtu1vjUe"
+    },
+    {
+      "etapa": "gate",
+      "resultado": "verde",
+      "fecha": "2027-01-01T23:06:09.761Z",
+      "sesion": "cse_019NUuk777N2C4Zawtu1vjUe"
+    },
+    {
+      "etapa": "revision",
+      "resultado": "aprobado 2 · cambios 0 · bloqueante 0",
+      "fecha": "2027-01-01T23:08:24.983Z",
+      "sesion": "cse_019NUuk777N2C4Zawtu1vjUe"
+    },
+    {
+      "etapa": "aprobacion",
+      "resultado": "listo",
+      "fecha": "2027-01-01T23:09:52.497Z",
+      "sesion": "cse_019NUuk777N2C4Zawtu1vjUe"
+    },
+    {
+      "etapa": "riesgo",
+      "resultado": "alto",
+      "fecha": "2027-01-01T23:11:23.462Z",
+      "sesion": "cse_019NUuk777N2C4Zawtu1vjUe"
+    },
+    {
+      "etapa": "auditoria",
+      "resultado": "PASA",
+      "fecha": "2027-01-01T23:22:30.139Z",
+      "sesion": "cse_019NUuk777N2C4Zawtu1vjUe"
+    },
+    {
+      "etapa": "pr",
+      "resultado": "https://github.com/smorales-ia/SASS/pull/156",
+      "fecha": "2027-01-01T23:24:57.785Z",
+      "sesion": "cse_019NUuk777N2C4Zawtu1vjUe"
+    }
+  ],
+  "issue_huella": "69a2aac1ea364763"
+}

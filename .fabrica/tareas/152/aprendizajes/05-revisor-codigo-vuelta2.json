@@ -1,0 +1,51 @@
+{
+  "version": 3,
+  "issue": 152,
+  "agente": "revisor-codigo",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2027-01-01T23:07:00Z",
+  "paso": "revision",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": "docs/brain/INDICE.md", "seccion": "fila de la lectura con IA", "util": "parcial" },
+      { "ruta": "docs/brain/reglas/capa-servidor.md", "seccion": "RO-130", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-codigo-01",
+      "tipo": "dato_brain_falso",
+      "resumen": "INDICE.md y el README del núcleo siguen diciendo que el cotejo por partes no tiene tope; desde #152 lo fija LLM_COTEJO_MAX_PARTES (10 por omisión).",
+      "causa_raiz": "La spec dejó el README fuera del alcance y no listó INDICE.md entre los archivos a tocar.",
+      "prevencion": "Al cambiar un comportamiento, el redactor de la spec busca con Grep los textos que describen el anterior y los pone en §4 o en pendientes.",
+      "firma": "brain/doc-del-comportamiento-anterior",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "docs/brain/INDICE.md", "linea": 31, "extracto": "el cotejo por partes no tiene tope de llamadas (issue pedido `api/costo-ia-sin-tope`)" },
+        { "ruta": "capabase_core/README.md", "linea": 71, "extracto": "va entero, en partes, a la lectura, al borrador y al cotejo" }
+      ],
+      "destino_sugerido": "indice",
+      "destino_ruta": "docs/brain/INDICE.md",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-codigo-02",
+      "tipo": "regla_aplicada",
+      "resumen": "El bucle de partes del cotejo, ahora con tope, mantiene seguirEnCurso antes de cada llamada y relanza CancelError.",
+      "firma": "api/toma-entre-llamadas-lentas",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-130"],
+      "evidencia": [
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 4017, "extracto": "await this.seguirEnCurso(j.id, false);" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

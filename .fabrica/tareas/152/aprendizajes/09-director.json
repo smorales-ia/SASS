@@ -1,0 +1,39 @@
+{
+  "version": 3,
+  "issue": 152,
+  "agente": "director",
+  "modelo": "claude-opus-5-5",
+  "sesion": "cse_019NUuk777N2C4Zawtu1vjUe",
+  "fecha": "2027-01-01T23:23:24Z",
+  "paso": "pr",
+  "operacion": {
+    "minutos": 69,
+    "relanzados": [],
+    "bloqueos_guardia": []
+  },
+  "lecturas": {
+    "archivos": [],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "director-01",
+      "tipo": "leccion",
+      "resumen": "Un relevo por límite de uso se reanudó antes del reset; la vuelta 2 cerró sin cambio de código porque la prueba ya estaba corregida.",
+      "firma": "reanudador/relevo-limite-uso-antes-del-reset",
+      "alcance": "factory",
+      "reglas_relacionadas": [],
+      "fuga": false,
+      "evidencia": [
+        {
+          "comando": "node scripts/fabrica/estado.mjs reanudar 152",
+          "extracto": "OK · tarea 152 reanudada · etapa: construccion"
+        }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

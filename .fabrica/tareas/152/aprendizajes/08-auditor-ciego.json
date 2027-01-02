@@ -1,0 +1,76 @@
+{
+  "version": 3,
+  "issue": 152,
+  "agente": "auditor-ciego",
+  "modelo": "claude-fable-5-1",
+  "fecha": "2027-01-01T23:30:00.000Z",
+  "paso": "auditoria",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Carpeta de una tarea · Carril · Candado", "util": "si" },
+      { "ruta": ".fabrica/tareas/152/01-spec.md", "seccion": "§3 alcance · §5 criterios · §6 S1-S7", "util": "si" },
+      { "ruta": "factory.config.json", "seccion": "repo.rama_integracion · gate.completo · riesgo.reglas_proyecto", "util": "si" },
+      { "ruta": "docs/brain/reglas/capa-servidor.md", "seccion": "RO-130", "util": "si" },
+      { "ruta": "docs/brain/spec-mapa.md", "seccion": "RF-68", "util": "parcial" },
+      { "ruta": ".fabrica/plantillas/08-auditoria.md", "util": "si" },
+      { "ruta": ".fabrica/aprendizajes.schema.json", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "auditor-ciego-01",
+      "tipo": "regla_aplicada",
+      "resumen": "El auditor midió cada Cn con el reporter verbose de vitest (nombre literal de cada test) y no con el conteo global de la suite.",
+      "firma": "tests/evidencia-literal-por-criterio",
+      "alcance": "factory",
+      "reglas_relacionadas": [],
+      "evidencia": [
+        { "comando": "cd capabase_core && TZ=UTC npx vitest run test/cotejo-tope.test.ts --reporter=verbose", "extracto": "✓ C1 · por omisión la IA coteja 10 partes y el lector local el resto … ✓ C8 · la lectura de un documento que no cabe cae al lector local con su aviso · Tests 8 passed (8)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "npx vitest run <archivo> --reporter=verbose | grep '✓ .* C[0-9]'",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "auditor-ciego-02",
+      "tipo": "leccion",
+      "resumen": "alcance.mjs imprime «CE3 OK · brain:check sin errores:» seguido de avisos [tamano] de agentes de la fábrica (61-62 líneas, máximo 60) que no están en el diff: confunde aviso con error.",
+      "sintoma": "La línea CE3 dice «sin errores» y a continuación lista archivos .claude/agents/*.md que pasan el máximo de líneas.",
+      "causa_raiz": "brain:check devuelve exit 0 con avisos de tamaño y alcance.mjs pega su salida completa tras «sin errores:»; además cinco agentes (recepcion, redactor-spec, revisor-seguridad, revisor-ui, revisor-ux) ya superan 60 líneas en dev.",
+      "prevencion": "Que alcance.mjs separe avisos de errores en la línea CE3, o que brain:check no imprima los avisos cuando se le pide solo errores; recortar los agentes que pasan el máximo.",
+      "firma": "factory/ce3-avisos-tamano-agentes",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "evidencia": [
+        { "comando": "node scripts/fabrica/alcance.mjs verificar 152", "extracto": "CE3 OK · brain:check sin errores:   [tamano] .claude/agents/revisor-ux.md — 61 líneas (máximo 60)" },
+        { "comando": "pnpm brain:check", "extracto": "[tamano] .claude/agents/recepcion.md — 62 líneas (máximo 60) · redactor-spec.md — 62 · revisor-seguridad.md — 61 · revisor-ui.md — 61 · revisor-ux.md — 61 · exit 0" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "pnpm brain:check 2>&1 | grep -c '\\[tamano\\]' (esperado 0)",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "auditor-ciego-03",
+      "tipo": "leccion",
+      "resumen": "Una variable de entorno leída en cada llamada (process.env como parámetro por omisión) se prueba con vi.stubEnv(nombre, undefined) sin reiniciar módulos.",
+      "causa_raiz": "El parámetro por omisión se evalúa al llamar, no al importar el módulo, así que vi.stubEnv surte efecto entre casos de una misma prueba.",
+      "firma": "tests/env-leida-en-llamada-stubenv",
+      "alcance": "plataforma:vitest",
+      "evidencia": [
+        { "ruta": "capabase_core/src/ai/lectura.ts", "linea": 16, "extracto": "export function compareMaxPartsFromEnv(env = process.env): number { return parsePositiveInt(env.LLM_COTEJO_MAX_PARTES, DEFAULT_COMPARE_MAX_PARTS); }" },
+        { "ruta": "capabase_core/test/cotejo-tope.test.ts", "linea": 146, "extracto": "C2: vi.stubEnv(VARIABLE, v) con v undefined, \"\", \"abc\", \"0\", \"-5\", \"2.5\" → 10 llamadas; \"3\" → 3; \" 4 \" → 4 (8 casos en verde, vitest 5.1.2)" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "cd capabase_core && npx vitest run test/cotejo-tope.test.ts -t 'C2'",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

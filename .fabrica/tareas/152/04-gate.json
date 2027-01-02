@@ -1,0 +1,14 @@
+{
+  "ok": true,
+  "sha": "69bc6781365ced4edae1b5d4c2af46a508b2d4be",
+  "pasos": [
+    { "nombre": "typecheck", "ok": true, "resumen": "4 de 5 paquetes con tsc --noEmit sin errores" },
+    { "nombre": "lint", "ok": true, "resumen": "0 errores, 7 avisos de no-unused-vars en tests del nicho juridico (deuda conocida)" },
+    { "nombre": "test", "ok": true, "resumen": "TZ=UTC. capabase_core 1615/1615 (139 archivos; incluye cotejo-tope.test.ts); capa_estructura_sass 348/348; nicho generico 14/14; nicho juridico 226/226" },
+    { "nombre": "test:hooks", "ok": true, "resumen": "1025 pass, 0 fail, 27 skipped de 1052" },
+    { "nombre": "brain:check", "ok": true, "resumen": "ERRORES (0); avisos van al resumen (excepcion-nucleo y tamano en .claude/)" },
+    { "nombre": "spec:check", "ok": true, "resumen": "127 archivos revisados, 0 errores, 0 avisos" },
+    { "nombre": "build", "ok": true, "resumen": "build de capausuario_nicho_generico y capausuario_nicho_juridico sin error (exit 0)" }
+  ],
+  "fecha": "2027-01-01T23:05:46Z"
+}

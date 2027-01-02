@@ -2,10 +2,20 @@
  * Apoyo de la lectura con IA (tarea #108): partir un documento largo sin perder texto, rescatar los datos completos de
  * una respuesta cortada y pedir por grupos solo los que faltan. Sin estado ni escrituras: el motor decide qué guarda.
  */
-import { parseJsonLoose, TruncatedResponseError } from "./gateway";
+import { parseJsonLoose, parsePositiveInt, TruncatedResponseError } from "./gateway";
 
 /** Caracteres de un documento por mensaje: uno más largo va entero, en partes de este tamaño como máximo */
 export const MAX_CHARS_PER_PART = 60_000;
+/** Partes de un documento que coteja la IA como máximo cuando `LLM_COTEJO_MAX_PARTES` falta o es inválida (#152 · S1) */
+export const DEFAULT_COMPARE_MAX_PARTS = 10;
+
+/**
+ * Tope de partes del cotejo con IA (#152): `LLM_COTEJO_MAX_PARTES`, validada como `LLM_MAX_TOKENS`. Se lee en cada
+ * cotejo, no al cargar el módulo
+ */
+export function compareMaxPartsFromEnv(env: Record<string, string | undefined> = process.env): number {
+  return parsePositiveInt(env.LLM_COTEJO_MAX_PARTES, DEFAULT_COMPARE_MAX_PARTS);
+}
 /** Datos por grupo cuando la primera respuesta llega cortada (spec #108 · S2) */
 export const GROUP_SIZE = 20;
 /** Intentos por grupo antes de pasar sus datos pendientes al lector local (spec #108 · S2) */

@@ -74,7 +74,7 @@ import type { Store } from "../store/store";
 import { FileStore } from "../store/file-store";
 import { type FileStorage, LocalStorage, joinRel } from "../storage/storage";
 import { type LlmGateway, gatewayFromEnv, parseJsonLoose, TruncatedResponseError } from "../ai/gateway";
-import { readInGroups, splitText, type AiValue } from "../ai/lectura";
+import { compareMaxPartsFromEnv, readInGroups, splitText, type AiValue } from "../ai/lectura";
 import { type SourceDoc, findField, localDraft } from "../ai/heuristic";
 import { compareMessages, draftMessages, extractionMessages, observationsMessages, type VisionDoc } from "../ai/prompts";
 import { MOTIVO_FORMATO, isSupported, readDocument, revisarApertura } from "../readers";
@@ -3997,17 +3997,22 @@ export class Capabase {
 
     type AiFound = Record<string, { found: string | null; quote?: string | null }>;
     let aiFound: AiFound | null = null;
+    // #152: datos que la IA no halló en las partes que cotejó porque el documento pasa del tope; los coteja el lector local
+    let bySize = new Set<string>();
     if (this.gateway.configured) {
       try {
         const parts = splitText(r.text);
         if (parts.length === 1) {
           aiFound = parseJsonLoose<{ items: AiFound | null }>(await this.gateway.chat(compareMessages({ config: cfg, expected, doc, vision }), { json: true, level: "maxima" })).items ?? {};
         } else {
-          // #108: un documento largo se coteja parte por parte; cada una busca solo lo que las anteriores no encontraron,
-          // y un dato queda sin encontrar solo después de mirar todas. Si una parte falla, el lector local coteja el texto completo
+          // #108: un documento largo se coteja parte por parte; cada una busca solo lo que las anteriores no encontraron.
+          // #152: la IA mira como máximo `LLM_COTEJO_MAX_PARTES` partes (10 por omisión); lo que sigue pendiente tras la
+          // última que mira lo coteja el lector local sobre el texto completo. Dentro del tope, un dato queda sin encontrar
+          // solo después de mirar todas. Si una parte falla, el lector local coteja el texto completo
+          const upTo = Math.min(parts.length, compareMaxPartsFromEnv());
           const found: AiFound = {};
           let pending = expected;
-          for (let k = 0; k < parts.length && pending.length; k++) {
+          for (let k = 0; k < upTo && pending.length; k++) {
             // el cotejo no se cancela: solo se renueva la toma cuando corre en la cola (el del cierre)
             await this.seguirEnCurso(j.id, false);
             const items =
@@ -4018,16 +4023,19 @@ export class Capabase {
             pending = pending.filter((e) => !found[e.key]);
           }
           aiFound = found;
+          if (upTo < parts.length) bySize = new Set(pending.map((e) => e.key));
         }
       } catch (e) {
         // la corrida que perdió su toma se detiene; cualquier otra falla deja el cotejo al lector local
         if (e instanceof CancelError) throw e;
         aiFound = null;
+        bySize = new Set();
       }
     }
     // RF-68: «calza» solo con el dato completo en el documento; lo no comprobado queda `unreadable` (regla única del núcleo)
     const items: CompareItem[] = expected.map((e) => {
-      const { found, quote, status } = compareItem(e.def, e.raw, r.text, aiFound ? (aiFound[e.key] ?? { found: null }) : null);
+      const ai = aiFound && !bySize.has(e.key) ? (aiFound[e.key] ?? { found: null }) : null;
+      const { found, quote, status } = compareItem(e.def, e.raw, r.text, ai);
       return { key: e.key, label: e.label, expected: e.expected, found, quote, status };
     });
     const allMatch = items.length > 0 && items.every((i) => i.status === "match");
@@ -4044,7 +4052,9 @@ export class Capabase {
         }
       } else reply = fixedObservations(mism);
     }
-    return { id: newId("cmp_"), configId: cfg.id, fileName: name, createdAt: nowIso(), items, allMatch, reply, replyMode };
+    const res: CompareResult = { id: newId("cmp_"), configId: cfg.id, fileName: name, createdAt: nowIso(), items, allMatch, reply, replyMode };
+    if (bySize.size) res.localReader = "size";
+    return res;
   }
 
   // ───────────────────────── plantillas Word propias de cada organización ─────────────────────────

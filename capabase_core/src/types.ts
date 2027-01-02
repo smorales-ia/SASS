@@ -405,6 +405,11 @@ export interface CompareResult {
   /** Borrador de respuesta (siempre requiere confirmación humana) */
   reply: string;
   replyMode: "fixed" | "dynamic";
+  /**
+   * `"size"` si el documento pasó del tope de partes que coteja la IA (`LLM_COTEJO_MAX_PARTES`, #152) y el lector local
+   * cotejó al menos un dato que la IA no halló en ellas. Sin la propiedad en cualquier otro caso
+   */
+  localReader?: "size";
   /** Id del correo de entrada del que nació el cotejo (#66 RF-69) */
   mailId?: string;
   /** Datos del correo de origen (#66 RF-69 los llena; RF-70 los lee para responder) */
