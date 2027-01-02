@@ -195,7 +195,7 @@ describe("#123 · volver a contratar tras un pago manual", () => {
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual(REDIRIGE("pre-2"));
     expect(hechas(w)).toEqual([GET_PRE_1, PUT_PRE_1, POST_PRE]);
-    expect(w.red.llamadas[1].cuerpo).toEqual({ status: "canceled" });
+    expect(w.red.llamadas[1].cuerpo).toEqual({ status: "cancelled" });
     const s = await w.sub();
     expect(s.intentos).toHaveLength(2);
     expect(s.intentos[0]).toMatchObject({ suscripcionExterna: "pre-1", pagado: true, anulado: true });

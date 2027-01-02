@@ -451,7 +451,7 @@ describe("RF-24 · cambiar, cancelar y reanudar", () => {
     const p = puts(w);
     expect(p).toHaveLength(1);
     expect(p[0].url).toBe(PRE);
-    expect(p[0].cuerpo.status).toBe("canceled");
+    expect(p[0].cuerpo.status).toBe("cancelled");
     await correrCobros(w, "2027-01-02T12:00:00.000Z");
     expect(puts(w)).toHaveLength(1);
     expect(await subDe(w, w.A.oid)).toMatchObject({ estado: "suspendida", suspendidaPor: "cancelacion" });
@@ -582,7 +582,7 @@ describe("RF-24 · cambiar, cancelar y reanudar", () => {
     await fijarSub(w, { cancelarAlFinal: true, periodoFin: FIN, suscripcionExterna: "pre-pagada" }, w.A.oid);
     const llamadas = simularPagada(w, { busqueda: [["pre-abandonada", "pending"], ["pre-pagada", "paused"]] });
     await correrCobros(w, "2027-01-02T12:00:00.000Z");
-    expect(soloPuts(llamadas).map((l) => [l.url, l.cuerpo])).toEqual([[urlPre("pre-pagada"), { status: "canceled" }]]);
+    expect(soloPuts(llamadas).map((l) => [l.url, l.cuerpo])).toEqual([[urlPre("pre-pagada"), { status: "cancelled" }]]);
     expect(await subDe(w, w.A.oid)).toMatchObject({ estado: "suspendida", suspendidaPor: "cancelacion" });
   });
 

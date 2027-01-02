@@ -135,7 +135,11 @@ function instalarFetch() {
         if (metodo === "GET") return ok(suscripcionMP(pre));
         if (metodo === "PUT") {
           if (putCaido.has(pre)) return ok({ message: "fallo de prueba" }, 500);
-          if (cuerpo?.status) preapprovals.set(pre, cuerpo.status === "canceled" ? "cancelled" : cuerpo.status);
+          // como la API: solo admite estos valores de `status` y lo guarda tal como llega (#165)
+          if (cuerpo?.status) {
+            if (!["authorized", "paused", "cancelled"].includes(cuerpo.status)) return ok({ message: "status no admitido" }, 400);
+            preapprovals.set(pre, cuerpo.status);
+          }
           return ok({});
         }
       }
@@ -340,7 +344,7 @@ describe("#63 INT-1 · integración del cobro seguro", () => {
     expect(await primero.json()).toEqual({ tipo: "redirigir", url: `${MP}/pagar/pre-1` });
     expect(await segundo.json()).toEqual({ tipo: "redirigir", url: `${MP}/pagar/pre-2` });
     expect(llamadas.map(paso)).toEqual([`POST ${MP}/preapproval`, `GET ${MP}/preapproval/pre-1`, `PUT ${MP}/preapproval/pre-1`, `POST ${MP}/preapproval`]);
-    expect(llamadas[2].cuerpo).toEqual({ status: "canceled" });
+    expect(llamadas[2].cuerpo).toEqual({ status: "cancelled" });
 
     vi.setSystemTime(Date.parse(T1));
     registrarCuota("PAGO-2", "pre-2", 35581, "approved", T1);
@@ -444,7 +448,7 @@ describe("#63 INT-1 · integración del cobro seguro", () => {
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ tipo: "redirigir", url: `${MP}/pagar/pre-3` });
     expect(pasos.map(paso)).toEqual([`GET ${MP}/preapproval/pre-2`, `PUT ${MP}/preapproval/pre-2`, `POST ${MP}/preapproval`]);
-    expect(pasos[1].cuerpo).toEqual({ status: "canceled" });
+    expect(pasos[1].cuerpo).toEqual({ status: "cancelled" });
     expect(pasos.filter((c) => c.url.includes("pre-1"))).toEqual([]);
 
     const sub = await subDe(w);
@@ -507,6 +511,18 @@ describe("#63 INT-1 · integración del cobro seguro", () => {
     expect(await subDe(w)).toEqual(copia);
     expect(consola).toHaveBeenCalled();
     for (const args of consola.mock.calls) for (const a of args) expect(`${String(a)} ${(a as Error)?.stack ?? ""} ${JSON.stringify(a) ?? ""}`).not.toContain(TOKEN_MP);
+  });
+
+  it("#165 · C8 · el doble rechaza un status que la API no admite", async () => {
+    preapprovals = new Map([["pre-1", "pending"]]);
+    llamadas = [];
+    putCaido.clear();
+    instalarFetch();
+    const put = (status: string) => fetch(`${MP}/preapproval/pre-1`, { method: "PUT", body: JSON.stringify({ status }) });
+    expect((await put("canceled")).status).toBe(400);
+    expect(preapprovals.get("pre-1")).toBe("pending");
+    expect((await put("cancelled")).status).toBe(200);
+    expect(preapprovals.get("pre-1")).toBe("cancelled");
   });
 
   it("C8 · pagar el primer enlace tras anularlo activa el plan barato", async () => {
