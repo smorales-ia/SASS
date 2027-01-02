@@ -3,17 +3,18 @@
   "veredicto": "aprobado",
   "hallazgos": [],
   "revisado": {
-    "vuelta": 1,
-    "sha": "23c9810",
-    "diff": "git diff origin/dev...HEAD · 4 archivos de capa_estructura_sass/src/ + .fabrica/tareas/154/",
+    "vuelta": 2,
+    "sha": "ecadb3d",
+    "sha_gate": "f87deae",
+    "diff": "git diff origin/dev...HEAD · 4 archivos de capa_estructura_sass/src/ + .fabrica/tareas/154/. Entre la vuelta 1 (23c9810) y HEAD solo cambió código en dialogo-contratar.tsx (comentario de DialogoInstrucciones, 5 líneas) y plan-actual.tsx (className del enlace, 1 línea); `git diff --stat f87deae HEAD -- ':(exclude).fabrica'` sale vacío: el gate probó este código.",
     "comprobado": [
-      "Secretos: ninguna línea agregada con clave, token, Bearer, x-api-key, webhook, process.env ni NEXT_PUBLIC; ningún .env*, .data/ ni idea_base/ en el diff; ningún correo, RUT ni teléfono agregado (el fixture rut/correo de configuracion-plan.test.tsx:83-90 es preexistente y obviamente ficticio).",
-      "Cliente: configuracion-plan.tsx, dialogo-contratar.tsx y plan-actual.tsx importan solo @capabase/core/client, next/link, lucide-react y primitivas propias; sin fetch del navegador, sin dangerouslySetInnerHTML, sin variables de servidor.",
-      "Capa de servidor: el diff no toca app/api/** ni capabase_core/; POST account/subscribe sigue con sesión (capabase_core/src/api/handler.ts:521, rutas.ts:55) y rol admin exigido por el motor antes de cobro/contratar.ts (contratar.ts:55). El cambio solo antepone una confirmación (ADR-010) a una escritura irreversible que avisa a los operadores; la pantalla ya no la dispara con un clic.",
-      "Enlace «Descargar tus datos»: href constante relativa (configuracion-plan.tsx:34) pasada solo a la PlanActual del admin (configuracion-plan.tsx:146; la rama no-admin en :93 no la pasa); el destino GET org/export lo decide el servidor igual (RF-38).",
-      "Inyección: el texto de instrucciones del pago se renderiza como texto de React (dialogo-contratar.tsx:57); sin HTML crudo, rutas de archivo ni comandos.",
-      "Datos y ambientes: tests con el SDK simulado (vi.mock en configuracion-plan.test.tsx:28-46), sin red ni IDs de base.",
-      "Factory: nada en .claude/, .github/, hooks ni *.check.mjs. Adjuntos: la tarea no trae carpeta adjuntos/ ni 00-adjuntos.md."
+      "Secretos: ninguna línea agregada fuera de .fabrica/ con bearer, x-api-key, api key, secret, token, password, webhook, process.env, NEXT_PUBLIC ni JWT; ningún correo, RUT, teléfono ni URL agregados (los fixtures rut/correo de configuracion-plan.test.tsx:83-90 y :112 son preexistentes y obviamente ficticios); ningún .env*, .data/, idea_base/, .claude/, .github/, *.check.mjs ni adjuntos/ en el diff.",
+      "Cliente: configuracion-plan.tsx, dialogo-contratar.tsx y plan-actual.tsx importan solo @capabase/core/client, next/link, lucide-react, sonner y primitivas propias; sin fetch del navegador, sin dangerouslySetInnerHTML, sin variables de servidor. El único window.location.assign (dialogo-contratar.tsx:112) es preexistente y toma la URL de la respuesta InicioContratacion del servidor, no de un texto del usuario.",
+      "Capa de servidor: el diff no toca app/api/** ni capabase_core/. POST account/subscribe sigue con sesión de empresa (capabase_core/src/api/handler.ts:521, rutas.ts:55 `emp(...)`) y rol admin exigido por el motor (engine/capabase.ts:1206 `this.requireRole(s, \"admin\")`) antes de cobro/contratar.ts. El cambio antepone una confirmación (ADR-010) a una escritura irreversible que avisa a los operadores; la pantalla ya no la dispara con un clic y C4 prueba que un doble clic y Escape en vuelo no repiten la llamada.",
+      "Enlace «Descargar tus datos»: href constante relativa (configuracion-plan.tsx:34) pasada solo a la PlanActual de PlanAdmin (configuracion-plan.tsx:146); la rama no-admin (:93) no la pasa y plan-actual.tsx:63 la muestra solo con suspendida o cancelarAlFinal. El destino GET org/export lo decide el servidor igual (RF-38).",
+      "Inyección: el texto de instrucciones del pago se renderiza como texto de React (dialogo-contratar.tsx:57); sin HTML crudo, rutas de archivo, fórmulas ni comandos.",
+      "Datos y ambientes: tests con el SDK simulado (vi.mock en configuracion-plan.test.tsx:28-46), sin red ni IDs de base; nada escribe a una base.",
+      "Factory y adjuntos: nada en .claude/, .github/, hooks ni *.check.mjs. La tarea no trae carpeta adjuntos/ ni 00-adjuntos.md."
     ]
   }
 }

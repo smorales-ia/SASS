@@ -1,20 +1,13 @@
 {
   "revisor": "ui",
-  "veredicto": "cambios",
+  "veredicto": "aprobado",
   "hallazgos": [
-    {
-      "severidad": "media",
-      "archivo": "capa_estructura_sass/src/componentes/plan/plan-actual.tsx",
-      "linea": 140,
-      "detalle": "El enlace nuevo «Descargar tus datos» mide 40 px de alto (h-10) también a 375 px, bajo los 44 px de toque en una interfaz de teléfono. El destino, seccion-tus-datos.tsx, usa h-11 sm:h-10 para «Descargar datos». Verificado solo en el código: no hubo fotos.",
-      "sugerencia": "Usar className=\"h-11 w-full sm:h-10 sm:w-auto sm:self-start\"."
-    },
     {
       "severidad": "baja",
       "archivo": "capa_estructura_sass/src/componentes/plan/dialogo-contratar.tsx",
       "linea": 229,
-      "detalle": "«Cancelar» y «Enviar pedido» miden 40 px a 375 px (h-10). Es el pie que el diálogo ya tenía y el tamaño de BotonAccion, igual en las demás acciones de Plan; no lo introduce esta tarea, aunque «Contactar» ahora pasa por él.",
-      "sugerencia": "Si se toca el pie, h-11 sm:h-10 en ambos botones; si no, dejarlo para un ajuste común del paquete."
+      "detalle": "«Cancelar» y «Enviar pedido» miden 40 px a 375 px (h-10). Es el pie que el diálogo ya tenía y el tamaño base de BotonAccion; no lo introduce esta tarea. Verificado solo en el código: no hubo fotos.",
+      "sugerencia": "Dejarlo para un ajuste común del paquete (h-11 sm:h-10 en los pies de diálogo)."
     }
   ]
 }
