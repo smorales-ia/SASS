@@ -1,0 +1,75 @@
+{
+  "version": 3,
+  "issue": 153,
+  "agente": "revisor-seguridad",
+  "modelo": "claude-fable-5-1",
+  "fecha": "2027-01-02T01:10:00Z",
+  "paso": "revision",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Escala de severidad · diff de la tarea", "util": "si" },
+      { "ruta": "CLAUDE.md", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/153/01-spec.md", "seccion": "§3, §5, §6 (riesgo de seguridad)", "util": "si" },
+      { "ruta": ".fabrica/tareas/153/03-construccion.md", "seccion": "Desvíos", "util": "si" },
+      { "ruta": ".fabrica/tareas/153/04-gate.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/153/contexto.md", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-005-doppler-secretos.md", "util": "parcial" },
+      { "ruta": ".fabrica/brain/decisiones/DF-004-ambientes-dev-qa-prd.md", "util": "parcial" },
+      { "ruta": ".fabrica/brain/decisiones/DF-001-airtable-cerebro-make-transporte.md", "util": "no" },
+      { "ruta": "docs/brain/reglas/capa-servidor.md", "seccion": "RO-118", "util": "si" },
+      { "ruta": "capabase_core/src/avisos/correo.ts", "seccion": "correoFromEnv · correoConsola", "util": "si" },
+      { "ruta": "factory.config.json", "seccion": "riesgo.reglas_proyecto", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Qué fija NODE_ENV=production en el servicio de Railway (panel, build de Next o el comando de arranque)?",
+        "donde_busco": ["docs/brain/despliegue.md", "capausuario_nicho_juridico/railway.json", ".claude/skills/stack-app/SKILL.md"],
+        "respuesta_hallada_en": "capausuario_nicho_juridico/package.json:8 (`next start` fija NODE_ENV=production); el brain no lo dice"
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "revisor-seguridad-01",
+      "tipo": "regla_aplicada",
+      "resumen": "El aviso nuevo del log es un literal sin interpolación, así que no puede arrastrar el enlace ni el token; la prueba lo mide sobre los cinco métodos de console.",
+      "firma": "secretos/enlace-un-solo-uso-en-log",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-14", "RF-26"],
+      "evidencia": [
+        { "ruta": "capabase_core/src/plataforma/operadores.ts", "linea": 153, "extracto": "console.warn(\"[capabase] falta configurar el correo (CORREO_PROVEEDOR con sus variables): …\")" },
+        { "ruta": "capabase_core/test/operadores.test.ts", "linea": 790, "extracto": "([\"log\", \"info\", \"warn\", \"error\", \"debug\"] as const).map((n) => vi.spyOn(console, n)…)" },
+        { "comando": "grep -rnE \"console\\.(log|info|warn|error|debug)\\(.*(enlace|token|t=)\" capabase_core/src/", "extracto": "solo 4 líneas: cuentas/verificacion.ts:50 y recuperacion.ts:58 (mensaje del error, sin enlace), operadores.ts:146 (texto fijo) y :174 (motivoSinEnlace)" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -nE 'console\\.(log|info|warn|error|debug)\\(.*\\$\\{.*(enlace|token)' capabase_core/src/ debe imprimir 0 líneas (salvo las envueltas en motivoSinEnlace)",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-02",
+      "tipo": "leccion",
+      "resumen": "Una regla «solo fuera de producción» escrita como NODE_ENV !== production abre por omisión si la variable falta; en este repo lo cubre next start, no una decisión escrita.",
+      "sintoma": "operadores.ts:311 y handler.ts:56 usan la lista negra; ningún archivo del brain dice quién fija NODE_ENV en Railway.",
+      "causa_raiz": "Next fija NODE_ENV=production en `next start`, así que nunca se documentó ni se eligió lista blanca.",
+      "prevencion": "Cuando una spec condicione un dato sensible a NODE_ENV, que diga en §6 quién fija la variable en el despliegue (ruta y línea) o pida lista blanca (development|test).",
+      "firma": "secretos/node-env-lista-negra",
+      "alcance": "plataforma:nextjs",
+      "candidata_fabrica": false,
+      "reglas_relacionadas": ["RF-14"],
+      "evidencia": [
+        { "ruta": "capabase_core/src/plataforma/operadores.ts", "linea": 311, "extracto": "const devuelveEnlace = this.o.correo.proveedor === \"consola\" && process.env.NODE_ENV !== \"production\";" },
+        { "ruta": "capabase_core/src/api/handler.ts", "linea": 56, "extracto": "const secure = process.env.NODE_ENV === \"production\" ? \"; Secure\" : \"\";" },
+        { "ruta": "capausuario_nicho_juridico/package.json", "linea": 8, "extracto": "\"start\": \"next start\"" }
+      ],
+      "destino_sugerido": "dato_brain",
+      "destino_ruta": "docs/brain/despliegue.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -n 'NODE_ENV' docs/brain/despliegue.md debe decir que `next start` lo fija en production",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}
