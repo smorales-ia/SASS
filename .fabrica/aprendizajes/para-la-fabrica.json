@@ -3324,6 +3324,58 @@
       ],
       "tarea": 108,
       "version_fabrica": "1.1.18"
+    },
+    {
+      "firma": "bibliotecario/pedido-nombra-ro-vigente-como-propuesta",
+      "alcance": "factory",
+      "resumen": "Dos issues «lección a código» decían «Regla propuesta: RO-nn» con la regla ya vigente; la recepción y la spec tuvieron que reorientar la tarea a cumplirla, no a crearla.",
+      "sintoma": "El pedido dice «Regla propuesta: RO-99» y RO-99 ya está en docs/brain/reglas/tests.md (#136); lo mismo con RO-106 en #135.",
+      "causa_raiz": "El barrido del bibliotecario no comprobó que la regla ya estuviera en el brain antes de proponerla: el pedido se escribió el mismo día en que se propuso la regla y su texto no cambió al entrar.",
+      "prevencion": "Antes de proponer una RO nueva, buscar su número y su tema con Grep en docs/brain/reglas/; el cuerpo del pedido nombra la regla como vigente si ya lo está.",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/136/aprendizajes/00-recepcion.json",
+          "linea": 29
+        },
+        {
+          "ruta": ".fabrica/tareas/136/aprendizajes/01-redactor-spec.json",
+          "linea": 68
+        },
+        {
+          "ruta": ".fabrica/tareas/136/aprendizajes/09-director.json",
+          "linea": 31
+        },
+        {
+          "ruta": ".fabrica/tareas/135/aprendizajes/00-recepcion.json",
+          "linea": 31
+        }
+      ],
+      "tarea": 136,
+      "version_fabrica": "1.1.18"
+    },
+    {
+      "firma": "spec/criterio-grep-mas-estrecho-que-alcance",
+      "alcance": "factory",
+      "resumen": "El grep de un criterio era más estrecho que la definición que la misma spec daba: el constructor se guió por el grep y quedaron formas sin arreglar; costó una vuelta del aprobador.",
+      "sintoma": "C1-C9 en verde y gate verde, pero rev-codigo marcó dos media en verificacion.test.ts:197 y :308; el aprobador halló la misma forma en consola-catalogo.test.ts:404.",
+      "causa_raiz": "La spec define como lectura por posición también la «filtrada solo por destinatario» (§2), pero su criterio C6 es un grep que solo busca índices numéricos y .length; el constructor se guió por el grep.",
+      "prevencion": "Cuando un criterio se verifica con un grep, el redactor-spec incluye en el patrón todas las formas que su §2 nombra (aquí `.find((m) => m.para ===`), o el constructor busca esas formas además del grep.",
+      "evidencia": [
+        {
+          "ruta": ".fabrica/tareas/136/aprendizajes/06-aprobador-vuelta1.json",
+          "linea": 19
+        },
+        {
+          "ruta": ".fabrica/tareas/136/aprendizajes/03-constructor-vuelta1.json",
+          "linea": 66
+        },
+        {
+          "ruta": ".fabrica/tareas/136/aprendizajes/09-director.json",
+          "linea": 17
+        }
+      ],
+      "tarea": 136,
+      "version_fabrica": "1.1.18"
     }
   ]
 }

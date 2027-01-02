@@ -908,3 +908,39 @@ válidas, 0 inválidas · 18 ítems · 2 «no encontrado» · 0 fugas.
 **Destino:** al PR de reglas, RO-106 sin «Hoy no», con la prueba que la verifica, y la línea del revisor-riesgo de la
 skill `reglas-proyecto` que apunta a la lista de la config; índice: cómo se prueba `PostgresStore` sin base real
 («no encontrado» de la recepción). La lección pasa a escalón código cuando «Closes #135» llegue a `main`.
+
+### 2027-01-02 — Tarea #136 · [lección a código] Que agregar una ruta o un correo no rompa pruebas viejas que cuentan a mano
+**Contexto:** issue pedido de `tests/prueba-previa-fragil-ante-cambio-aditivo` (RO-99). 29 pruebas del núcleo dejan de
+leer correos por posición (ayudante `capabase_core/test/ayudantes/correos.ts`: `correoCon`, `correosCon`) y de copiar
+la lista de rutas públicas (`ayudantes/rutas-publicas.ts`). Solo pruebas: riesgo bajo, auditoría PASA, PR #149.
+**Números:** 81,6 min (spec 6,1, construcción 21,3, gate 24, auditoría 13,7) · gate 2 verdes / 0 rojos · revisión 3
+aprobado, 1 cambios, 0 omitidas · 2 vueltas (1 extra; otra vuelta del aprobador 1) · retomas 0 · esperas 0 · 0
+relanzados · capturas 16 válidas, 0 inválidas · 33 ítems · 2 «no encontrado» · 3 fugas.
+**Inconvenientes:**
+- `spec/criterio-grep-mas-estrecho-que-alcance` (costó la vuelta 1): la spec definía como lectura por posición también
+  la filtrada solo por destinatario, pero el grep de C6 solo buscaba índices y `.length`; el constructor se guió por el
+  grep (`06-aprobador-vuelta1:aprobador-01`, `03-constructor-vuelta1:constructor-03`, `03-constructor-vuelta2:constructor-02`,
+  `09-director:director-01`).
+- `tests/correo-solo-por-destinatario` (2 fugas de RO-99): `verificacion.test.ts:197` y `:308` y
+  `consola-catalogo.test.ts:404` buscaban el correo solo por destinatario; se arreglaron en la vuelta 2. Quedan como
+  deuda, fuera de la tabla de la spec: `integracion-cuentas.test.ts:125` (`reverse().find`), `facturacion.test.ts:344` y
+  `avisos-registro.test.ts:188` (`05-revisor-codigo-vuelta1:revisor-codigo-01`, `05-revisor-codigo-vuelta2:revisor-codigo-01`,
+  `06-aprobador-vuelta1:aprobador-02`, `06-aprobador-vuelta2:aprobador-02`).
+- `tests/guardia-conteo-atado` (RO-119): el conteo de `solo-lectura.test.ts` quedó atado a su tabla; siguen tres números
+  sueltos en `topes-cuerpo.test.ts:323` (`01-redactor-spec:redactor-spec-02`). Otra lista copiada entera:
+  `TAREAS` en `integracion-cierre5.test.ts:871` (`01-redactor-spec:redactor-spec-03`).
+- `bibliotecario/pedido-nombra-ro-vigente-como-propuesta` (2.ª tarea, con #135): el issue decía «Regla propuesta:
+  RO-99» con la regla vigente desde el 2026-12-08; la tarea se reorientó a cumplirla (`00-recepcion:recepcion-01`,
+  `01-redactor-spec:redactor-spec-04`, `09-director:director-02`).
+- Herramientas (ya enviadas, solo suman): el candado del revisor bloqueó una comparación que solo leía porque llevaba
+  una redirección y `node -e` (`factory/candado-redireccion-nombra-test`, `05-revisor-seguridad-vuelta1:revisor-seguridad-02`);
+  la ceguera del auditor leyó `grep -r … .` dentro de una subcarpeta como la raíz (`factory/ceguera-grep-raiz`,
+  `08-auditor-ciego:auditor-ciego-03`); un hallazgo citó la línea del diff combinado y no la del archivo
+  (`metodo/linea-del-diff-no-es-linea-del-archivo`, `05-revisor-seguridad-vuelta2:revisor-seguridad-03`). Nueva, sin
+  síntoma ni prevención todavía: `02-pruebas.md` no puede nombrar las pruebas existentes porque el candado toma toda
+  ruta de prueba del archivo (`factory/candado-lee-todo-el-informe`, `02-probador-rojo:probador-rojo-01`).
+**Destino:** al PR de reglas, RO-99 dice que buscar solo por destinatario (o con `reverse().find`, `.at(-1)` o
+desestructurando la lista) también es por posición y nombra el ayudante; índice: de dónde sale el asunto de un correo
+(«no encontrado» del constructor). Issue pedido: la guarda de correos por destinatario con las tres lecturas que quedan.
+Al buzón, `spec/criterio-grep-mas-estrecho-que-alcance` y `bibliotecario/pedido-nombra-ro-vigente-como-propuesta`. La
+lección de RO-99 no pasa a código al llegar #136 a `main`: la tarea no dejó una guarda permanente.
