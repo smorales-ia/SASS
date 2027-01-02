@@ -1,0 +1,58 @@
+{
+  "version": 3,
+  "issue": 165,
+  "agente": "constructor",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2027-01-02T16:10:00Z",
+  "paso": "construccion",
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Candado por agente · Carpeta de una tarea", "util": "si" },
+      { "ruta": ".fabrica/tareas/165/01-spec.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/165/02-pruebas.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/165/contexto.md", "util": "parcial" },
+      { "ruta": "capabase_core/src/cobro/mercadopago.ts", "seccion": "POR_CONFIRMAR_MP y anular/cerrarCancelacion", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "constructor-01",
+      "tipo": "regla_aplicada",
+      "resumen": "FA-125: se reutilizó la clave existente POR_CONFIRMAR_MP.estadoAnulacion en cerrarCancelacion en vez de dejar otro literal.",
+      "sintoma": "cerrarCancelacion escribía su propio literal de status y no leía la tabla del adaptador.",
+      "causa_raiz": "Dos caminos que mandan el mismo PUT tenían dos fuentes del valor.",
+      "solucion": "Los dos leen POR_CONFIRMAR_MP.estadoAnulacion; el literal queda solo en la tabla.",
+      "firma": "metodo/una-sola-fuente",
+      "alcance": "proyecto",
+      "evidencia": [
+        {
+          "comando": "grep -c 'POR_CONFIRMAR_MP.estadoAnulacion' capabase_core/src/cobro/mercadopago.ts; grep -rn '\"canceled\"' capabase_core/src/cobro/",
+          "extracto": "2\n(sin salida, código 1)"
+        }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -rn '\"canceled\"' capabase_core/src/cobro/ sin salida",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-02",
+      "tipo": "regla_aplicada",
+      "resumen": "FA-138: se comprobó node_modules antes de vitest y typecheck en la nube.",
+      "firma": "nube/instalar-antes-de-vitest",
+      "alcance": "factory",
+      "evidencia": [
+        {
+          "comando": "test -d node_modules || pnpm install --frozen-lockfile; pnpm --filter @capabase/core test",
+          "extracto": "Test Files  140 passed (140)\nTests  1633 passed (1633)"
+        }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}
