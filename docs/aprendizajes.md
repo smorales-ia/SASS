@@ -882,3 +882,29 @@ relanzados · capturas 16 válidas, 0 inválidas · 36 ítems · 8 «no encontra
 cancelación entre llamadas), la fila del gateway de IA en el índice y la corrección de `README.md` y `ARQUITECTURA.md`;
 issues pedidos: la privacidad del proveedor de IA y el tope de llamadas pagadas; al buzón,
 `metodo/peor-caso-contra-limite-de-subida`.
+
+### 2027-01-02 — Tarea #135 · [lección a código] Que los tres almacenes de datos traten igual un registro repetido
+**Contexto:** issue pedido de `store/contrato-unico-insert-duplicado` (RO-106). `MemoryStore.insert` pasa a lanzar
+«Duplicado» como `FileStore` y `PostgresStore`, y una prueba de contrato corre los mismos casos en los tres. Toca
+`capabase_core/src/store/**`: riesgo alto, auditoría PASA, PR #148.
+**Números:** 31,8 min (spec 3,6, gate 6, auditoría 11) · gate 1 verde / 0 rojos · revisión 2 aprobado, 0 cambios, 0
+omitidas · 1 vuelta (0 extra; otra vuelta del aprobador 0) · retomas 0 · esperas 0 · 0 relanzados · capturas 11
+válidas, 0 inválidas · 18 ítems · 2 «no encontrado» · 0 fugas.
+**Inconvenientes:**
+- `store/contrato-unico-insert-duplicado`: la regla quedó vieja al cerrarse en código: RO-106 sigue diciendo «Hoy no» y
+  cita `file-store.ts:143`, cuando la clase está en la 148 y el `insert` en la 164-169
+  (`01-redactor-spec:redactor-spec-01`, `05-revisor-seguridad-vuelta1:revisor-seguridad-02`,
+  `08-auditor-ciego:auditor-01`). La prueba nueva es `capabase_core/test/store-contrato.test.ts` (18 casos verdes).
+- `spec/nivel-riesgo-esperado` (ya enviada): la recepción estimó el riesgo «ni alto ni medio» sin mirar
+  `riesgo.reglas_proyecto`, que marca alto `src/store/**`; lo corrigió la spec (`01-redactor-spec:redactor-spec-02`,
+  `09-director:director-01`). La línea del revisor-riesgo de la skill `reglas-proyecto` nombra solo engine, auth y api
+  (`07-revisor-riesgo:revisor-riesgo-01`).
+- `bibliotecario/pedido-nombra-ro-vigente-como-propuesta`: el issue decía «Regla propuesta: RO-106» aunque la regla ya
+  existía (`00-recepcion:recepcion-01`); el pedido se escribió el mismo día en que se propuso la regla.
+- Una vez cada una: el candado del auditor leyó un `grep` con `.*` en una tubería como una ruta y bloqueó el comando de
+  prueba (`factory/candado-regex-con-angulos`, ya enviada, `08-auditor-ciego:auditor-02`) y, cuando vitest no lista los
+  archivos, que la prueba nueva corrió se probó contando los `*.test.ts` contra «Test Files»
+  (`tests/prueba-nueva-en-suite`, `08-auditor-ciego:auditor-03`).
+**Destino:** al PR de reglas, RO-106 sin «Hoy no», con la prueba que la verifica, y la línea del revisor-riesgo de la
+skill `reglas-proyecto` que apunta a la lista de la config; índice: cómo se prueba `PostgresStore` sin base real
+(«no encontrado» de la recepción). La lección pasa a escalón código cuando «Closes #135» llegue a `main`.
