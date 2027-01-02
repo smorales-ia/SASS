@@ -4,12 +4,10 @@ Las lee el revisor de seguridad cuando el diff toca `capabase_core/src/api/**`, 
 que responde a una ruta o el lector del núcleo (`src/ai/**`, `src/ingreso/**`). Numeración: la de `comandos.md`.
 
 - **RO-106 · Los tres almacenes cumplen el mismo contrato:** `MemoryStore`, `FileStore` y `PostgresStore` responden
-  igual a la misma operación. Hoy no: `MemoryStore.insert` sobrescribe un id repetido
-  (`capabase_core/src/store/file-store.ts:143`) y los otros dos lanzan «Duplicado». Mientras no lo cierre una prueba de
-  contrato que corra los tres, la unicidad o la idempotencia no se apoya en que `insert` falle: se arma con un id
-  determinista y una lectura que confirma, y su prueba corre en los tres almacenes. Una spec no da por hecho «lanza
-  Duplicado» sin citar el almacén. Síntoma: contadores, idempotencia y unicidad resueltos a mano módulo por módulo en
-  #18; la spec de #22 asumió «Duplicado» en los tres. Desde 2026-12-08, #18 · #22.
+  igual a la misma operación: un `insert` con un id repetido lanza «Duplicado» en los tres (`MemoryStore.insert` desde
+  #135). Lo verifica `capabase_core/test/store-contrato.test.ts`, que corre los mismos casos en los tres; una operación
+  o un almacén nuevo suma ahí su caso. Síntoma: contadores, idempotencia y unicidad resueltos a mano módulo por módulo
+  en #18; la spec de #22 asumió «Duplicado» en los tres. Desde 2026-12-08, #18 · #22 · #135.
 - **RO-110 · Todo cuerpo que llega de internet se acota antes de leerlo** con un lector con tope de
   `capabase_core/src/api/handler.ts` (sobre `bytesConTope`, `exigirLargo` primero; nunca `formData()`, `req.text()` ni
   `arrayBuffer()` directos): 413 sin leer de más. Lo verifica `capabase_core/test/topes-cuerpo.test.ts` (una ruta de
