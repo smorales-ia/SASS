@@ -1,0 +1,33 @@
+{
+  "version": 3,
+  "issue": 166,
+  "agente": "director",
+  "modelo": "claude-opus-5-5",
+  "sesion": "cse_019NUuk9A23LexPenRKbhNkj",
+  "fecha": "2027-01-02T17:38:42Z",
+  "paso": "pr",
+  "operacion": {
+    "minutos": 45,
+    "relanzados": [
+      { "agente": "redactor-spec", "motivo": "avanzar spec RECHAZADO por formato (FA-137): un «git diff» entre backticks en la prosa de C8 sin exclusión de .fabrica; se relanzó con «Reintento: <mensaje RECHAZADO>» y pasó a la segunda" }
+    ],
+    "bloqueos_guardia": []
+  },
+  "lecturas": { "archivos": [], "no_encontrado": [] },
+  "items": [
+    {
+      "id": "director-01",
+      "tipo": "leccion",
+      "resumen": "El chequeo de ceguera de la spec revisa como comando cada tramo entre backticks de un criterio, también en la línea «Verifica»: un «git diff» suelto en prosa hace rechazar la spec aunque el comando real ya tenga la exclusión de .fabrica.",
+      "firma": "spec/ceguera-backticks-en-prosa",
+      "alcance": "factory",
+      "reglas_relacionadas": ["FA-137"],
+      "fuga": false,
+      "evidencia": [{ "comando": "node scripts/fabrica/estado.mjs avanzar 166 spec ok", "extracto": "01-spec.md · C8: «git diff» — «git diff» mostraría también los informes de .fabrica/tareas/" }],
+      "destino_sugerido": ".claude/skills/spec-factory/SKILL.md",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}
