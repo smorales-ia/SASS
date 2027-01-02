@@ -16,6 +16,7 @@ import { hashPassword } from "../src/auth/auth";
 import { blocksToText } from "../src/render/blocks";
 import { docxToBlocks } from "../src/render/docx";
 import type { Job, Pack, Session } from "../src/types";
+import { correoCon, correosCon } from "./ayudantes/correos";
 
 const TEXTO = "Estimados:\n\nTexto editado de prueba.\n";
 const TEXTO_FIJO = "Texto fijo de prueba.";
@@ -163,7 +164,8 @@ async function armar(o: { proveedor?: "brevo" | "consola"; plantilla?: string; s
 }
 
 type Mundo = Awaited<ReturnType<typeof armar>>;
-const mensaje = (m: Mundo, i = 0) => m.enviar.mock.calls[i]![0] as Mensaje;
+/** Los correos enviados: cada caso busca el suyo por asunto y destinatario con `correoCon`, no por posición (RO-99) */
+const enviados = (m: Mundo) => m.enviar.mock.calls.map((c) => c[0] as Mensaje);
 
 /** Ningún error envía ni escribe: el trabajo guardado queda igual, sin `envios` */
 async function sinRastro(m: Mundo, antes: JobE) {
@@ -225,7 +227,7 @@ describe("RF-81 · envío", () => {
     const word = await m.app.renderOutput(m.session, m.jobId, salida.id, "docx");
     await cuerpoDe(await m.mandar());
     expect(m.enviar).toHaveBeenCalledTimes(1);
-    const msg = mensaje(m);
+    const msg = correoCon(enviados(m), { asunto: salida.name, para: "uno@destino.test" });
     expect(msg).toMatchObject({ para: "uno@destino.test", cc: "editora@prueba.test", responderA: "editora@prueba.test", nombreRemitente: "Estudio Prueba", asunto: salida.name });
     expect(msg.texto).toBe(TEXTO);
     expect(msg.html).toBe(htmlCorreo(salida.name, TEXTO));
@@ -280,7 +282,8 @@ describe("RF-81 · envío", () => {
     await m.app.updateCatalogItem(m.session, "contactos", m.uno.id, { nombre: "Contacto Uno", correo: "nuevo@destino.test" });
     await cuerpoDe(await m.mandar({ destinoId: m.uno.id, texto: TEXTO, para: "intruso@destino.test" }));
     expect(m.enviar).toHaveBeenCalledTimes(1);
-    expect(mensaje(m).para).toBe("nuevo@destino.test");
+    const asunto = (await m.salida()).name;
+    expect(correoCon(enviados(m), { asunto, para: "nuevo@destino.test" }).para).toBe("nuevo@destino.test");
   });
 
   it("C8 · se adjunta la salida guardada, sin regenerar", async () => {
@@ -291,8 +294,10 @@ describe("RF-81 · envío", () => {
     const storage = new LocalStorage(path.join(path.dirname(tplPath), "files"));
     const guardado = await storage.get(salida.path);
     const huella = (b: Buffer) => createHash("sha256").update(b).digest("hex");
+    // los dos envíos van con el mismo asunto y al mismo contacto: se leen los dos, en su orden
+    const mandados = correosCon(enviados(m), { asunto: salida.name, para: "uno@destino.test" });
     for (const i of [0, 1]) {
-      const adjunto = mensaje(m, i).adjuntos![0]!;
+      const adjunto = mandados[i]!.adjuntos![0]!;
       expect(adjunto.nombre.endsWith(".docx")).toBe(true);
       expect(huella(adjunto.contenido)).toBe(huella(guardado));
       // `GeneratedOutput.hash` es el sha256 del texto del Word, no de sus bytes (`generateOne`)

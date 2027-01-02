@@ -1,0 +1,61 @@
+{
+  "version": 3,
+  "agente": "aprobador",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2027-01-01T21:40:00Z",
+  "paso": "aprobacion-vuelta-1",
+  "vuelta": 1,
+  "issue": 136,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Escala de severidad, Carril", "util": "si" },
+      { "ruta": ".fabrica/tareas/136/01-spec.md", "seccion": "§2, §3 SÍ, §5", "util": "si" },
+      { "ruta": "docs/brain/reglas/tests.md", "seccion": "RO-99", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "aprobador-01",
+      "tipo": "motivo_vuelta_aprobador",
+      "resumen": "Otra vuelta: quedan lecturas del primer correo filtrando solo por destinatario (find por para) que el grep de C6 no ve, en archivos de §4.",
+      "sintoma": "C1-C9 en verde y gate verde, pero rev-codigo marcó dos media en verificacion.test.ts:197 y :308; el aprobador halló la misma forma en consola-catalogo.test.ts:404.",
+      "causa_raiz": "La spec define como lectura por posición también la «filtrada solo por destinatario» (§2), pero su criterio C6 es un grep que solo busca índices numéricos y .length; el constructor se guió por el grep.",
+      "solucion": "Pasar esas lecturas a correoCon / confirmacionDe con asunto y destinatario.",
+      "prevencion": "Cuando un criterio se verifica con un grep, el redactor-spec incluye en el patrón todas las formas que su §2 nombra (aquí `.find((m) => m.para ===`), o el constructor busca esas formas además del grep.",
+      "firma": "spec/criterio-grep-mas-estrecho-que-alcance",
+      "alcance": "factory",
+      "reglas_relacionadas": ["RO-99"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capabase_core/test/verificacion.test.ts", "linea": 197, "extracto": "tokenDe(estado.llamadas.find((m) => m.para === email)!.texto)" },
+        { "ruta": "capabase_core/test/verificacion.test.ts", "linea": 308, "extracto": "const msg = estado.llamadas.find((m) => m.para === \"dario@example.com\")!;" },
+        { "ruta": "capabase_core/test/consola-catalogo.test.ts", "linea": 404, "extracto": "w.enviar.mock.calls.map(...).find((c) => c.para === \"quique@prueba.test\")!" },
+        { "comando": "grep -rnP '\\.find\\(\\(?\\w+\\)? => \\w+\\.para ===' capabase_core/test", "extracto": "7 coincidencias; 3 en archivos de §4 sin filtro previo por asunto (las de bienvenida-secuencia ya filtran por asunto con m.mails(ASUNTO_REC); facturacion.test.ts está fuera de §4)" }
+      ],
+      "costo": { "vueltas_aprobador": 1 },
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/spec-factory",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -rnP '\\.find\\(\\((m|c)\\) => (m|c)\\.para ===' en los archivos de §4 sin salida",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "aprobador-02",
+      "tipo": "leccion",
+      "resumen": "Quedan como deuda baja del mismo archivo: desestructuración y slice de la lista completa (avisos-registro.test.ts:188, 498, 501) en casos de un solo evento.",
+      "firma": "tests/correo-solo-por-destinatario",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-99"],
+      "evidencia": [
+        { "ruta": "capabase_core/test/avisos-registro.test.ts", "linea": 188, "extracto": "const [primera, reintento] = estado.llamadas;" },
+        { "ruta": "capabase_core/test/avisos-registro.test.ts", "linea": 501, "extracto": "const original = primeras.find((p) => p.para === n.para)!;" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

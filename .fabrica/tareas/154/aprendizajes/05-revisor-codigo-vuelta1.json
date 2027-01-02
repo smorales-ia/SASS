@@ -1,0 +1,40 @@
+{
+  "version": 3,
+  "issue": 154,
+  "agente": "revisor-codigo",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2027-01-02T03:30:00Z",
+  "paso": "revision",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/154/01-spec.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/154/02-pruebas.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/154/03-construccion.md", "util": "si" },
+      { "ruta": "docs/brain/reglas/ui.md", "seccion": "RO-121", "util": "si" },
+      { "ruta": "capabase_core/src/cobro/contratar.ts", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-codigo-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "Al quitar el último llamador de un componente que la spec manda conservar, su comentario quedó describiendo el flujo viejo",
+      "firma": "ui/comentario-atrasado-tras-quitar-llamador",
+      "alcance": "proyecto",
+      "evidencia": [
+        {
+          "ruta": "capa_estructura_sass/src/componentes/plan/dialogo-contratar.tsx",
+          "linea": 79,
+          "extracto": "Las instrucciones del pago manual tras contratar directo un plan sin precio («Contactar»)."
+        }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

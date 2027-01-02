@@ -1,0 +1,21 @@
+{
+  "nivel": "bajo",
+  "motivos": [
+    "juicio: capabase_core/test/** — bajo — sin subida: el diff de código son 29 archivos de prueba del núcleo (26 modificados, 3 creados) y 0 en capabase_core/src, nichos, capa_estructura_sass, .claude, .github, scripts, package.json o lockfile; ninguna ruta alta de reglas-proyecto (src/engine, src/auth, src/api) ni de stack-app (railway.json)",
+    "juicio: capabase_core/test/ayudantes/rutas-publicas.ts — bajo — la guarda de rutas públicas (prueba de seguridad) se centraliza con las mismas 21 rutas que tenía aislamiento.test.ts en origin/dev, sin agregar ninguna; las 6 pruebas siguen con igualdad exacta, así que la guarda no se afloja",
+    "juicio: capabase_core/test/ayudantes/correos.ts — bajo — lógica nueva de prueba cubierta por capabase_core/test/ayudantes/correos.test.ts (C1-C3); sin escrituras a base, orquestador ni producción",
+    "juicio: .fabrica/tareas/136/06-aprobacion.json — bajo — sin descartes; ningún hallazgo alta abierto (revisores seguridad y código aprobados con solo baja)",
+    "juicio: 04-gate.json — bajo — gate verde en b728e5e y `git diff b728e5e HEAD` sin .fabrica vacío: el código del PR es el que probó el gate"
+  ],
+  "auto_merge": true,
+  "script": {
+    "nivel": "bajo",
+    "auto_merge": true,
+    "motivos": [],
+    "lineas": 49,
+    "lineas_fabrica": 1342,
+    "lineas_tests": 465,
+    "archivos": 53,
+    "confirmacion": null
+  }
+}

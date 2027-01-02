@@ -12,6 +12,7 @@ import { Capabase, LocalGateway, LocalStorage, MemoryStore, createHandlers } fro
 import { htmlCorreo } from "../src/avisos/correo";
 import { hashPassword } from "../src/auth/auth";
 import type { Job, Pack } from "../src/types";
+import { correoCon, correosCon } from "./ayudantes/correos";
 
 const TEXTO = "Estimados:\n\nTexto editado de prueba.\n";
 const SIN_ENVIO = "No se puede enviar desde la app: copia la respuesta o ábrela en tu programa de correo.";
@@ -146,7 +147,11 @@ async function cuerpoDe(res: Response, estado = 200) {
   return JSON.parse(texto) as Record<string, any>;
 }
 
-const mensaje = (m: Awaited<ReturnType<typeof armar>>, i = 0) => m.enviar.mock.calls[i]![0] as Record<string, unknown>;
+type Enviado = { para: string; asunto: string; [campo: string]: unknown };
+/** Los correos enviados: cada caso busca el suyo por asunto y destinatario con `correoCon`, no por posición (RO-99) */
+const enviados = (m: Awaited<ReturnType<typeof armar>>) => m.enviar.mock.calls.map((c) => c[0] as Enviado);
+const VISTO_BUENO_A_MESA = { asunto: "Visto bueno · Operación Prueba", para: "mesa@mutuaria.test" };
+const EN_CADENA = { asunto: "Re: Borrador operación 1", para: "respuestas@mutuaria.test" };
 
 describe("RF-70 · respuesta preparada", () => {
   it("C1 · respuesta preparada sin correo de origen", async () => {
@@ -218,7 +223,7 @@ describe("RF-70 · envío", () => {
     await cuerpoDe(await m.mandar(r.ruta));
 
     expect(m.enviar).toHaveBeenCalledTimes(1);
-    const enviado = mensaje(m);
+    const enviado = correoCon(enviados(m), VISTO_BUENO_A_MESA);
     expect(enviado).toMatchObject({
       para: "mesa@mutuaria.test",
       cc: "editora@prueba.test",
@@ -240,7 +245,7 @@ describe("RF-70 · envío", () => {
 
     const otro = await m.cotejo();
     await cuerpoDe(await m.mandar(otro.ruta, { texto: TEXTO, tipo: "observaciones" }));
-    expect(mensaje(m, 1).asunto).toBe("Observaciones · Operación Prueba");
+    expect(correoCon(enviados(m), { asunto: "Observaciones · Operación Prueba", para: "mesa@mutuaria.test" }).asunto).toBe("Observaciones · Operación Prueba");
     expect((await m.leer(otro.jobId)).audit.find((a) => a.action === "respuesta enviada")?.detail).toBe("Visto bueno · con observaciones");
     expect((await m.envios(otro.jobId)).envios?.[0]?.tipo).toBe("observaciones");
   });
@@ -249,12 +254,14 @@ describe("RF-70 · envío", () => {
     const m = await armar();
     const uno = await m.cotejo({ correo: ORIGEN });
     await cuerpoDe(await m.mandar(uno.ruta));
-    expect(mensaje(m)).toMatchObject({ para: "respuestas@mutuaria.test", asunto: "Re: Borrador operación 1" });
-    expect(mensaje(m).cabeceras).toEqual({ "In-Reply-To": "<vb-1@mutuaria.test>", References: "<hilo-0@mutuaria.test> <vb-1@mutuaria.test>" });
+    const primera = correoCon(enviados(m), EN_CADENA);
+    expect(primera).toMatchObject({ para: "respuestas@mutuaria.test", asunto: "Re: Borrador operación 1" });
+    expect(primera.cabeceras).toEqual({ "In-Reply-To": "<vb-1@mutuaria.test>", References: "<hilo-0@mutuaria.test> <vb-1@mutuaria.test>" });
     const { referencias: _r, ...sinReferencias } = ORIGEN;
     const dos = await m.cotejo({ correo: sinReferencias });
     await cuerpoDe(await m.mandar(dos.ruta));
-    expect(mensaje(m, 1).cabeceras).toEqual({ "In-Reply-To": "<vb-1@mutuaria.test>", References: "<vb-1@mutuaria.test>" });
+    // las dos respuestas van con el mismo asunto y destinatario: la segunda es la del cotejo sin referencias
+    expect(correosCon(enviados(m), EN_CADENA)[1]?.cabeceras).toEqual({ "In-Reply-To": "<vb-1@mutuaria.test>", References: "<vb-1@mutuaria.test>" });
   });
 
   it("C8 · reenviado por un miembro: nunca se responde a quien reenvió", async () => {
@@ -262,11 +269,12 @@ describe("RF-70 · envío", () => {
     const r = await m.cotejo({ correo: REENVIO });
     await cuerpoDe(await m.mandar(r.ruta));
     expect(m.enviar).toHaveBeenCalledTimes(1);
-    expect(mensaje(m)).toMatchObject({ para: "mesa@mutuaria.test", cc: "editora@prueba.test", responderA: "editora@prueba.test", asunto: "Visto bueno · Operación Prueba" });
-    expect(mensaje(m).cabeceras).toBeUndefined();
+    const enviado = correoCon(enviados(m), VISTO_BUENO_A_MESA);
+    expect(enviado).toMatchObject({ para: "mesa@mutuaria.test", cc: "editora@prueba.test", responderA: "editora@prueba.test", asunto: "Visto bueno · Operación Prueba" });
+    expect(enviado.cabeceras).toBeUndefined();
     const guardado = (await m.envios(r.jobId)).envios;
     expect(guardado).toHaveLength(1);
-    for (const texto of [JSON.stringify(mensaje(m)), JSON.stringify(guardado)]) {
+    for (const texto of [JSON.stringify(enviado), JSON.stringify(guardado)]) {
       expect(texto).not.toContain("admin@prueba.test");
       expect(texto).not.toContain("otro@prueba.test");
     }

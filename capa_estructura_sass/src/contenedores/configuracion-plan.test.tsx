@@ -45,7 +45,7 @@ vi.mock("@capabase/core/client", async () => {
   };
 });
 
-import { ApiError, api } from "@capabase/core/client";
+import { ApiError, SIN_CONEXION, api } from "@capabase/core/client";
 import { ConfiguracionMarco } from "../componentes/configuracion/configuracion-marco";
 import PlanRuta from "../rutas/configuracion-plan";
 
@@ -324,33 +324,6 @@ describe("RF-39 · pantalla de Plan", () => {
     expect(await within(dialogo()).findByText(mensaje)).toBeTruthy();
     const volver = within(dialogo()).getByRole("button", { name: "Continuar al pago" }) as HTMLButtonElement;
     expect(volver.disabled).toBe(false);
-  });
-
-  it("C12 · contactar por un plan sin precio", async () => {
-    preparar({ cuenta: { estado: "prueba", pruebaDiasRestantes: 5 } });
-    const envio = controlada<unknown>();
-    mock.subscribe.mockReturnValue(envio.promesa);
-    const u = userEvent.setup();
-    await abrir();
-    const inicial = tarjetaDe("Inicial");
-    await u.click(within(inicial).getByRole("button", { name: "Contactar" }));
-    const enVuelo = within(inicial).getByRole("button", { name: "Enviando…" }) as HTMLButtonElement;
-    expect(enVuelo.disabled).toBe(true);
-    expect(mock.subscribe).toHaveBeenCalledTimes(1);
-    expect(mock.subscribe).toHaveBeenCalledWith("inicial");
-    envio.resolver({ tipo: "instrucciones", texto: "Te contactaremos para coordinar el pago." });
-    expect(await screen.findByText("Instrucciones de pago")).toBeTruthy();
-    expect(screen.getByText("Te contactaremos para coordinar el pago.")).toBeTruthy();
-
-    cleanup();
-    preparar({ cuenta: { estado: "prueba", pruebaDiasRestantes: 5 } });
-    mock.subscribe.mockRejectedValue(new ApiError(400, "Completa los datos de facturación de tu empresa"));
-    await abrir();
-    const inicialOtra = tarjetaDe("Inicial");
-    await u.click(within(inicialOtra).getByRole("button", { name: "Contactar" }));
-    expect(await within(inicialOtra).findByText("Completa los datos de facturación de tu empresa")).toBeTruthy();
-    const otra = within(inicialOtra).getByRole("button", { name: "Contactar" }) as HTMLButtonElement;
-    expect(otra.disabled).toBe(false);
   });
 
   it("C13 · cambiar de plan", async () => {
@@ -713,5 +686,173 @@ describe("RF-43 · pantalla de Plan con un medio de pago que no reanuda", () => 
     await u.click(boton("Cancelar plan"));
     expect(within(dialogo()).getByText("Cancelar tu plan")).toBeTruthy();
     expect(plano(dialogo())).not.toContain("no podrás reanudar");
+  });
+});
+
+describe("#154 RF-39 · «Contactar» con confirmación y enlace a «Tus datos»", () => {
+  const PRUEBA = { estado: "prueba", pruebaDiasRestantes: 5 };
+  const AVISO_OPERADOR = /un operador coordinará el pago/i;
+  const ENLACE = "Descargar tus datos";
+
+  /** Abre la pantalla y hace clic en «Contactar» del plan sin precio (Inicial). */
+  async function contactarInicial() {
+    const u = userEvent.setup();
+    await abrir();
+    // el perfil de facturación decide la vista del diálogo: se espera su lectura
+    await waitFor(() => expect(mock.billingProfile).toHaveBeenCalled());
+    await u.click(within(tarjetaDe("Inicial")).getByRole("button", { name: "Contactar" }));
+    return u;
+  }
+
+  const enDialogo = (nombre: string) => within(dialogo()).getByRole("button", { name: nombre }) as HTMLButtonElement;
+
+  /** El diálogo de confirmación del pedido, sin nada del pago con el procesador. */
+  function esDialogoDePedido() {
+    const d = dialogo();
+    expect(plano(d)).toContain("Inicial de Producto Prueba");
+    expect(plano(d)).toContain("30 trabajos al mes, hasta 3 personas");
+    expect(within(d).getByText("Plan")).toBeTruthy();
+    expect(within(d).getByText("Incluye")).toBeTruthy();
+    expect(plano(d)).toMatch(AVISO_OPERADOR);
+    expect(enDialogo("Enviar pedido")).toBeTruthy();
+    expect(enDialogo("Cancelar")).toBeTruthy();
+    expect(plano(d)).not.toContain("Pagarás en la página segura");
+    expect(within(d).queryByRole("button", { name: "Continuar al pago" })).toBeNull();
+  }
+
+  it("#154 · C1 · Contactar en prueba abre el diálogo sin enviar", async () => {
+    preparar({ cuenta: PRUEBA });
+    await contactarInicial();
+    expect(mock.subscribe).not.toHaveBeenCalled();
+    esDialogoDePedido();
+  });
+
+  it("#154 · C2 · Contactar en suspendida abre el diálogo sin enviar", async () => {
+    preparar({ cuenta: { estado: "suspendida", motivoSuspension: "fin_prueba" } });
+    await contactarInicial();
+    expect(mock.subscribe).not.toHaveBeenCalled();
+    esDialogoDePedido();
+  });
+
+  it("#154 · C3 · Cancelar cierra sin enviar", async () => {
+    preparar({ cuenta: PRUEBA });
+    const u = await contactarInicial();
+    expect(mock.subscribe).not.toHaveBeenCalled();
+    await u.click(enDialogo("Cancelar"));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(mock.subscribe).not.toHaveBeenCalled();
+  });
+
+  it("#154 · C4 · Enviar pedido en vuelo y con éxito", async () => {
+    preparar({ cuenta: PRUEBA });
+    const envio = controlada<unknown>();
+    mock.subscribe.mockReturnValue(envio.promesa);
+    const u = await contactarInicial();
+    expect(mock.subscribe).not.toHaveBeenCalled();
+    await u.click(enDialogo("Enviar pedido"));
+    const enVuelo = enDialogo("Enviando…");
+    expect(enVuelo.disabled).toBe(true);
+    expect(enDialogo("Cancelar").disabled).toBe(true);
+    await u.click(enVuelo);
+    await u.keyboard("{Escape}");
+    expect(screen.queryByRole("dialog")).not.toBeNull();
+    expect(enDialogo("Enviando…").disabled).toBe(true);
+    expect(mock.subscribe).toHaveBeenCalledTimes(1);
+    expect(mock.subscribe).toHaveBeenCalledWith("inicial");
+    envio.resolver({ tipo: "instrucciones", texto: "Te contactaremos para coordinar el pago." });
+    expect(await within(dialogo()).findByText("Instrucciones de pago")).toBeTruthy();
+    expect(within(dialogo()).getByText("Te contactaremos para coordinar el pago.")).toBeTruthy();
+    expect(screen.getAllByRole("dialog")).toHaveLength(1);
+    expect(mock.subscribe).toHaveBeenCalledTimes(1);
+  });
+
+  it("#154 · C5 · error al enviar el pedido", async () => {
+    const errores = [
+      new ApiError(400, "Completa los datos de facturación de tu empresa"),
+      new ApiError(0, SIN_CONEXION),
+    ];
+    for (const error of errores) {
+      preparar({ cuenta: PRUEBA });
+      mock.subscribe.mockReset();
+      mock.subscribe.mockRejectedValue(error);
+      const u = await contactarInicial();
+      expect(mock.subscribe, error.message).not.toHaveBeenCalled();
+      await u.click(enDialogo("Enviar pedido"));
+      expect(await within(dialogo()).findByText(error.message)).toBeTruthy();
+      expect(enDialogo("Enviar pedido").disabled).toBe(false);
+      expect(mock.subscribe).toHaveBeenCalledTimes(1);
+      // RO-121: una confirmación que falla deja reintentar
+      await u.click(enDialogo("Enviar pedido"));
+      await waitFor(() => expect(mock.subscribe).toHaveBeenCalledTimes(2));
+      expect(mock.subscribe.mock.calls).toEqual([["inicial"], ["inicial"]]);
+      cleanup();
+    }
+    expect(SIN_CONEXION).toBe("No hay conexión con el servidor. Revisa tu conexión e inténtalo de nuevo.");
+  });
+
+  it("#154 · C6 · Contactar sin datos de facturación", async () => {
+    preparar({ cuenta: PRUEBA, perfil: { ...PERFIL_COMPLETO, giro: "" } });
+    await contactarInicial();
+    expect(mock.subscribe).not.toHaveBeenCalled();
+    const d = dialogo();
+    expect(await within(d).findByText("Completa los datos de facturación de tu empresa para contratar.")).toBeTruthy();
+    expect(within(d).getByRole("link", { name: "Completar datos de la empresa" }).getAttribute("href")).toBe("/configuracion/empresa");
+    expect(within(d).queryByRole("button", { name: "Enviar pedido" })).toBeNull();
+  });
+
+  it("#154 · C7 · un plan con precio sigue yendo al pago", async () => {
+    preparar({ cuenta: PRUEBA });
+    const u = userEvent.setup();
+    await abrir();
+    await u.click(within(tarjetaDe("Profesional")).getByRole("button", { name: "Elegir este plan" }));
+    expect(enDialogo("Continuar al pago")).toBeTruthy();
+    expect(plano(dialogo())).toContain("Pagarás en la página segura de nuestro procesador de pagos");
+    expect(within(dialogo()).queryByRole("button", { name: "Enviar pedido" })).toBeNull();
+  });
+
+  it("#154 · C8 · con la cuenta en curso Contactar no cambia", async () => {
+    await contactarInicial();
+    expect(within(dialogo()).getByText("Cambiar al plan Inicial")).toBeTruthy();
+    expect(within(dialogo()).queryByRole("button", { name: "Enviar pedido" })).toBeNull();
+    expect(mock.subscribe).not.toHaveBeenCalled();
+  });
+
+  const tarjetaActual = () => {
+    const seccion = document.querySelector<HTMLElement>('section[aria-labelledby="plan-actual-titulo"]');
+    if (!seccion) throw new Error("No hay tarjeta del plan actual");
+    return seccion;
+  };
+
+  const enlaceATusDatos = () => within(tarjetaActual()).getByRole("link", { name: ENLACE }).getAttribute("href");
+
+  it("#154 · C9 · enlace a Tus datos con la cuenta suspendida", async () => {
+    for (const motivoSuspension of ["fin_prueba", "impago", "operador", "cancelacion"]) {
+      preparar({ cuenta: { estado: "suspendida", motivoSuspension } });
+      await abrir();
+      expect(enlaceATusDatos(), motivoSuspension).toBe("/configuracion/privacidad");
+      cleanup();
+    }
+  });
+
+  it("#154 · C10 · enlace a Tus datos con una cancelación en curso", async () => {
+    preparar({ cuenta: { estado: "activa", cancelarAlFinal: true, periodoFin: PERIODO_FIN } });
+    await abrir();
+    expect(enlaceATusDatos()).toBe("/configuracion/privacidad");
+  });
+
+  it("#154 · C11 · sin enlace fuera de suspensión o cancelación, o sin ser admin", async () => {
+    const lector = { ...SESION_ADMIN, user: { ...SESION_ADMIN.user, role: "lector" } };
+    const casos = [
+      { caso: "admin activa", opciones: {} },
+      { caso: "admin en prueba", opciones: { cuenta: PRUEBA } },
+      { caso: "lector suspendida", opciones: { sesion: lector, cuenta: { estado: "suspendida", motivoSuspension: "impago" } } },
+    ];
+    for (const { caso, opciones } of casos) {
+      preparar(opciones);
+      await abrir();
+      expect(tarjetaActual(), caso).toBeTruthy();
+      expect(screen.queryByRole("link", { name: ENLACE }), caso).toBeNull();
+      cleanup();
+    }
   });
 });

@@ -9,6 +9,7 @@ import { promises as fs } from "node:fs";
 import { Capabase, LocalGateway, LocalStorage, MemoryStore, createHandlers, sessionCookieName } from "../src/server";
 import { hashPassword } from "../src/auth/auth";
 import type { Pack } from "../src/types";
+import { correoCon, correosCon } from "./ayudantes/correos";
 
 const T = Date.parse("2026-12-01T12:00:00.000Z");
 const MIN = 60_000;
@@ -122,8 +123,15 @@ async function invitarYLeer(m: Mundo, cookie: string, email: string, role = "edi
   const res = await m.invitar(cookie, email, role, name);
   const cuerpo = await res.json();
   await m.esperarLlamadas(antes + 1);
-  return { res, cuerpo, token: tokenDe(m.llamadas[m.llamadas.length - 1]) };
+  // la invitación se busca por asunto y destinatario (RO-99); si la misma empresa invitó antes a ese correo, la más nueva
+  const mismas = correosCon(m.llamadas, { asunto: cookie === m.B.cookie ? INVITA_B : INVITA_A, para: email });
+  return { res, cuerpo, token: tokenDe(mismas.at(-1)!) };
 }
+
+/** Asuntos del correo `invitacion` de cada empresa («{invitador} te invitó a {empresa}») */
+const INVITA_A = "Admin Prueba te invitó a Empresa Prueba";
+const INVITA_B = "Admin Otra te invitó a Empresa Otra";
+const RESTABLECER = "Crea una contraseña nueva";
 
 beforeEach(() => {
   vi.stubEnv("CAPABASE_APP_URL", "https://app.prueba.test");
@@ -156,7 +164,7 @@ describe("RF-08 · invitaciones por enlace", () => {
     await invitarYLeer(m, m.A.cookie, "nueva@prueba.test", "editor", "Nueva Persona");
     await esperaReal(50);
     expect(m.llamadas).toHaveLength(1);
-    const c = m.llamadas[0];
+    const c = correoCon(m.llamadas, { asunto: INVITA_A, para: "nueva@prueba.test" });
     expect(c.para).toBe("nueva@prueba.test");
     expect(c.asunto).toBe("Admin Prueba te invitó a Empresa Prueba");
     expect(c.texto).toMatch(/https:\/\/app\.prueba\.test\/acceso\/invitacion\?t=[A-Za-z0-9_-]{43}/);
@@ -314,8 +322,10 @@ describe("RF-08 · invitaciones por enlace", () => {
     await m.esperarLlamadas(2);
     await esperaReal(50);
     expect(m.llamadas).toHaveLength(2);
-    expect(m.llamadas[1].para).toBe("reenvio@prueba.test");
-    const t2 = tokenDe(m.llamadas[1]);
+    // la invitación y su reenvío: mismo asunto y destinatario, el segundo es el reenvío
+    const reenvio = correosCon(m.llamadas, { asunto: INVITA_A, para: "reenvio@prueba.test" })[1]!;
+    expect(reenvio.para).toBe("reenvio@prueba.test");
+    const t2 = tokenDe(reenvio);
     expect(t2).not.toBe(t1);
     expect((await llamar(m.h, "GET", `auth/invitation/${t2}`)).status).toBe(200);
     expect((await llamar(m.h, "GET", `auth/invitation/${t1}`)).status).toBe(410);
@@ -398,7 +408,7 @@ describe("RF-08 · invitaciones por enlace", () => {
     await m.esperarLlamadas(1);
     await esperaReal(50);
     expect(m.llamadas).toHaveLength(1);
-    const c = m.llamadas[0];
+    const c = correoCon(m.llamadas, { asunto: RESTABLECER, para: "editor@prueba.test" });
     expect(c.para).toBe("editor@prueba.test");
     expect(c.asunto).toBe("Crea una contraseña nueva");
     expect(c.texto).toMatch(/https:\/\/app\.prueba\.test\/acceso\/restablecer\?t=[A-Za-z0-9_-]{43}/);
@@ -462,8 +472,9 @@ describe("RF-08 · invitaciones por enlace", () => {
     const re = await llamar(m.h, "POST", `team/invitations/${cuerpo.id}/resend`, { cookie: m.A.cookie, body: {} });
     expect(re.status).toBe(200);
     await m.esperarLlamadas(1);
-    expect(m.llamadas[0].para).toBe("falla@prueba.test");
-    expect(m.llamadas[0].texto).toContain("https://app.prueba.test/acceso/invitacion?t=");
+    const reenviada = correoCon(m.llamadas, { asunto: INVITA_A, para: "falla@prueba.test" });
+    expect(reenviada.para).toBe("falla@prueba.test");
+    expect(reenviada.texto).toContain("https://app.prueba.test/acceso/invitacion?t=");
   });
 
   it("C27 · la baja borra las invitaciones y tokens de la empresa", async () => {
@@ -487,11 +498,12 @@ describe("RF-08 · invitaciones por enlace", () => {
     const m = await armar();
     expect((await llamar(m.h, "POST", "team/usr_editor_a/reset-link", { cookie: m.A.cookie, body: {} })).status).toBe(200);
     await m.esperarLlamadas(1);
-    const r1 = tokenDe(m.llamadas[0]);
+    const enlaces = () => correosCon(m.llamadas, { asunto: RESTABLECER, para: "editor@prueba.test" });
+    const r1 = tokenDe(enlaces()[0]!);
     enT(T + MIN);
     expect((await llamar(m.h, "POST", "team/usr_editor_a/reset-link", { cookie: m.A.cookie, body: {} })).status).toBe(200);
     await m.esperarLlamadas(2);
-    const r2 = tokenDe(m.llamadas[1]);
+    const r2 = tokenDe(enlaces()[1]!);
     expect(r2).not.toBe(r1);
     const res = await llamar(m.h, "POST", "auth/reset", { body: { token: r1, password: "clave-nueva-2" } });
     expect(res.status).toBe(410);

@@ -1,0 +1,20 @@
+{
+  "revisor": "ux",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "capa_estructura_sass/src/componentes/plan/dialogo-contratar.tsx",
+      "linea": 49,
+      "detalle": "Tras «Enviar pedido», el mismo diálogo pasa a «Instrucciones de pago» sin decir que el pedido quedó enviado. Con el texto por omisión del núcleo («Te contactaremos para coordinar el pago.») se entiende; si CAPABASE_COBRO_INSTRUCCIONES trae otro texto, puede no entenderse. La vista ya existía y C4 la pide así.",
+      "sugerencia": "Opcional, en otra tarea y con el texto fijado en la Spec: en la descripción del plan sin precio, «Enviamos tu pedido del plan {plan}.»."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capa_estructura_sass/src/componentes/plan/plan-actual.tsx",
+      "linea": 142,
+      "detalle": "El enlace «Descargar tus datos» lleva el icono de descarga, pero no descarga: navega a Privacidad, donde está la descarga. El texto es el que fija el pedido (C9 y C10).",
+      "sugerencia": "Opcional: mantener el texto y cambiar el icono por uno de navegación (ArrowRight)."
+    }
+  ]
+}

@@ -1,0 +1,77 @@
+{
+  "version": 3,
+  "issue": 154,
+  "agente": "auditor-ciego",
+  "modelo": "claude-fable-5-1",
+  "fecha": "2027-01-02T02:25:00Z",
+  "paso": "auditoria",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Carril · §Candado · FA-137 · FA-138", "util": "si" },
+      { "ruta": ".fabrica/tareas/154/01-spec.md", "seccion": "§3 Alcance · §5 Criterios", "util": "si" },
+      { "ruta": "docs/brain/spec-mapa.md", "seccion": "§1.9 · RF-38 · RF-39", "util": "si" },
+      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_2.md", "seccion": "§1.9 RF-39", "util": "si" },
+      { "ruta": "docs/brain/reglas/ui.md", "seccion": "RO-121", "util": "parcial" },
+      { "ruta": "factory.config.json", "seccion": "repo · gate · rutas", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "auditor-01",
+      "tipo": "regla_aplicada",
+      "resumen": "Los 11 criterios de RF-39 (#154) se midieron con el reporter verbose de vitest: cada «#154 · Cn» aparece por nombre, no por recuento.",
+      "firma": "tests/nombre-de-caso-verificado",
+      "alcance": "factory",
+      "evidencia": [
+        { "comando": "pnpm --filter @capabase/estructura exec vitest run src/contenedores/configuracion-plan.test.tsx --reporter=verbose", "extracto": "✓ #154 · C1 … ✓ #154 · C11 · sin enlace fuera de suspensión o cancelación, o sin ser admin · Tests 39 passed (39)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "vitest run <archivo> --reporter=verbose | grep '#<id> ·'",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "auditor-02",
+      "tipo": "leccion",
+      "resumen": "RO-121 habla de un guardado rechazado que conserva el borrador; la spec la citó como «una confirmación que falla deja reintentar». El código cumple, pero la cita estira la regla.",
+      "sintoma": "La spec de #154 cita RO-121 para el reintento tras un error de «Enviar pedido»; el texto de RO-121 en docs/brain/reglas/ui.md:6-9 trata un valor sin guardar en pantalla.",
+      "causa_raiz": "RO-121 se lee por su título corto y no por su condición; no hay una RO propia para «una confirmación que falla vuelve a habilitar el botón», que hoy vive en reglas-proyecto §Regla D.",
+      "prevencion": "Citar §Regla D de reglas-proyecto para el reintento tras error; reservar RO-121 para guardados con borrador en pantalla.",
+      "firma": "spec/cita-ro-estirada",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-121"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "docs/brain/reglas/ui.md", "linea": 6, "extracto": "RO-121 · Un guardado rechazado deja la pantalla diciendo la verdad: si un error de guardado conserva lo escrito…" },
+        { "ruta": ".fabrica/tareas/154/01-spec.md", "linea": 25, "extracto": "RO-121 (docs/brain/reglas/ui.md): una confirmación que falla deja reintentar." }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "auditor-03",
+      "tipo": "leccion",
+      "resumen": "Tras un pedido manual exitoso («Enviar pedido» → instrucciones) la pantalla de Plan no vuelve a leer la cuenta; el servidor ya fijó planProximo. Era así antes de #154 y la spec no lo pidió.",
+      "sintoma": "DialogoContratar muestra VistaInstrucciones tras api.subscribe, pero configuracion-plan.tsx no llama a recargarCuenta en ese camino (sí lo hace tras cambiar, cancelar o reanudar).",
+      "causa_raiz": "El flujo de contratar se diseñó para la redirección al proveedor (la vuelta recarga la página); el pago manual se queda en la misma pantalla.",
+      "prevencion": "Una spec que agregue una acción que termina en la misma pantalla dice si la cuenta se vuelve a leer (patrón de recargarCuenta).",
+      "firma": "ui/recarga-tras-accion-en-pantalla",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-39"],
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capa_estructura_sass/src/contenedores/configuracion-plan.tsx", "linea": 181, "extracto": "onContratar={(plan) => api.subscribe(plan.id)}" },
+        { "ruta": "capa_estructura_sass/src/componentes/plan/dialogo-contratar.tsx", "linea": 157, "extracto": "{plan && perfilCompleto && resultado?.tipo === \"instrucciones\" ? (<VistaInstrucciones …/>) : null}" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "inferida"
+    }
+  ]
+}

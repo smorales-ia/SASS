@@ -882,3 +882,95 @@ relanzados · capturas 16 válidas, 0 inválidas · 36 ítems · 8 «no encontra
 cancelación entre llamadas), la fila del gateway de IA en el índice y la corrección de `README.md` y `ARQUITECTURA.md`;
 issues pedidos: la privacidad del proveedor de IA y el tope de llamadas pagadas; al buzón,
 `metodo/peor-caso-contra-limite-de-subida`.
+
+### 2027-01-02 — Tarea #135 · [lección a código] Que los tres almacenes de datos traten igual un registro repetido
+**Contexto:** issue pedido de `store/contrato-unico-insert-duplicado` (RO-106). `MemoryStore.insert` pasa a lanzar
+«Duplicado» como `FileStore` y `PostgresStore`, y una prueba de contrato corre los mismos casos en los tres. Toca
+`capabase_core/src/store/**`: riesgo alto, auditoría PASA, PR #148.
+**Números:** 31,8 min (spec 3,6, gate 6, auditoría 11) · gate 1 verde / 0 rojos · revisión 2 aprobado, 0 cambios, 0
+omitidas · 1 vuelta (0 extra; otra vuelta del aprobador 0) · retomas 0 · esperas 0 · 0 relanzados · capturas 11
+válidas, 0 inválidas · 18 ítems · 2 «no encontrado» · 0 fugas.
+**Inconvenientes:**
+- `store/contrato-unico-insert-duplicado`: la regla quedó vieja al cerrarse en código: RO-106 sigue diciendo «Hoy no» y
+  cita `file-store.ts:143`, cuando la clase está en la 148 y el `insert` en la 164-169
+  (`01-redactor-spec:redactor-spec-01`, `05-revisor-seguridad-vuelta1:revisor-seguridad-02`,
+  `08-auditor-ciego:auditor-01`). La prueba nueva es `capabase_core/test/store-contrato.test.ts` (18 casos verdes).
+- `spec/nivel-riesgo-esperado` (ya enviada): la recepción estimó el riesgo «ni alto ni medio» sin mirar
+  `riesgo.reglas_proyecto`, que marca alto `src/store/**`; lo corrigió la spec (`01-redactor-spec:redactor-spec-02`,
+  `09-director:director-01`). La línea del revisor-riesgo de la skill `reglas-proyecto` nombra solo engine, auth y api
+  (`07-revisor-riesgo:revisor-riesgo-01`).
+- `bibliotecario/pedido-nombra-ro-vigente-como-propuesta`: el issue decía «Regla propuesta: RO-106» aunque la regla ya
+  existía (`00-recepcion:recepcion-01`); el pedido se escribió el mismo día en que se propuso la regla.
+- Una vez cada una: el candado del auditor leyó un `grep` con `.*` en una tubería como una ruta y bloqueó el comando de
+  prueba (`factory/candado-regex-con-angulos`, ya enviada, `08-auditor-ciego:auditor-02`) y, cuando vitest no lista los
+  archivos, que la prueba nueva corrió se probó contando los `*.test.ts` contra «Test Files»
+  (`tests/prueba-nueva-en-suite`, `08-auditor-ciego:auditor-03`).
+**Destino:** al PR de reglas, RO-106 sin «Hoy no», con la prueba que la verifica, y la línea del revisor-riesgo de la
+skill `reglas-proyecto` que apunta a la lista de la config; índice: cómo se prueba `PostgresStore` sin base real
+(«no encontrado» de la recepción). La lección pasa a escalón código cuando «Closes #135» llegue a `main`.
+
+### 2027-01-02 — Tarea #136 · [lección a código] Que agregar una ruta o un correo no rompa pruebas viejas que cuentan a mano
+**Contexto:** issue pedido de `tests/prueba-previa-fragil-ante-cambio-aditivo` (RO-99). 29 pruebas del núcleo dejan de
+leer correos por posición (ayudante `capabase_core/test/ayudantes/correos.ts`: `correoCon`, `correosCon`) y de copiar
+la lista de rutas públicas (`ayudantes/rutas-publicas.ts`). Solo pruebas: riesgo bajo, auditoría PASA, PR #149.
+**Números:** 81,6 min (spec 6,1, construcción 21,3, gate 24, auditoría 13,7) · gate 2 verdes / 0 rojos · revisión 3
+aprobado, 1 cambios, 0 omitidas · 2 vueltas (1 extra; otra vuelta del aprobador 1) · retomas 0 · esperas 0 · 0
+relanzados · capturas 16 válidas, 0 inválidas · 33 ítems · 2 «no encontrado» · 3 fugas.
+**Inconvenientes:**
+- `spec/criterio-grep-mas-estrecho-que-alcance` (costó la vuelta 1): la spec definía como lectura por posición también
+  la filtrada solo por destinatario, pero el grep de C6 solo buscaba índices y `.length`; el constructor se guió por el
+  grep (`06-aprobador-vuelta1:aprobador-01`, `03-constructor-vuelta1:constructor-03`, `03-constructor-vuelta2:constructor-02`,
+  `09-director:director-01`).
+- `tests/correo-solo-por-destinatario` (2 fugas de RO-99): `verificacion.test.ts:197` y `:308` y
+  `consola-catalogo.test.ts:404` buscaban el correo solo por destinatario; se arreglaron en la vuelta 2. Quedan como
+  deuda, fuera de la tabla de la spec: `integracion-cuentas.test.ts:125` (`reverse().find`), `facturacion.test.ts:344` y
+  `avisos-registro.test.ts:188` (`05-revisor-codigo-vuelta1:revisor-codigo-01`, `05-revisor-codigo-vuelta2:revisor-codigo-01`,
+  `06-aprobador-vuelta1:aprobador-02`, `06-aprobador-vuelta2:aprobador-02`).
+- `tests/guardia-conteo-atado` (RO-119): el conteo de `solo-lectura.test.ts` quedó atado a su tabla; siguen tres números
+  sueltos en `topes-cuerpo.test.ts:323` (`01-redactor-spec:redactor-spec-02`). Otra lista copiada entera:
+  `TAREAS` en `integracion-cierre5.test.ts:871` (`01-redactor-spec:redactor-spec-03`).
+- `bibliotecario/pedido-nombra-ro-vigente-como-propuesta` (2.ª tarea, con #135): el issue decía «Regla propuesta:
+  RO-99» con la regla vigente desde el 2026-12-08; la tarea se reorientó a cumplirla (`00-recepcion:recepcion-01`,
+  `01-redactor-spec:redactor-spec-04`, `09-director:director-02`).
+- Herramientas (ya enviadas, solo suman): el candado del revisor bloqueó una comparación que solo leía porque llevaba
+  una redirección y `node -e` (`factory/candado-redireccion-nombra-test`, `05-revisor-seguridad-vuelta1:revisor-seguridad-02`);
+  la ceguera del auditor leyó `grep -r … .` dentro de una subcarpeta como la raíz (`factory/ceguera-grep-raiz`,
+  `08-auditor-ciego:auditor-ciego-03`); un hallazgo citó la línea del diff combinado y no la del archivo
+  (`metodo/linea-del-diff-no-es-linea-del-archivo`, `05-revisor-seguridad-vuelta2:revisor-seguridad-03`). Nueva, sin
+  síntoma ni prevención todavía: `02-pruebas.md` no puede nombrar las pruebas existentes porque el candado toma toda
+  ruta de prueba del archivo (`factory/candado-lee-todo-el-informe`, `02-probador-rojo:probador-rojo-01`).
+**Destino:** al PR de reglas, RO-99 dice que buscar solo por destinatario (o con `reverse().find`, `.at(-1)` o
+desestructurando la lista) también es por posición y nombra el ayudante; índice: de dónde sale el asunto de un correo
+(«no encontrado» del constructor). Issue pedido: la guarda de correos por destinatario con las tres lecturas que quedan.
+Al buzón, `spec/criterio-grep-mas-estrecho-que-alcance` y `bibliotecario/pedido-nombra-ro-vigente-como-propuesta`. La
+lección de RO-99 no pasa a código al llegar #136 a `main`: la tarea no dejó una guarda permanente.
+
+### 2027-01-02 — Tarea #154 · «Contactar» con confirmación en Configuración › Plan y enlace a «Tus datos» (RF-39, RF-38)
+**Contexto:** «Contactar» de un plan sin precio pasa a pedir confirmación en el diálogo de contratar (modo pago
+manual) antes de `POST account/subscribe`, y la tarjeta del plan enlaza a «Tus datos» con la cuenta suspendida o con
+una cancelación en curso. Toca `capa_estructura_sass/src/`: riesgo bajo, auditoría PASA, PR #161.
+**Números:** 253,1 min (gate 220,5, con un relevo por límite de uso; spec 4,6, auditoría 9) · gate 2 verdes / 0 rojos
+· revisión 7 aprobado, 1 cambios, 0 omitidas · 2 vueltas (1 extra; otra vuelta del aprobador 1) · retomas 0 · esperas
+1 · relanzados sin dato (sin captura válida del director) · capturas 19 válidas, 1 inválida (`09-director`: una firma
+con mayúscula) · 22 ítems · 3 «no encontrado» · 0 fugas.
+**Inconvenientes:**
+- `ui/select-toque-menor-44` (6.ª tarea, costó la vuelta 1): el enlace nuevo de la tarjeta del plan quedó en `h-10`
+  (40 px) a 375 px, copiado de los botones vecinos; la regla de 44 px solo vive en `.claude/agents/revisor-ui.md:39` y
+  ni `stack-app` §Móvil ni el constructor la nombran (`06-aprobador-vuelta1:aprobador-01`,
+  `05-revisor-ui-vuelta1:revisor-ui-01`, «no encontrado» del aprobador). Queda como deuda baja el pie de los diálogos de
+  Plan en `h-10` (`dialogo-contratar.tsx:229`, `06-aprobador-vuelta2:aprobador-02`).
+- `ui/relectura-atada-a-un-solo-llamador` (2.ª tarea, con #67): tras «Enviar pedido» la pantalla Plan no vuelve a leer
+  la cuenta (`configuracion-plan.tsx:181`), que sí se relee tras cambiar, cancelar o reanudar; era así antes y la spec
+  no lo pidió (`08-auditor-ciego:auditor-03`).
+- `spec/texto-aviso-pago-manual`: RF-39 no fija la frase del aviso del pago manual, y el pedido pedía enlazar «Tus
+  datos» también al cancelar, más de lo que dice RF-39 (`01-redactor-spec:redactor-spec-01`, `redactor-spec-02`).
+- Una vez cada una: la spec citó RO-121 (guardado con borrador) para el reintento de una confirmación, que es la Regla
+  D (`spec/cita-del-pedido-no-coincide`, `08-auditor-ciego:auditor-02`); un comentario quedó describiendo el flujo
+  viejo al quitar el último llamador (`metodo/comentario-desactualizado`, `05-revisor-codigo-vuelta1:revisor-codigo-01`);
+  el barrido de secretos marca la palabra «secreto» del criterio estándar CE2 de toda spec
+  (`secretos/falso-positivo-ce2`, `05-revisor-seguridad-vuelta1:revisor-seguridad-02`).
+- La recepción no halló `/configuracion/privacidad` del nicho genérico porque el glob no entra al grupo `(app)`; el
+  índice nombra la pantalla sin su ruta (`00-recepcion`, «no encontrado»).
+**Destino:** al PR de reglas, la línea de 44 px en `stack-app` §Móvil, RO-131 (cada camino que cambia un dato vuelve a
+leerlo) y la ruta de Privacidad en el índice, con preguntas de batería. Issues pedidos: la frase del aviso del pago
+manual y el enlace al cancelar (decisión tuya), y que Plan vuelva a leer la cuenta tras un pedido manual.
