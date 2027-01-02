@@ -1,0 +1,34 @@
+{
+  "version": 3,
+  "issue": 166,
+  "agente": "probador-gate",
+  "modelo": "claude-haiku-5-5",
+  "fecha": "2027-01-02T17:30:00Z",
+  "paso": "gate",
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Carril de la tarea · Dónde se compila", "util": "si" },
+      { "ruta": "factory.config.json", "seccion": "gate", "util": "si" },
+      { "ruta": ".github/workflows/gate.yml", "util": "si" },
+      { "ruta": ".fabrica/tareas/166/01-spec.md", "util": "si" },
+      { "ruta": "docs/brain/reglas/comandos.md", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "probador-gate-01",
+      "tipo": "leccion",
+      "resumen": "El gate de la tarea 166 (carril sin-ui, completo) quedó en verde en los siete pasos; test:hooks reporta 27 casos omitidos sin fallos.",
+      "firma": "gate/omitidos-test-hooks-sin-fallo",
+      "alcance": "factory",
+      "evidencia": [
+        { "comando": "pnpm run test:hooks", "extracto": "# tests 1052 · # pass 1025 · # fail 0 · # skipped 27" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}
