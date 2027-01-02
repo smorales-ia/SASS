@@ -1,0 +1,45 @@
+{
+  "_leeme": "El estado que debe tener la consola de planes de producción al terminar el Cierre 6 (#68 · plan de cierre §5.E). Sale de lo que ya sirve el ambiente dev desde el 29-dic-2026; los precios son netos, en pesos, y el total con IVA lo calcula el núcleo. Lo verifica: node scripts/cierre/verificar-produccion.mjs <url> --planes",
+  "diasPrueba": 14,
+  "planes": [
+    {
+      "id": "independiente",
+      "nombre": "Independiente",
+      "descripcion": "Para el abogado que trabaja solo y hace pocas escrituras al mes.",
+      "precioMensual": "49900",
+      "limites": { "trabajosMes": 10, "miembros": 1 },
+      "visible": true,
+      "orden": 1
+    },
+    {
+      "id": "estudio",
+      "nombre": "Estudio",
+      "descripcion": "Para estudios de dos o tres personas.",
+      "precioMensual": "99900",
+      "limites": { "trabajosMes": 30, "miembros": 3 },
+      "visible": true,
+      "orden": 2
+    },
+    {
+      "id": "profesional",
+      "nombre": "Profesional",
+      "descripcion": "Para estudios que trabajan con varias mutuarias y bancos.",
+      "precioMensual": "299900",
+      "limites": { "trabajosMes": 100, "miembros": 10 },
+      "visible": true,
+      "orden": 3
+    },
+    {
+      "id": "empresa",
+      "nombre": "Empresa",
+      "descripcion": "Para estudios grandes y mutuarias con su propio panel de abogados.",
+      "precioMensual": "990000",
+      "limites": { "trabajosMes": 400, "miembros": 50 },
+      "visible": true,
+      "orden": 4
+    }
+  ],
+  "_retirar": [
+    { "id": "inicial", "porque": "lo reemplazan Independiente y Estudio; en producción sigue visible con 30 trabajos y 3 miembros" }
+  ]
+}
