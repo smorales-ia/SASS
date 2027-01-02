@@ -944,3 +944,33 @@ desestructurando la lista) también es por posición y nombra el ayudante; índi
 («no encontrado» del constructor). Issue pedido: la guarda de correos por destinatario con las tres lecturas que quedan.
 Al buzón, `spec/criterio-grep-mas-estrecho-que-alcance` y `bibliotecario/pedido-nombra-ro-vigente-como-propuesta`. La
 lección de RO-99 no pasa a código al llegar #136 a `main`: la tarea no dejó una guarda permanente.
+
+### 2027-01-02 — Tarea #154 · «Contactar» con confirmación en Configuración › Plan y enlace a «Tus datos» (RF-39, RF-38)
+**Contexto:** «Contactar» de un plan sin precio pasa a pedir confirmación en el diálogo de contratar (modo pago
+manual) antes de `POST account/subscribe`, y la tarjeta del plan enlaza a «Tus datos» con la cuenta suspendida o con
+una cancelación en curso. Toca `capa_estructura_sass/src/`: riesgo bajo, auditoría PASA, PR #161.
+**Números:** 253,1 min (gate 220,5, con un relevo por límite de uso; spec 4,6, auditoría 9) · gate 2 verdes / 0 rojos
+· revisión 7 aprobado, 1 cambios, 0 omitidas · 2 vueltas (1 extra; otra vuelta del aprobador 1) · retomas 0 · esperas
+1 · relanzados sin dato (sin captura válida del director) · capturas 19 válidas, 1 inválida (`09-director`: una firma
+con mayúscula) · 22 ítems · 3 «no encontrado» · 0 fugas.
+**Inconvenientes:**
+- `ui/select-toque-menor-44` (6.ª tarea, costó la vuelta 1): el enlace nuevo de la tarjeta del plan quedó en `h-10`
+  (40 px) a 375 px, copiado de los botones vecinos; la regla de 44 px solo vive en `.claude/agents/revisor-ui.md:39` y
+  ni `stack-app` §Móvil ni el constructor la nombran (`06-aprobador-vuelta1:aprobador-01`,
+  `05-revisor-ui-vuelta1:revisor-ui-01`, «no encontrado» del aprobador). Queda como deuda baja el pie de los diálogos de
+  Plan en `h-10` (`dialogo-contratar.tsx:229`, `06-aprobador-vuelta2:aprobador-02`).
+- `ui/relectura-atada-a-un-solo-llamador` (2.ª tarea, con #67): tras «Enviar pedido» la pantalla Plan no vuelve a leer
+  la cuenta (`configuracion-plan.tsx:181`), que sí se relee tras cambiar, cancelar o reanudar; era así antes y la spec
+  no lo pidió (`08-auditor-ciego:auditor-03`).
+- `spec/texto-aviso-pago-manual`: RF-39 no fija la frase del aviso del pago manual, y el pedido pedía enlazar «Tus
+  datos» también al cancelar, más de lo que dice RF-39 (`01-redactor-spec:redactor-spec-01`, `redactor-spec-02`).
+- Una vez cada una: la spec citó RO-121 (guardado con borrador) para el reintento de una confirmación, que es la Regla
+  D (`spec/cita-del-pedido-no-coincide`, `08-auditor-ciego:auditor-02`); un comentario quedó describiendo el flujo
+  viejo al quitar el último llamador (`metodo/comentario-desactualizado`, `05-revisor-codigo-vuelta1:revisor-codigo-01`);
+  el barrido de secretos marca la palabra «secreto» del criterio estándar CE2 de toda spec
+  (`secretos/falso-positivo-ce2`, `05-revisor-seguridad-vuelta1:revisor-seguridad-02`).
+- La recepción no halló `/configuracion/privacidad` del nicho genérico porque el glob no entra al grupo `(app)`; el
+  índice nombra la pantalla sin su ruta (`00-recepcion`, «no encontrado»).
+**Destino:** al PR de reglas, la línea de 44 px en `stack-app` §Móvil, RO-131 (cada camino que cambia un dato vuelve a
+leerlo) y la ruta de Privacidad en el índice, con preguntas de batería. Issues pedidos: la frase del aviso del pago
+manual y el enlace al cancelar (decisión tuya), y que Plan vuelva a leer la cuenta tras un pedido manual.
