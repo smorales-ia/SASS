@@ -2,7 +2,7 @@
   "id": "165",
   "titulo": "Anular una suscripción en Mercado Pago manda un estado que la API no admite (RF-21, RF-24)",
   "rama": "claude/165-anular-suscripcion-mercado-pago",
-  "etapa": "gate",
+  "etapa": "revision",
   "vueltas": 1,
   "riesgo": null,
   "bloqueo": null,
@@ -36,6 +36,12 @@
       "etapa": "construccion",
       "resultado": "ok",
       "fecha": "2027-01-02T16:08:49.133Z",
+      "sesion": "cse_019NUuk85f5ykfmfKMe2w29r"
+    },
+    {
+      "etapa": "gate",
+      "resultado": "verde",
+      "fecha": "2027-01-02T16:19:27.878Z",
       "sesion": "cse_019NUuk85f5ykfmfKMe2w29r"
     }
   ],
