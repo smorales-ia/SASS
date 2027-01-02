@@ -3,13 +3,15 @@
   "issue": 151,
   "agente": "director",
   "modelo": "claude-opus-5-5",
-  "sesion": "cse_012gisQNdVnCE9jrQZ8R69hz",
-  "fecha": "2027-01-01T22:20:00Z",
-  "paso": "recepcion",
+  "sesion": "cse_019NUuk7wNG7z8HyYQZs2HTy",
+  "fecha": "2027-01-02T00:40:00Z",
+  "paso": "pr",
   "operacion": {
-    "minutos": 7,
+    "minutos": 150,
     "relanzados": [],
-    "bloqueos_guardia": []
+    "bloqueos_guardia": [
+      { "motivo": "un script de node que solo escribía JSON contenía el texto de un comando de escritura a la API: el guardia lo leyó como tal", "comando": "node -e '…texto con «gh api» y método de escritura…'" }
+    ]
   },
   "lecturas": {
     "archivos": [],
@@ -37,6 +39,28 @@
       "sintoma": "avanzar recepcion rechaza por BLOQUEADO y la tarea entera se detiene en la etapa 0.",
       "causa_raiz": "La recepción solo puede declarar BLOQUEADO para toda la tarea; no hay forma de marcar criterios puntuales como pendientes.",
       "prevencion": "Permitir que la recepción marque dudas bloqueantes por punto y que la spec construya el resto con supuestos escritos."
+    },
+    {
+      "id": "director-02",
+      "tipo": "leccion",
+      "resumen": "Tarea desbloqueada con borrador «[BLOQUEADO]»: abrir el PR falla con 422 y solo se puede editar el cuerpo; título y borrador quedan para el responsable.",
+      "firma": "pr/desbloqueo-pr-borrador-existente",
+      "alcance": "factory",
+      "reglas_relacionadas": [],
+      "sintoma": "En §5.2 la apertura del PR responde 422 porque la rama ya tiene el borrador del bloqueo; el auto-merge queda frenado aunque el riesgo sea medio.",
+      "causa_raiz": "§5.2 no cubre una tarea suelta desbloqueada (DF-108): el PATCH del cuerpo solo está descrito para tandas y el guardia no deja cambiar título ni borrador.",
+      "prevencion": "Que §5.2 diga: si la rama ya tiene un PR abierto, PATCH del cuerpo, y que el guardia permita quitar «[BLOQUEADO]» del título y la etiqueta de revisión cuando el riesgo lo admite.",
+      "fuga": false,
+      "evidencia": [
+        {
+          "comando": "apertura del PR por la API REST con head=fabrica/151-terminos-privacidad-baja-descarga",
+          "extracto": "A pull request already exists for smorales-ia:fabrica/151-terminos-privacidad-baja-descarga."
+        }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "media",
+      "confianza": "medida"
     }
   ]
 }
