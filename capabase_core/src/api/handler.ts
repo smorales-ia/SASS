@@ -83,6 +83,16 @@ function conCookies(status: number, cookies: string[], data?: unknown, location?
 
 /** Tope del cuerpo JSON de las rutas públicas nuevas que escriben (RO-110): un pedido de este tamaño no lo necesita */
 const TOPE_JSON_PUBLICO = 16 * 1024;
+/**
+ * Tope del cuerpo JSON de las rutas que no exigen sesión (#158 · RO-110): entrar, crear cuenta, verificar el correo,
+ * recuperar y reiniciar la clave, aceptar una invitación y las tres de la consola mandan pedidos diminutos
+ */
+const TOPE_JSON_SIN_SESION = 64 * 1024;
+/**
+ * Tope del cuerpo JSON del resto de las rutas (#158 · RO-110): holgado para una revisión que guarda varios textos
+ * largos a la vez (`MAX_LONGTEXT` son 30.000 caracteres por campo), pero ninguna ruta lee sin tope
+ */
+const TOPE_JSON_SESION = 1024 * 1024;
 const ALGO_NO_SALIO = "Algo no salió bien. Inténtalo de nuevo.";
 const REGISTRO_CERRADO = "El registro está cerrado. Pide una invitación a tu administrador.";
 
@@ -217,10 +227,17 @@ async function formularioConTope(req: Request, maxBytes: number): Promise<FormDa
   return formularioDe(req, await cuerpoDeArchivo(req, maxBytes));
 }
 
-/** Cuerpo JSON de la petición; uno ilegible o que no es un objeto (p. ej. `null`) cuenta como vacío y la ruta responde su 400 */
-async function body<T = Record<string, unknown>>(req: Request): Promise<T> {
+/**
+ * Cuerpo JSON de la petición con su tope (#158 · RO-110): con `content-length` mayor, 413 sin leer nada; sin él o con
+ * uno falso, se corta el flujo apenas se pasa. Uno ilegible o que no es un objeto (p. ej. `null`) cuenta como vacío y
+ * la ruta responde su 400. El tope de las rutas sin sesión lo pasa cada una: `TOPE_JSON_SIN_SESION`
+ */
+async function body<T = Record<string, unknown>>(req: Request, tope: number = TOPE_JSON_SESION): Promise<T> {
+  const largo = Number(req.headers.get("content-length"));
+  if (Number.isFinite(largo) && largo > tope) throw new HttpError(413, ALGO_NO_SALIO);
+  const bytes = await bytesConTope(req, tope, () => new HttpError(413, ALGO_NO_SALIO));
   try {
-    const b: unknown = await req.json();
+    const b: unknown = JSON.parse(new TextDecoder().decode(bytes));
     return (b !== null && typeof b === "object" ? b : {}) as T;
   } catch {
     return {} as T;
@@ -381,7 +398,7 @@ export function createHandlers(app: Capabase): { GET: Handler; POST: Handler; PA
     // suma a su conteo, y entrar bien no lo reinicia
     "POST auth/login": async ({ req, ip }) => {
       await intentos.comprobarIp(ip);
-      const b = await body<{ email: string; password: string; aceptaTerminos?: unknown }>(req);
+      const b = await body<{ email: string; password: string; aceptaTerminos?: unknown }>(req, TOPE_JSON_SIN_SESION);
       const r = await app.entrar(b.email, b.password, ip, req.headers.get("user-agent") ?? "", { aceptaTerminos: b.aceptaTerminos }).catch(async (e: unknown) => {
         if (e instanceof HttpError && e.status === 401) await intentos.falloIp(ip);
         throw e;
@@ -429,7 +446,7 @@ export function createHandlers(app: Capabase): { GET: Handler; POST: Handler; PA
       // 5 por hora por IP (RF-47), antes de crear nada; cuenta todo pedido, también el que termina en 400 o 409
       await intentos.pedidoPorIp("crear-cuenta", ip);
       // `l`: el token del embudo de venta (issue #82), que el motor guarda tal cual si es válido
-      const b = await body<{ orgName: string; name: string; email: string; password: string; aceptaTerminos?: unknown; l?: unknown }>(req);
+      const b = await body<{ orgName: string; name: string; email: string; password: string; aceptaTerminos?: unknown; l?: unknown }>(req, TOPE_JSON_SIN_SESION);
       // con los términos del pack (RF-55), sin aceptarlos no se crea nada
       app.exigirTerminos(b.aceptaTerminos);
       const { token, session } = await app.register(b, { ip, agente: req.headers.get("user-agent") ?? "" });
@@ -441,20 +458,20 @@ export function createHandlers(app: Capabase): { GET: Handler; POST: Handler; PA
       return json({ ok: true }, 200, { "Set-Cookie": sessionCookie(COOKIE, "", 0) });
     },
     // Enlaces de un solo uso del correo (RF-06…RF-09): sin sesión, el enlace puede abrirse en otro navegador
-    "POST auth/verify": async ({ req }) => (await app.verificacion.verificar((await body<{ token?: unknown }>(req)).token), json({ ok: true })),
+    "POST auth/verify": async ({ req }) => (await app.verificacion.verificar((await body<{ token?: unknown }>(req, TOPE_JSON_SIN_SESION)).token), json({ ok: true })),
     // 10 por hora por IP (RF-47): la única excepción a la respuesta siempre igual de RF-07
     "POST auth/forgot": async ({ req, ip }) => {
       await intentos.pedidoPorIp("recuperar", ip);
-      return json(await app.recuperacion.pedir((await body<{ email?: unknown }>(req)).email));
+      return json(await app.recuperacion.pedir((await body<{ email?: unknown }>(req, TOPE_JSON_SIN_SESION)).email));
     },
     "POST auth/reset": async ({ req }) => {
-      const b = await body<{ token?: unknown; password?: unknown }>(req);
+      const b = await body<{ token?: unknown; password?: unknown }>(req, TOPE_JSON_SIN_SESION);
       await app.recuperacion.restablecer(b.token, b.password);
       return json({ ok: true });
     },
     "GET auth/invitation/:token": async ({ p }) => json(await app.invitation(p.token)),
     "POST auth/invitation/:token/accept": async ({ req, p, ip }) => {
-      const b = await body<{ name?: unknown; password?: unknown; aceptaTerminos?: unknown }>(req);
+      const b = await body<{ name?: unknown; password?: unknown; aceptaTerminos?: unknown }>(req, TOPE_JSON_SIN_SESION);
       // con los términos del pack (RF-55), sin aceptarlos la invitación no se gasta (respuesta RF-55 · P2)
       app.exigirTerminos(b.aceptaTerminos);
       const { token, session } = await app.acceptInvitation(p.token, b, { ip, agente: req.headers.get("user-agent") ?? "" });
@@ -784,13 +801,13 @@ export function createHandlers(app: Capabase): { GET: Handler; POST: Handler; PA
   const COOKIE_OP = operadorCookieName(app.pack.id);
   const operadorSinSesion: Record<string, Accion<Peticion>> = {
     "GET plataforma/auth/setup/:token": async ({ p }) => json(await app.operadores.datosAlta(p.token)),
-    "POST plataforma/auth/setup/:token": async ({ req, p }) => json(await app.operadores.completarAlta(p.token, await body(req))),
+    "POST plataforma/auth/setup/:token": async ({ req, p }) => json(await app.operadores.completarAlta(p.token, await body(req, TOPE_JSON_SIN_SESION))),
     "POST plataforma/auth/login": async ({ req, ip }) => {
-      const b = await body<{ email?: unknown; password?: unknown }>(req);
+      const b = await body<{ email?: unknown; password?: unknown }>(req, TOPE_JSON_SIN_SESION);
       return json(await app.operadores.primerPaso(b.email, b.password, ip));
     },
     "POST plataforma/auth/totp": async ({ req, ip }) => {
-      const b = await body<{ challenge?: unknown; code?: unknown }>(req);
+      const b = await body<{ challenge?: unknown; code?: unknown }>(req, TOPE_JSON_SIN_SESION);
       const token = await app.operadores.segundoPaso(b.challenge, b.code, ip);
       return json({ ok: true }, 200, { "Set-Cookie": sessionCookie(COOKIE_OP, token, SESION_OPERADOR_S, "Strict") });
     },
