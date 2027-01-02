@@ -1,0 +1,86 @@
+{
+  "version": 3,
+  "issue": 165,
+  "agente": "redactor-spec",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2027-01-02T16:30:00Z",
+  "paso": "spec",
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".fabrica/tareas/165/00-recepcion.md", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/165/contexto.md", "util": "si" },
+      { "ruta": "docs/brain/spec-mapa.md", "seccion": "RF-21, RF-24, §1.6", "util": "si" },
+      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_2.md", "seccion": "RF-21, RF-24 (líneas 82-85)", "util": "si" },
+      { "ruta": "capabase_core/src/cobro/mercadopago.ts", "util": "si" },
+      { "ruta": "capa_estructura_sass/referencias/mercadopago-suscripciones.md", "util": "si" },
+      { "ruta": "factory.config.json", "seccion": "riesgo.reglas_proyecto", "util": "si" },
+      { "ruta": ".claude/hooks/ceguera.mjs", "seccion": "criteriosCiegos", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "redactor-spec-01",
+      "tipo": "dato_brain_falso",
+      "resumen": "La Spec (RF-24) y el apunte de Mercado Pago escriben status \"canceled\" para terminar la suscripción; la referencia oficial admite solo \"cancelled\".",
+      "sintoma": "El código copió el valor de la Spec y del apunte, y el PUT de anulación manda un estado que la API no admite.",
+      "causa_raiz": "El apunte resumió la documentación oficial con la ortografía de una ele, y la Spec y los documentos de diseño la heredaron.",
+      "solucion": "La tarea 165 corrige el código y las pruebas; la Spec, el apunte y los documentos de diseño quedan para el responsable (P1 de la spec).",
+      "prevencion": "Un valor de una API externa en la Spec se contrasta con la referencia oficial citada antes de transcribirlo.",
+      "firma": "spec/mercadopago-status-cancelled",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-21", "RF-24"],
+      "evidencia": [
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_2.md", "linea": 85, "extracto": "al llegar a `periodoFin` la tarea pone `status: \"canceled\"`" },
+        { "ruta": "capa_estructura_sass/referencias/mercadopago-suscripciones.md", "linea": 34, "extracto": "| Cancelar | `PUT /preapproval/{id}` | `status: \"canceled\"` |" },
+        { "ruta": "capa_estructura_sass/01-diseno-construccion.md", "linea": 342, "extracto": "ahí la tarea pone `status: \"canceled\"`" },
+        { "ruta": "capa_estructura_sass/03-requisitos-para-la-spec.md", "linea": 85 }
+      ],
+      "destino_sugerido": "issue_producto",
+      "destino_ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_2.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -rn 'status: \"canceled\"' docs/_md capa_estructura_sass → sin salida",
+      "severidad": "alta",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-02",
+      "tipo": "leccion",
+      "resumen": "La recepción estimó riesgo bajo para capabase_core/src/cobro/** sin leer riesgo.reglas_proyecto, que lo marca alto.",
+      "sintoma": "00-recepcion.md dice «Bajo según el contrato de riesgo: capabase_core/src/cobro/** no está listado».",
+      "causa_raiz": "Solo miró la tabla genérica de referencia.md y no las reglas del proyecto en factory.config.json.",
+      "solucion": "La spec declara nivel alto con la regla citada.",
+      "prevencion": "El riesgo previsible se calcula con la tabla genérica más riesgo.reglas_proyecto de la config.",
+      "firma": "factory/riesgo-reglas-proyecto",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": "factory.config.json", "linea": 188, "extracto": "\"patron\": \"capabase_core/src/cobro/**\", \"motivo\": \"cobro y notificaciones de pago de todos los SaaS\"" },
+        { "ruta": ".fabrica/tareas/165/00-recepcion.md", "linea": 30 }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "node scripts/fabrica/riesgo.mjs sobre un diff que toque capabase_core/src/cobro/ → alto",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-03",
+      "tipo": "leccion",
+      "resumen": "Un doble de prueba que traduce un valor mal escrito al correcto tapa el error que la prueba debía detectar.",
+      "sintoma": "integracion-cobro-seguro.test.ts:138 convierte \"canceled\" en \"cancelled\" y la integración pasa con el valor que la API rechaza.",
+      "causa_raiz": "El doble se escribió para que el flujo siguiera, no para imitar lo que la API admite.",
+      "solucion": "La spec pide que el doble responda 400 a un status no admitido (C8).",
+      "prevencion": "Los dobles de una API externa rechazan los valores que la referencia no admite.",
+      "firma": "tests/doble-traduce-valor",
+      "alcance": "plataforma:mercadopago",
+      "evidencia": [
+        { "ruta": "capabase_core/test/integracion-cobro-seguro.test.ts", "linea": 138, "extracto": "cuerpo.status === \"canceled\" ? \"cancelled\" : cuerpo.status" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -n '\"canceled\" ?' capabase_core/test/integracion-cobro-seguro.test.ts → sin salida",
+      "severidad": "media",
+      "confianza": "medida"
+    }
+  ]
+}
