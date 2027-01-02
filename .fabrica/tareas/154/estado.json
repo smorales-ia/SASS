@@ -2,7 +2,7 @@
   "id": "154",
   "titulo": "«Contactar» con confirmación en Configuración › Plan y enlace a «Tus datos» (RF-39, RF-38)",
   "rama": "fabrica/154-contactar-confirmacion-plan-datos",
-  "etapa": "pr",
+  "etapa": "cerrada",
   "vueltas": 2,
   "riesgo": "bajo",
   "bloqueo": null,
@@ -102,6 +102,12 @@
       "etapa": "auditoria",
       "resultado": "PASA",
       "fecha": "2027-01-02T02:27:15.605Z",
+      "sesion": "cse_019NUukAnJ8nZ8HRoR3yyjEJ"
+    },
+    {
+      "etapa": "pr",
+      "resultado": "https://github.com/smorales-ia/SASS/pull/161",
+      "fecha": "2027-01-02T02:29:32.185Z",
       "sesion": "cse_019NUukAnJ8nZ8HRoR3yyjEJ"
     }
   ],
