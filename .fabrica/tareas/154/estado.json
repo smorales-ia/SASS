@@ -1,0 +1,115 @@
+{
+  "id": "154",
+  "titulo": "«Contactar» con confirmación en Configuración › Plan y enlace a «Tus datos» (RF-39, RF-38)",
+  "rama": "fabrica/154-contactar-confirmacion-plan-datos",
+  "etapa": "cerrada",
+  "vueltas": 2,
+  "riesgo": "bajo",
+  "bloqueo": null,
+  "espera": null,
+  "historial": [
+    {
+      "etapa": "recepcion",
+      "resultado": "iniciada",
+      "fecha": "2027-01-01T22:16:29.172Z",
+      "sesion": "cse_012gisQNZd88AxaRY9hXSeEQ"
+    },
+    {
+      "etapa": "recepcion",
+      "resultado": "ok",
+      "fecha": "2027-01-01T22:17:48.060Z",
+      "sesion": "cse_012gisQNZd88AxaRY9hXSeEQ"
+    },
+    {
+      "etapa": "spec",
+      "resultado": "ok",
+      "fecha": "2027-01-01T22:22:21.467Z",
+      "sesion": "cse_012gisQNZd88AxaRY9hXSeEQ"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "rojo",
+      "fecha": "2027-01-01T22:24:13.680Z",
+      "sesion": "cse_012gisQNZd88AxaRY9hXSeEQ"
+    },
+    {
+      "etapa": "construccion",
+      "resultado": "ok",
+      "fecha": "2027-01-01T22:28:31.162Z",
+      "sesion": "cse_012gisQNZd88AxaRY9hXSeEQ"
+    },
+    {
+      "etapa": "gate",
+      "resultado": "en espera: relevo de sesión · corte: límite de uso · reset 2027-01-02T03:00:00.000Z",
+      "fecha": "2027-01-01T22:36:18.402Z",
+      "sesion": "cse_012gisQNZd88AxaRY9hXSeEQ"
+    },
+    {
+      "etapa": "gate",
+      "resultado": "reanudada",
+      "fecha": "2027-01-02T01:53:05.538Z",
+      "sesion": "cse_019NUukAnJ8nZ8HRoR3yyjEJ"
+    },
+    {
+      "etapa": "gate",
+      "resultado": "verde",
+      "fecha": "2027-01-02T02:01:32.486Z",
+      "sesion": "cse_019NUukAnJ8nZ8HRoR3yyjEJ"
+    },
+    {
+      "etapa": "revision",
+      "resultado": "aprobado 3 · cambios 1 · bloqueante 0",
+      "fecha": "2027-01-02T02:03:43.122Z",
+      "sesion": "cse_019NUukAnJ8nZ8HRoR3yyjEJ"
+    },
+    {
+      "etapa": "aprobacion",
+      "resultado": "otra_vuelta 2",
+      "fecha": "2027-01-02T02:05:21.418Z",
+      "sesion": "cse_019NUukAnJ8nZ8HRoR3yyjEJ"
+    },
+    {
+      "etapa": "construccion",
+      "resultado": "ok",
+      "fecha": "2027-01-02T02:06:55.762Z",
+      "sesion": "cse_019NUukAnJ8nZ8HRoR3yyjEJ"
+    },
+    {
+      "etapa": "gate",
+      "resultado": "verde",
+      "fecha": "2027-01-02T02:14:28.566Z",
+      "sesion": "cse_019NUukAnJ8nZ8HRoR3yyjEJ"
+    },
+    {
+      "etapa": "revision",
+      "resultado": "aprobado 4 · cambios 0 · bloqueante 0",
+      "fecha": "2027-01-02T02:16:30.034Z",
+      "sesion": "cse_019NUukAnJ8nZ8HRoR3yyjEJ"
+    },
+    {
+      "etapa": "aprobacion",
+      "resultado": "listo",
+      "fecha": "2027-01-02T02:17:20.578Z",
+      "sesion": "cse_019NUukAnJ8nZ8HRoR3yyjEJ"
+    },
+    {
+      "etapa": "riesgo",
+      "resultado": "bajo",
+      "fecha": "2027-01-02T02:18:18.401Z",
+      "sesion": "cse_019NUukAnJ8nZ8HRoR3yyjEJ"
+    },
+    {
+      "etapa": "auditoria",
+      "resultado": "PASA",
+      "fecha": "2027-01-02T02:27:15.605Z",
+      "sesion": "cse_019NUukAnJ8nZ8HRoR3yyjEJ"
+    },
+    {
+      "etapa": "pr",
+      "resultado": "https://github.com/smorales-ia/SASS/pull/161",
+      "fecha": "2027-01-02T02:29:32.185Z",
+      "sesion": "cse_019NUukAnJ8nZ8HRoR3yyjEJ"
+    }
+  ],
+  "issue_huella": "6657462670a5020c"
+}

@@ -78,7 +78,7 @@ export const TEXTOS_LEGALES: PackLegal = {
     {
       titulo: "Planes, precios y pagos",
       parrafos: [
-        "Los planes, con su precio mensual neto, su total con IVA y sus límites de operaciones y personas, se muestran en la página de planes. Antes de contratar ves el neto, el IVA y el total que se va a cobrar.",
+        "Los planes, con su precio mensual neto y su total con IVA, o «A convenir», y sus límites de operaciones y personas, se muestran en la página de planes. Antes de contratar ves el neto, el IVA y el total que se va a cobrar.",
         "El plan se paga por mes adelantado y se renueva cada mes hasta que lo canceles. El pago con tarjeta se hace en la página del procesador de pagos: no recibimos ni guardamos los datos de tu tarjeta. Si prefieres pagar por transferencia, escríbenos para coordinarlo. Cada pago tiene su factura.",
         "El límite de operaciones cuenta las que tu estudio crea en cada mes calendario; una operación ya procesada cuenta aunque después la borres. Al llegar al límite no cobramos de más: puedes esperar al mes siguiente o cambiar de plan. Algunas funciones, como el trabajo nocturno, no están incluidas en los planes ni en la prueba y se acuerdan aparte.",
         "Si cambiamos el precio de tu plan, te avisamos por correo con al menos 30 días de anticipación. El precio nuevo rige desde el período siguiente a ese aviso y puedes cancelar antes sin costo.",
@@ -102,7 +102,7 @@ export const TEXTOS_LEGALES: PackLegal = {
       titulo: "Devoluciones",
       parrafos: [
         "Si contrataste un plan por primera vez y te arrepientes, puedes pedir la devolución completa dentro de los 10 días siguientes al pago, siempre que tu estudio no haya creado operaciones desde ese pago.",
-        "Devolvemos también los cobros duplicados o hechos por error y la parte del período en que el servicio no estuvo disponible por una causa nuestra. Fuera de esos casos y de los que fija la ley, un período ya iniciado no se devuelve.",
+        "Devolvemos también los cobros duplicados o hechos por error y la parte del período en que el servicio no estuvo disponible por más de 24 horas seguidas por una causa nuestra. Fuera de esos casos y de los que fija la ley, un período ya iniciado no se devuelve.",
         "Pide la devolución al correo de contacto. La hacemos por el mismo medio de pago cuando es posible, a más tardar dentro de 45 días.",
       ],
     },
@@ -116,8 +116,7 @@ export const TEXTOS_LEGALES: PackLegal = {
     {
       titulo: "Baja de la cuenta",
       parrafos: [
-        "Cancelar el plan no borra los datos. Para borrarlos, un administrador de tu estudio pide la baja al correo de contacto; confirmamos la solicitud con esa persona y la ejecutamos dentro de 10 días hábiles. Descarga antes lo que necesites: la baja no se puede deshacer.",
-        "Si tienes un plan contratado, cancélalo antes de pedir la baja, para que no se genere otro cobro.",
+        "Cancelar el plan no borra los datos. El administrador da de baja la cuenta desde Configuración → Privacidad. La baja es inmediata, cancela el cobro en la pasarela y no se puede deshacer; descarga antes lo que necesites.",
         "La baja borra del servicio las personas, las operaciones, los documentos, las matrices y los ajustes de tu estudio. No borra los archivos que quedaron en tu propia carpeta de OneDrive o Google Drive: esos los administras tú. Lo que se conserva por un tiempo después de la baja está en la política de privacidad.",
       ],
     },
@@ -125,7 +124,7 @@ export const TEXTOS_LEGALES: PackLegal = {
       titulo: "Tus datos y tus documentos son tuyos",
       parrafos: [
         "Los documentos, las matrices y los datos que tu estudio sube o genera son de tu estudio o de sus clientes. Nos autorizas a tratarlos solo para prestar el servicio.",
-        "Puedes descargar cada documento desde la aplicación y pedir al correo de contacto un archivo con todos los datos de tu estudio, sin costo. Lo entregamos dentro de 10 días hábiles a un administrador de la cuenta.",
+        "El administrador descarga todos los datos desde Configuración → Privacidad en cualquier momento. Si no puede, lo pide al correo de contacto y se entrega en 10 días hábiles.",
         "La aplicación, su diseño y su código son nuestros o de quienes nos los licencian. Tu plan te da derecho a usarlos mientras esté vigente.",
       ],
     },
@@ -136,7 +135,7 @@ export const TEXTOS_LEGALES: PackLegal = {
         "El objeto es prestar el servicio: guardar los documentos, leer sus datos, generar y comparar documentos, enviarlos cuando tú lo confirmas y dar soporte. Dura mientras exista la cuenta y hasta que se completen los borrados que describe la política de privacidad.",
         "Los datos son los que traen los documentos de una compraventa con financiamiento: identificación, contacto, estado civil y régimen matrimonial, situación económica y crédito, subsidio, y datos del inmueble. Corresponden a compradores, vendedores, sus cónyuges, representantes y otras personas que aparecen en esos documentos.",
         "Nos obligamos a tratarlos solo según tus instrucciones y para ese objeto, a guardar secreto sobre ellos incluso después de terminado el servicio, a aplicar las medidas de seguridad de la política de privacidad, a avisarte sin demora si una vulneración los afecta, a ayudarte a responder las solicitudes de las personas y a borrarlos o devolverlos al terminar.",
-        "Tu estudio nos autoriza a encargar parte del tratamiento a las categorías de proveedores que indica la política de privacidad, solo para prestar el servicio, y seguimos respondiendo ante ti por ellos. Puedes pedir la lista vigente al correo de contacto. Si vamos a sumar o cambiar un proveedor que trate tus documentos, te avisamos con al menos 15 días de anticipación y puedes oponerte o cancelar.",
+        "Tu estudio nos autoriza a encargar parte del tratamiento a las categorías de proveedores que indica la política de privacidad, solo para prestar el servicio, y seguimos respondiendo ante ti por ellos. Puedes pedir la lista vigente al correo de contacto. Si vamos a sumar o cambiar un proveedor que trate tus documentos, te avisamos con al menos 15 días de anticipación, salvo urgencia de seguridad o continuidad, en cuyo caso avisamos apenas se haga. Puedes oponerte, lo que equivale a cancelar tu plan con devolución de la parte no usada del período pagado.",
       ],
     },
     {
@@ -151,7 +150,7 @@ export const TEXTOS_LEGALES: PackLegal = {
       parrafos: [
         "Trabajamos para que el servicio esté disponible y resguardado, pero puede tener interrupciones por mantenciones, fallas o causas de terceros. Conserva en tu estudio los documentos originales y una copia de los que generes.",
         "Respondemos por los daños directos que cause nuestro incumplimiento. No respondemos por el contenido de un documento que tu estudio aprobó, por datos equivocados en los documentos que subió ni por fallas de servicios de terceros que tu estudio eligió conectar.",
-        "Nuestra responsabilidad total se limita a lo que tu estudio pagó en los 12 meses anteriores al hecho o, si es mayor o estaba en prueba, a un mes del plan que tenía asignado. Este límite no se aplica en caso de dolo o culpa grave, ni a los derechos que la ley no permite limitar.",
+        `Nuestra responsabilidad total se limita a lo que tu estudio pagó en los 12 meses anteriores al hecho o, si es mayor o estaba en prueba, a ${SIN_DATO} UF. Este límite no se aplica en caso de dolo o culpa grave, ni a los derechos que la ley no permite limitar.`,
       ],
     },
     {
@@ -245,8 +244,8 @@ export const TEXTOS_LEGALES: PackLegal = {
       parrafos: [
         "Puedes pedir, sin costo, saber qué datos tuyos tenemos, corregirlos, eliminarlos, bloquearlos o recibir una copia, y oponerte a un uso, en los casos y con los límites que fija la ley. Escribe al correo de contacto; podemos pedirte acreditar tu identidad y respondemos dentro del plazo legal.",
         "Si tus datos aparecen en los documentos de un estudio, dirígete a ese estudio, que es el responsable. Si nos escribes a nosotros, le enviamos tu solicitud y lo ayudamos a responderla.",
-        "El administrador de tu estudio puede descargar los documentos desde la aplicación y pedir al correo de contacto un archivo con todos los datos del estudio o la baja de la cuenta.",
-        "Si no respondemos o no estás de acuerdo con la respuesta, puedes reclamar ante los tribunales y, cuando entre en funciones, ante la Agencia de Protección de Datos Personales.",
+        "El administrador descarga todos los datos desde Configuración → Privacidad en cualquier momento. Si no puede, lo pide al correo de contacto y se entrega en 10 días hábiles.",
+        "Si no respondemos o no estás de acuerdo con la respuesta, puedes reclamar ante la Agencia de Protección de Datos Personales o ante los tribunales.",
       ],
     },
     {

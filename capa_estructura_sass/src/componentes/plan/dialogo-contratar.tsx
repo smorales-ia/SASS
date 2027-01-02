@@ -76,7 +76,10 @@ export interface DialogoInstruccionesProps {
   texto: string;
 }
 
-/** Las instrucciones del pago manual tras contratar directo un plan sin precio («Contactar»). */
+/**
+ * Las instrucciones del pago manual en un diálogo propio. Las pantallas del paquete las muestran dentro de
+ * DialogoContratar; se conserva como export público.
+ */
 export function DialogoInstrucciones({ open, onOpenChange, plan, texto }: DialogoInstruccionesProps) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -87,7 +90,8 @@ export function DialogoInstrucciones({ open, onOpenChange, plan, texto }: Dialog
 
 /**
  * Contratar un plan: resumen y «Continuar al pago», que lleva a la página de pago del proveedor o muestra las
- * instrucciones del pago manual. Sin datos de facturación completos, pide completarlos primero.
+ * instrucciones del pago manual. Un plan sin precio (RF-39) confirma antes con «Enviar pedido», porque el pedido avisa
+ * a los operadores y no se deshace (ADR-010). Sin datos de facturación completos, pide completarlos primero.
  */
 export function DialogoContratar({
   open,
@@ -109,6 +113,8 @@ export function DialogoContratar({
   });
   const bloqueado = contratar.pendiente || resultado?.tipo === "redirigir";
   const enUsd = plan ? precioEnDolares(plan) : false;
+  // plan sin precio (RF-39): pago manual, se confirma el pedido a los operadores en vez de ir al procesador
+  const pagoManual = plan ? !tienePrecio(plan.precioMensual) : false;
 
   function cambiarApertura(abierto: boolean) {
     if (!abierto && bloqueado) return;
@@ -169,7 +175,9 @@ export function DialogoContratar({
           <>
             <DialogHeader>
               <DialogTitle>Contratar {plan.nombre}</DialogTitle>
-              <DialogDescription>Revisa el resumen antes de continuar.</DialogDescription>
+              <DialogDescription>
+                {pagoManual ? "Revisa el resumen antes de enviar el pedido." : "Revisa el resumen antes de continuar."}
+              </DialogDescription>
             </DialogHeader>
             <dl className="flex flex-col divide-y divide-border rounded-md border border-border text-sm">
               <div className="flex justify-between gap-4 p-3">
@@ -184,7 +192,7 @@ export function DialogoContratar({
                   {formatoNumero(plan.limites.trabajosMes)} {unidad} al mes, hasta {formatoNumero(plan.limites.miembros)} personas
                 </dd>
               </div>
-              {enUsd ? (
+              {pagoManual ? null : enUsd ? (
                 // en dólares con Lemon Squeezy (RF-44 · respuesta P3): sin neto ni IVA chileno
                 <div className="flex justify-between gap-4 p-3">
                   <dt className="text-muted-foreground">Precio</dt>
@@ -207,11 +215,18 @@ export function DialogoContratar({
                 </>
               )}
             </dl>
-            {enUsd ? <p className="text-sm text-muted-foreground">{NOTA_IMPUESTOS_USD}</p> : null}
-            <p className="flex gap-3 text-sm leading-relaxed text-muted-foreground">
-              <Lock className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-              Pagarás en la página segura de nuestro procesador de pagos, con tarjeta o con tu cuenta en el procesador. No guardamos datos de tu tarjeta.
-            </p>
+            {enUsd && !pagoManual ? <p className="text-sm text-muted-foreground">{NOTA_IMPUESTOS_USD}</p> : null}
+            {pagoManual ? (
+              <p className="flex gap-3 text-sm leading-relaxed text-muted-foreground">
+                <Mail className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+                Este plan no se paga en línea. Al enviar el pedido, un operador coordinará el pago contigo.
+              </p>
+            ) : (
+              <p className="flex gap-3 text-sm leading-relaxed text-muted-foreground">
+                <Lock className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+                Pagarás en la página segura de nuestro procesador de pagos, con tarjeta o con tu cuenta en el procesador. No guardamos datos de tu tarjeta.
+              </p>
+            )}
             <MensajeError mensaje={contratar.error} />
             <DialogFooter>
               <Button variant="outline" className="h-10" onClick={() => cambiarApertura(false)} disabled={contratar.pendiente}>
@@ -220,10 +235,10 @@ export function DialogoContratar({
               <BotonAccion
                 className="w-full sm:w-auto"
                 pendiente={contratar.pendiente}
-                textoPendiente="Preparando el pago…"
+                textoPendiente={pagoManual ? "Enviando…" : "Preparando el pago…"}
                 onClick={() => contratar.ejecutar(plan)}
               >
-                Continuar al pago
+                {pagoManual ? "Enviar pedido" : "Continuar al pago"}
               </BotonAccion>
             </DialogFooter>
           </>

@@ -1,0 +1,45 @@
+{
+  "version": 3,
+  "issue": 154,
+  "agente": "director",
+  "modelo": "claude-opus-5-5",
+  "sesion": "cse_019NUukAnJ8nZ8HRoR3yyjEJ",
+  "fecha": "2027-01-02T03:10:00Z",
+  "paso": "pr",
+  "operacion": {
+    "minutos": 75,
+    "relanzados": [],
+    "bloqueos_guardia": []
+  },
+  "lecturas": { "archivos": [], "no_encontrado": [] },
+  "items": [
+    {
+      "id": "director-01",
+      "tipo": "leccion",
+      "resumen": "Un revisor de solo lectura dejó un archivo vacío con la vuelta sin reemplazar (05-revisor-ui-vueltaK.json); el director lo borró antes del commit. El revisor debe escribir la vuelta numérica del pedido, no la letra K.",
+      "firma": "revisores/captura-vuelta-literal-K",
+      "alcance": "factory",
+      "reglas_relacionadas": ["DF-020"],
+      "fuga": false,
+      "evidencia": [{ "comando": "wc -c .fabrica/tareas/154/aprendizajes/05-revisor-ui-vueltaK.json", "extracto": "0" }],
+      "destino_sugerido": ".claude/agents/revisor-ui.md",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "director-02",
+      "tipo": "leccion",
+      "resumen": "El relevo por límite de uso se retomó antes de la hora de reset anotada y la sesión corrió sin cortes: el reset anotado no impide retomar.",
+      "firma": "reanudador/relevo-antes-del-reset",
+      "alcance": "factory",
+      "reglas_relacionadas": ["DF-109"],
+      "fuga": false,
+      "evidencia": [{ "comando": "node scripts/fabrica/estado.mjs reanudar 154", "extracto": "OK · tarea 154 reanudada · etapa: gate" }],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

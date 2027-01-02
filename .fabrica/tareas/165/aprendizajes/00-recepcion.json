@@ -1,0 +1,47 @@
+{
+  "version": 3,
+  "issue": 165,
+  "agente": "recepcion",
+  "modelo": "claude-haiku-5-5",
+  "fecha": "2027-01-02T16:00:00Z",
+  "paso": "recepcion",
+  "lecturas": {
+    "archivos": [
+      { "ruta": "CLAUDE.md", "seccion": "Cómo trabajar aquí · Reglas de oro", "util": "si" },
+      { "ruta": ".fabrica/tareas/165/issue.md", "util": "si" },
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Carpeta de una tarea · Candado por agente", "util": "si" },
+      { "ruta": "docs/brain/INDICE.md", "seccion": "Núcleo por carpeta · Reglas del cobro", "util": "si" },
+      { "ruta": "docs/brain/reglas/capa-servidor.md", "seccion": "RO-118", "util": "parcial" },
+      { "ruta": ".claude/skills/reglas-proyecto/SKILL.md", "seccion": "Estructura · Qué mira cada agente", "util": "si" },
+      { "ruta": "docs/brain/spec-mapa.md", "seccion": "§1.6 · RF-21 · RF-24", "util": "si" },
+      { "ruta": "capabase_core/src/cobro/mercadopago.ts", "seccion": "líneas 18-100 y 286-300", "util": "si" },
+      { "ruta": "factory.config.json", "seccion": "commits · interfaces", "util": "si" },
+      { "ruta": ".fabrica/plantillas/00-recepcion.md", "util": "si" },
+      { "ruta": ".fabrica/aprendizajes.schema.json", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Hay un ADR o una RO que fije el valor de estado de anulación de Mercado Pago?",
+        "donde_busco": ["docs/brain/INDICE.md", "docs/brain/reglas/"],
+        "respuesta_hallada_en": "El INDICE dice que el cobro no tiene ADR ni RO; la fuente es la referencia del proveedor que cita el issue"
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "recepcion-01",
+      "tipo": "decision_tomada",
+      "resumen": "La tabla POR_CONFIRMAR_MP no tiene clave para el cierre de la cancelación; el redactor la agrega.",
+      "firma": "cobro/tabla-estados-mp",
+      "evidencia": [
+        { "ruta": "capabase_core/src/cobro/mercadopago.ts", "linea": 300, "extracto": "cerrarCancelacion: (sus) => cambiar(sus, { status: \"canceled\" })" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep de \"canceled\" y \"cancelled\" en capabase_core/src/cobro/ tras el cambio",
+      "severidad": "media",
+      "confianza": "medida",
+      "alcance": "proyecto"
+    }
+  ]
+}

@@ -1,0 +1,54 @@
+{
+  "version": 3,
+  "agente": "aprobador",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2027-01-01T22:00:00Z",
+  "paso": "aprobacion-vuelta-2",
+  "vuelta": 2,
+  "issue": 136,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Escala de severidad, Carril, Vueltas", "util": "si" },
+      { "ruta": ".fabrica/tareas/136/01-spec.md", "seccion": "§3 SÍ, §4, §5", "util": "si" },
+      { "ruta": ".fabrica/tareas/136/06-aprobacion.json", "seccion": "pendientes de la vuelta 1", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "aprobador-01",
+      "tipo": "regla_aplicada",
+      "resumen": "Listo en la vuelta 2: los 3 pendientes de la vuelta 1 cerrados y medidos en disco; C4-C9 y CE1-CE3 cumplen; gate verde sobre el mismo código que HEAD.",
+      "sintoma": "Revisores seguridad y código aprobados con solo hallazgos baja.",
+      "solucion": "Se verificó con los grep de §5, el grep de los pendientes (`.find((m|c) => (m|c).para ===`) sin salida en los tres archivos, `git diff b728e5e HEAD ':(exclude).fabrica'` vacío y `alcance.mjs verificar 136` CUMPLE.",
+      "firma": "factory/aprobador-verifica-pendientes-en-disco",
+      "alcance": "factory",
+      "reglas_relacionadas": ["FA-111", "FA-02", "RO-99"],
+      "evidencia": [
+        { "comando": "node scripts/fabrica/alcance.mjs verificar 136", "extracto": "Criterios estándar: CUMPLE" },
+        { "comando": "git diff origin/dev...HEAD -- 'capabase_core/test/*.test.ts' ':(exclude).fabrica' | grep -cP '^-\\s*(it|describe)(\\.each\\([^)]*\\))?\\('", "extracto": "0" },
+        { "comando": "grep -rln 'ayudantes/correos' capabase_core/test | wc -l", "extracto": "19" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "aprobador-02",
+      "tipo": "leccion",
+      "resumen": "Deuda baja para otro pedido: lecturas de correo solo por destinatario fuera de la medición de la spec (integracion-cuentas.test.ts:125 ultimoA, facturacion.test.ts:344).",
+      "firma": "tests/correo-solo-por-destinatario",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-99"],
+      "evidencia": [
+        { "ruta": "capabase_core/test/integracion-cuentas.test.ts", "linea": 125, "extracto": "[...m.correos()].reverse().find((c) => c.to === email)" },
+        { "ruta": "capabase_core/test/facturacion.test.ts", "linea": 344, "extracto": ".find((x) => x.para === \"invitado@prueba.test\")" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

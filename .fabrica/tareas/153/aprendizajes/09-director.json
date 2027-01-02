@@ -1,0 +1,31 @@
+{
+  "version": 3,
+  "issue": 153,
+  "agente": "director",
+  "modelo": "claude-opus-5-5",
+  "sesion": "cse_019NUuk8iGzKePoW7TTRZ3AC",
+  "fecha": "2027-01-02T01:20:00Z",
+  "paso": "pr",
+  "operacion": {
+    "minutos": 185,
+    "relanzados": [],
+    "bloqueos_guardia": []
+  },
+  "lecturas": { "archivos": [], "no_encontrado": [] },
+  "items": [
+    {
+      "id": "director-01",
+      "tipo": "leccion",
+      "resumen": "Un relevo por límite de uso con reset futuro se retomó antes del reset sin problema: la corrida del Reanudador ya tenía cupo, así que la hora del reset no debe frenar la retoma.",
+      "firma": "relevo/limite-uso-reset-futuro",
+      "alcance": "factory",
+      "reglas_relacionadas": ["DF-109", "DF-092"],
+      "fuga": false,
+      "evidencia": [{ "comando": "node scripts/fabrica/estado.mjs reanudar 153", "extracto": "OK · tarea 153 reanudada · etapa: revision" }],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

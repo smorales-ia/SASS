@@ -1,0 +1,22 @@
+{
+  "nivel": "bajo",
+  "motivos": [
+    "script: sin motivos — bajo — 84 líneas de código (límite 400), 197 de tests, ningún archivo en ruta alta o media ni borrado",
+    "juicio: sin subida — bajo — el diff solo toca capa_estructura_sass/src/{componentes/plan,contenedores}; nada de capabase_core/src/{engine,auth,api}/**, app/api/**, railway.json, package.json ni archivos de la fábrica",
+    "juicio: capa_estructura_sass/src/contenedores/configuracion-plan.tsx — bajo — no agrega una escritura a la base: POST account/subscribe ya se llamaba desde «Contactar»; el cambio antepone una confirmación (ADR-010) y reutiliza la misma llamada de DialogoContratar",
+    "juicio: capa_estructura_sass/src/componentes/plan/{dialogo-contratar,plan-actual}.tsx — bajo — la lógica nueva (modo pago manual y enlace datosHref) está cubierta por «#154 · C1» a «#154 · C11» de configuracion-plan.test.tsx, verdes en el gate",
+    "juicio: gate — bajo — 04-gate.json sha f87deae; git diff --stat f87deae HEAD fuera de .fabrica sale vacío: el gate probó este código",
+    "juicio: 06-aprobacion.json — bajo — sin descartes; los revisores solo dejaron hallazgos baja"
+  ],
+  "auto_merge": true,
+  "script": {
+    "nivel": "bajo",
+    "auto_merge": true,
+    "motivos": [],
+    "lineas": 84,
+    "lineas_fabrica": 1234,
+    "lineas_tests": 197,
+    "archivos": 34,
+    "confirmacion": null
+  }
+}

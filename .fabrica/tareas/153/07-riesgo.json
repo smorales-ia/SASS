@@ -1,0 +1,28 @@
+{
+  "nivel": "alto",
+  "motivos": [
+    "script: capabase_core/src/plataforma/operadores.ts — alto — operadores, planes, límites y estado de cuenta de todos los SaaS (capabase_core/src/plataforma/**)",
+    "juicio: capabase_core/src/plataforma/operadores.ts — alto — confirma el nivel del script, no lo sube: toca la autenticación del operador. El enlace de alta equivale al secreto TOTP de la consola de plataforma y vale para todos los nichos (núcleo)",
+    "juicio: capabase_core/src/plataforma/operadores.ts — alto — devolver el enlace depende de process.env.NODE_ENV !== \"production\" en el despliegue real (lista negra). El gate no puede verificar qué valor trae producción: hoy lo fija `next start` (capausuario_nicho_juridico/package.json:8), y no este cambio",
+    "juicio: capabase_core/src/client-types.ts — bajo — solo el comentario de InvitacionOperador",
+    "juicio: capabase_core/test/operadores.test.ts — bajo — C1–C6 cubren la lógica nueva (log sin el enlace, aviso con consola, enlace solo fuera de producción). El gate probó este mismo código (sha d8ea06f, sin cambios de código después)",
+    "juicio: 06-aprobacion.json — sin efecto — no hay descartes, así que ningún hallazgo alta quedó descartado con una razón débil"
+  ],
+  "auto_merge": false,
+  "script": {
+    "nivel": "alto",
+    "auto_merge": false,
+    "motivos": [
+      {
+        "archivo": "capabase_core/src/plataforma/operadores.ts",
+        "nivel": "alto",
+        "regla": "operadores, planes, límites y estado de cuenta de todos los SaaS (capabase_core/src/plataforma/**)"
+      }
+    ],
+    "lineas": 16,
+    "lineas_fabrica": 886,
+    "lineas_tests": 145,
+    "archivos": 22,
+    "confirmacion": null
+  }
+}

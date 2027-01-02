@@ -1,0 +1,51 @@
+{
+  "version": 3,
+  "issue": 136,
+  "agente": "probador-rojo",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2027-01-01T21:59:00Z",
+  "paso": "pruebas",
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Candado por agente", "util": "si" },
+      { "ruta": "docs/brain/reglas/tests.md", "seccion": "RO-99", "util": "si" },
+      { "ruta": ".claude/hooks/candado.mjs", "seccion": "rutasDeTests", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "probador-rojo-01",
+      "tipo": "leccion",
+      "resumen": "En una tarea cuyo cambio son pruebas existentes, 02-pruebas.md no puede nombrarlas: el candado bloquea toda ruta de prueba que aparezca en el archivo, también fuera de «Candado».",
+      "causa_raiz": "rutasDeTests extrae las rutas de prueba de todo el texto, no solo de la lista Candado, y la plantilla no lo dice.",
+      "solucion": "Nombrar solo las pruebas nuevas y remitir a la spec por sección para las demás.",
+      "firma": "factory/candado-lee-todo-el-informe",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": ".claude/hooks/candado.mjs", "linea": 172, "extracto": "return [...new Set([...String(texto).replace(/\\\\/g, '/').matchAll(RE_RUTA_TEST)].map(...))]" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".fabrica/plantillas/02-pruebas.md",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "inferida"
+    },
+    {
+      "id": "probador-rojo-02",
+      "tipo": "regla_aplicada",
+      "resumen": "Rojo medido: la prueba del ayudante de correos falla solo porque el módulo que la spec crea no existe, en vitest y en typecheck.",
+      "firma": "tests/rojo-por-modulo-nuevo",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-99"],
+      "evidencia": [
+        { "comando": "pnpm exec vitest run test/ayudantes/correos.test.ts", "extracto": "Error: Cannot find module './correos' imported from capabase_core/test/ayudantes/correos.test.ts · Test Files 1 failed (1)" },
+        { "comando": "pnpm typecheck", "extracto": "test/ayudantes/correos.test.ts(6,39): error TS2307: Cannot find module './correos' or its corresponding type declarations." }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

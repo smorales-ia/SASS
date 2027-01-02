@@ -1,0 +1,38 @@
+{
+  "version": 3,
+  "issue": 153,
+  "agente": "revisor-codigo",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2027-01-02T12:00:00Z",
+  "paso": "revision",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/153/01-spec.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/153/02-pruebas.md", "util": "si" },
+      { "ruta": "docs/brain/reglas/tests.md", "seccion": "RO-99, RO-119, RO-120", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-codigo-01",
+      "tipo": "hallazgo_revisor",
+      "resumen": "La tarea invirtió un comportamiento y README y diseño siguen describiendo el viejo: la spec buscó las pruebas, no los documentos que lo fijan.",
+      "sintoma": "capabase_core/README.md:101 y 01-diseno-construccion.md:250 dicen que el enlace sale en el log.",
+      "causa_raiz": "RO-99 pide buscar las pruebas que fijan lo viejo; no pide buscar documentos ni comentarios.",
+      "prevencion": "Si la spec invierte un comportamiento, su redactor busca con grep también README, diseño y comentarios, y los pone en §4 o los nombra en §3 NO.",
+      "firma": "spec/documentos-con-comportamiento-viejo",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": "capabase_core/README.md", "linea": 101 },
+        { "ruta": "capa_estructura_sass/01-diseno-construccion.md", "linea": 250 }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

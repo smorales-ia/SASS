@@ -35,7 +35,7 @@ export interface OperadorActual {
   email: string;
 }
 
-/** `POST plataforma/operators`: `enlace` llega solo con el proveedor de correo `consola` (desarrollo) */
+/** `POST plataforma/operators`: `enlace` llega solo con el proveedor de correo `consola` y `NODE_ENV` distinto de `production` */
 export interface InvitacionOperador {
   ok: true;
   email: string;

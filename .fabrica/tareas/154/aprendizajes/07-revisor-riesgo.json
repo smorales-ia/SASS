@@ -1,0 +1,42 @@
+{
+  "version": 3,
+  "issue": 154,
+  "agente": "revisor-riesgo",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2027-01-02T02:20:00Z",
+  "paso": "riesgo",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Contrato de riesgo", "util": "si" },
+      { "ruta": ".fabrica/tareas/154/01-spec.md", "seccion": "6. Riesgos y supuestos", "util": "si" },
+      { "ruta": ".fabrica/tareas/154/03-construccion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/154/05-rev-seguridad.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/154/06-aprobacion.json", "seccion": "descartes", "util": "si" },
+      { "ruta": ".fabrica/tareas/154/04-gate.json", "seccion": "sha", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-riesgo-01",
+      "tipo": "regla_aplicada",
+      "resumen": "Una confirmación delante de una escritura irreversible que ya existía no sube el riesgo: no es una escritura nueva a la base.",
+      "sintoma": "El cambio toca el flujo que llama POST account/subscribe, que avisa a los operadores y no se deshace.",
+      "causa_raiz": "La llamada ya existía en «Contactar» (configuracion-plan.tsx, función contactar); la tarea la mueve detrás de «Enviar pedido» de DialogoContratar.",
+      "solucion": "Nivel bajo, igual que el script: sin ruta alta ni media, lógica nueva cubierta por «#154 · C1» a «#154 · C11» y gate vigente (diff vacío entre el sha del gate y HEAD fuera de .fabrica).",
+      "firma": "factory/riesgo-confirmacion-no-es-escritura-nueva",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["ADR-010", "RF-39"],
+      "evidencia": [
+        { "comando": "node scripts/fabrica/riesgo.mjs origin/dev HEAD", "extracto": "{\"nivel\":\"bajo\",\"auto_merge\":true,\"motivos\":[],\"lineas\":84,\"lineas_tests\":197}" },
+        { "comando": "git diff --stat f87deaec7e8ba4d9de9f0bf8d01c21f2a74e286e HEAD -- ':(exclude).fabrica'", "extracto": "(sin salida)" },
+        { "ruta": "capa_estructura_sass/src/contenedores/configuracion-plan.tsx", "extracto": "- async function contactar(plan: Plan) { const inicio = await api.subscribe(plan.id); ... }" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

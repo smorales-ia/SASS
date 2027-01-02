@@ -1,0 +1,56 @@
+{
+  "version": 3,
+  "issue": 154,
+  "agente": "constructor",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2027-01-01T22:30:00Z",
+  "paso": "construccion",
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/154/01-spec.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/154/02-pruebas.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/154/contexto.md", "util": "si" },
+      { "ruta": "docs/brain/reglas/ui.md", "util": "si" },
+      { "ruta": "capabase_core/src/cobro/contratar.ts", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "constructor-01",
+      "tipo": "regla_aplicada",
+      "resumen": "FA-125: el modo pago manual reutilizó el bloqueo de cierre, la vista de datos incompletos y la de instrucciones que DialogoContratar ya tenía; bastó una bandera y tres textos",
+      "firma": "ui/reutilizar-dialogo-existente",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["FA-125"],
+      "evidencia": [
+        {
+          "comando": "git diff --stat",
+          "extracto": "3 files changed, 45 insertions(+), 34 deletions(-)"
+        }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-02",
+      "tipo": "regla_aplicada",
+      "resumen": "reglas-proyecto §Mensajes (un texto solo promete lo que el código hace): antes de escribir «no se paga en línea» se comprobó que el núcleo manda el plan sin precio al proveedor manual",
+      "firma": "mensajes/contrastar-con-codigo",
+      "alcance": "proyecto",
+      "evidencia": [
+        {
+          "comando": "grep -rn proveedorPara capabase_core/src",
+          "extracto": "contratar.ts:13 · El proveedor es el del plan (app.cobro.proveedorPara: sin precio, manual; ...)"
+        }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

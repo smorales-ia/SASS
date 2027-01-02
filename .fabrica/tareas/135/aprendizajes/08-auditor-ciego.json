@@ -1,0 +1,83 @@
+{
+  "version": 3,
+  "issue": 135,
+  "agente": "auditor-ciego",
+  "modelo": "claude-fable-5-1",
+  "fecha": "2027-01-01T21:18:07Z",
+  "paso": "auditoria",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "FA comunes · Carril · Candado · Dónde se compila", "util": "si" },
+      { "ruta": ".fabrica/tareas/135/01-spec.md", "seccion": "§3 alcance · §4 archivos · §5 C1..C8", "util": "si" },
+      { "ruta": "factory.config.json", "seccion": "repo.rama_integracion · gate · riesgo.reglas_proyecto", "util": "si" },
+      { "ruta": "docs/brain/reglas/capa-servidor.md", "seccion": "RO-106", "util": "si" },
+      { "ruta": "docs/brain/reglas/tests.md", "seccion": "RO-99", "util": "parcial" },
+      { "ruta": ".fabrica/plantillas/08-auditoria.md", "util": "si" },
+      { "ruta": ".fabrica/aprendizajes.schema.json", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "auditor-01",
+      "tipo": "regla_aplicada",
+      "resumen": "RO-106 queda cubierta por una prueba de contrato que corre los mismos 6 casos en MemoryStore, FileStore y PostgresStore (18 casos verdes).",
+      "firma": "tests/contrato-tres-almacenes",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RO-106"],
+      "evidencia": [
+        { "ruta": "capabase_core/test/store-contrato.test.ts", "linea": 44, "extracto": "describe.each(almacenes)(\"#135 · contrato de %s\", ...)" },
+        { "comando": "pnpm --filter @capabase/core exec vitest run test/store-contrato.test.ts --reporter=verbose", "extracto": "Test Files 1 passed (1) · Tests 18 passed (18)" },
+        { "ruta": "capabase_core/src/store/file-store.ts", "linea": 166, "extracto": "if (m.has(item.id)) throw new Error(`Duplicado: ${item.id}`);" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": "docs/brain/reglas/capa-servidor.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -c 'describe.each' capabase_core/test/store-contrato.test.ts → 1; la RO-106 puede dejar de decir «Hoy no» y citar esta prueba (y corregir :143 → :148).",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "auditor-02",
+      "tipo": "leccion",
+      "resumen": "El candado del auditor lee un patrón de grep con «.*» en un pipe como ruta y bloquea el comando de test entero; escribir la salida al scratchpad y filtrarla con Grep después.",
+      "sintoma": "TZ=UTC pnpm test | grep -E 'store-contrato|Test Files|...' → «Bloqueado por el candado de auditor-ciego: «.*» está fuera de lo que auditor-ciego puede escribir».",
+      "causa_raiz": "El candado busca en el texto del comando cualquier token que parezca ruta; un regex con «.*» o «> .* test» calza y lo trata como escritura.",
+      "solucion": "Redirigir la salida a un archivo del scratchpad (fuera del repo) y leerla con Grep/Read, o usar tail sin regex.",
+      "prevencion": "En los prompts del auditor y del gate: nunca encadenar grep con regex al comando de test; la salida va a un log temporal.",
+      "firma": "factory/candado-grep-regex",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "reglas_relacionadas": [],
+      "fuga": false,
+      "evidencia": [
+        { "comando": "TZ=UTC pnpm test 2>&1 | grep -v '^$' | grep -E 'store-contrato|Test Files|...|> .* test|Duration'", "extracto": "PreToolUse:Bash hook error: Bloqueado por el candado de auditor-ciego (.claude/hooks/candado.mjs): «.*» está fuera de lo que auditor-ciego puede escribir" },
+        { "comando": "TZ=UTC pnpm test > <scratchpad>/test-root.log 2>&1; echo $?", "extracto": "ROOT_TEST_EXIT=0" }
+      ],
+      "costo": { "reintentos_gate": 1, "minutos_aprox": 3 },
+      "destino_sugerido": "claude_carpeta",
+      "destino_ruta": ".claude/agents/auditor-ciego.md",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "auditor-03",
+      "tipo": "leccion",
+      "resumen": "Cuando el reporter por defecto de vitest no lista archivos, que la prueba nueva corrió se prueba contando *.test.ts en origin/dev vs HEAD contra «Test Files N passed» (FA-02).",
+      "firma": "tests/prueba-nueva-en-suite",
+      "alcance": "plataforma:vitest",
+      "reglas_relacionadas": [],
+      "evidencia": [
+        { "comando": "git ls-tree -r --name-only origin/dev -- capabase_core/test | grep -c '\\.test\\.ts$'; git ls-tree -r --name-only HEAD -- capabase_core/test | grep -c '\\.test\\.ts$'", "extracto": "138 / 139" },
+        { "comando": "TZ=UTC pnpm --filter @capabase/core test", "extracto": "Test Files  139 passed (139)" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "El número de «Test Files» del paquete debe ser el de origin/dev más los archivos de test nuevos del diff.",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

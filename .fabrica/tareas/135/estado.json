@@ -1,0 +1,79 @@
+{
+  "id": "135",
+  "titulo": "[lección a código] Que los tres almacenes de datos traten igual un registro repetido",
+  "rama": "fabrica/135-almacenes-registro-repetido",
+  "etapa": "cerrada",
+  "vueltas": 1,
+  "riesgo": "alto",
+  "bloqueo": null,
+  "espera": null,
+  "historial": [
+    {
+      "etapa": "recepcion",
+      "resultado": "iniciada",
+      "fecha": "2027-01-01T20:50:27.842Z",
+      "sesion": "cse_012gisQL13FSHoaXFVCf7rBg"
+    },
+    {
+      "etapa": "recepcion",
+      "resultado": "ok",
+      "fecha": "2027-01-01T20:51:26.641Z",
+      "sesion": "cse_012gisQL13FSHoaXFVCf7rBg"
+    },
+    {
+      "etapa": "spec",
+      "resultado": "ok",
+      "fecha": "2027-01-01T20:55:05.174Z",
+      "sesion": "cse_012gisQL13FSHoaXFVCf7rBg"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "rojo",
+      "fecha": "2027-01-01T20:56:13.880Z",
+      "sesion": "cse_012gisQL13FSHoaXFVCf7rBg"
+    },
+    {
+      "etapa": "construccion",
+      "resultado": "ok",
+      "fecha": "2027-01-01T20:59:40.821Z",
+      "sesion": "cse_012gisQL13FSHoaXFVCf7rBg"
+    },
+    {
+      "etapa": "gate",
+      "resultado": "verde",
+      "fecha": "2027-01-01T21:05:41.275Z",
+      "sesion": "cse_012gisQL13FSHoaXFVCf7rBg"
+    },
+    {
+      "etapa": "revision",
+      "resultado": "aprobado 2 · cambios 0 · bloqueante 0",
+      "fecha": "2027-01-01T21:07:51.911Z",
+      "sesion": "cse_012gisQL13FSHoaXFVCf7rBg"
+    },
+    {
+      "etapa": "aprobacion",
+      "resultado": "listo",
+      "fecha": "2027-01-01T21:08:37.364Z",
+      "sesion": "cse_012gisQL13FSHoaXFVCf7rBg"
+    },
+    {
+      "etapa": "riesgo",
+      "resultado": "alto",
+      "fecha": "2027-01-01T21:09:30.039Z",
+      "sesion": "cse_012gisQL13FSHoaXFVCf7rBg"
+    },
+    {
+      "etapa": "auditoria",
+      "resultado": "PASA",
+      "fecha": "2027-01-01T21:20:30.175Z",
+      "sesion": "cse_012gisQL13FSHoaXFVCf7rBg"
+    },
+    {
+      "etapa": "pr",
+      "resultado": "https://github.com/smorales-ia/SASS/pull/148",
+      "fecha": "2027-01-01T21:22:18.764Z",
+      "sesion": "cse_012gisQL13FSHoaXFVCf7rBg"
+    }
+  ],
+  "issue_huella": "e78006206ac44ca4"
+}

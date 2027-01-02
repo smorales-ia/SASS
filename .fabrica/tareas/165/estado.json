@@ -1,0 +1,79 @@
+{
+  "id": "165",
+  "titulo": "Anular una suscripción en Mercado Pago manda un estado que la API no admite (RF-21, RF-24)",
+  "rama": "claude/165-anular-suscripcion-mercado-pago",
+  "etapa": "cerrada",
+  "vueltas": 1,
+  "riesgo": "alto",
+  "bloqueo": null,
+  "espera": null,
+  "historial": [
+    {
+      "etapa": "recepcion",
+      "resultado": "iniciada",
+      "fecha": "2027-01-02T15:53:19.525Z",
+      "sesion": "cse_019NUuk85f5ykfmfKMe2w29r"
+    },
+    {
+      "etapa": "recepcion",
+      "resultado": "ok",
+      "fecha": "2027-01-02T15:54:42.847Z",
+      "sesion": "cse_019NUuk85f5ykfmfKMe2w29r"
+    },
+    {
+      "etapa": "spec",
+      "resultado": "ok",
+      "fecha": "2027-01-02T16:00:13.197Z",
+      "sesion": "cse_019NUuk85f5ykfmfKMe2w29r"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "rojo",
+      "fecha": "2027-01-02T16:02:43.304Z",
+      "sesion": "cse_019NUuk85f5ykfmfKMe2w29r"
+    },
+    {
+      "etapa": "construccion",
+      "resultado": "ok",
+      "fecha": "2027-01-02T16:08:49.133Z",
+      "sesion": "cse_019NUuk85f5ykfmfKMe2w29r"
+    },
+    {
+      "etapa": "gate",
+      "resultado": "verde",
+      "fecha": "2027-01-02T16:19:27.878Z",
+      "sesion": "cse_019NUuk85f5ykfmfKMe2w29r"
+    },
+    {
+      "etapa": "revision",
+      "resultado": "aprobado 2 · cambios 0 · bloqueante 0",
+      "fecha": "2027-01-02T16:22:01.068Z",
+      "sesion": "cse_019NUuk85f5ykfmfKMe2w29r"
+    },
+    {
+      "etapa": "aprobacion",
+      "resultado": "listo",
+      "fecha": "2027-01-02T16:23:06.036Z",
+      "sesion": "cse_019NUuk85f5ykfmfKMe2w29r"
+    },
+    {
+      "etapa": "riesgo",
+      "resultado": "alto",
+      "fecha": "2027-01-02T16:24:10.796Z",
+      "sesion": "cse_019NUuk85f5ykfmfKMe2w29r"
+    },
+    {
+      "etapa": "auditoria",
+      "resultado": "PASA",
+      "fecha": "2027-01-02T16:33:23.336Z",
+      "sesion": "cse_019NUuk85f5ykfmfKMe2w29r"
+    },
+    {
+      "etapa": "pr",
+      "resultado": "https://github.com/smorales-ia/SASS/pull/174",
+      "fecha": "2027-01-02T16:35:25.475Z",
+      "sesion": "cse_019NUuk85f5ykfmfKMe2w29r"
+    }
+  ],
+  "issue_huella": "9b9be0eb0304c757"
+}

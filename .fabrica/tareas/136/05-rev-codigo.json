@@ -1,0 +1,41 @@
+{
+  "revisor": "codigo",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/test/integracion-cuentas.test.ts",
+      "linea": 125,
+      "detalle": "`ultimoA` toma «el último» correo filtrando solo por destinatario (`[...m.correos()].reverse().find((c) => c.to === email)`), forma que RO-99 (docs/brain/reglas/tests.md) prohíbe: un correo nuevo a Beto o Carla posterior al del token rompe los usos de las líneas 171, 188, 282, 483, 560 y 565. `ultimoConfirma` (línea 124) ya filtra por asunto. Ya existe igual en origin/dev, y el archivo está en §4 solo por C4: no es uno de los 19 de correo que enumera spec §3 SÍ (la medición de §2 no vio esta forma), así que no lo introdujo este cambio ni se pide otra vuelta. No lo señalé en la vuelta 1.",
+      "sugerencia": "Para otro pedido (junto con facturacion.test.ts:344): pasar `asunto` a `ultimoA` (`c.to === email && c.subject === asunto`) con el asunto de cada uso."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/test/avisos-registro.test.ts",
+      "linea": 188,
+      "detalle": "Sigue abierto de la vuelta 1: `const [primera, reintento] = estado.llamadas;` (y `estado.llamadas.slice(2)` en la línea 498) leen por posición en la lista de envíos. El caso emite un solo evento y afirma el largo antes, por eso el riesgo es chico.",
+      "sugerencia": "Opcional: en la 188, `correosCon(estado.llamadas, { asunto, para: \"admin1@prueba.test\" })` con el asunto del evento de prueba; en la 498, un comentario que diga que separa los envíos anteriores de los del reintento."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/test/invitaciones.test.ts",
+      "linea": 128,
+      "detalle": "Sigue abierto de la vuelta 1: `tokenDe(mismas.at(-1)!)` falla con un TypeError sin nombrar lo buscado si el asunto o el destinatario no coinciden.",
+      "sugerencia": "Opcional: antes de leer, `expect(mismas.length, `sin invitación a ${email}`).toBeGreaterThan(0);`."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/test/avisos-catalogo.test.ts",
+      "linea": 143,
+      "detalle": "Sigue abierto de la vuelta 1: `correoCon(..., { para: X }).para).toBe(X)` (también línea 155 y avisos-preferencias.test.ts) es una aserción que no puede fallar; la que mide es `correoCon`, que lanza.",
+      "sugerencia": "Opcional: `expect(() => correoCon(...)).not.toThrow()`."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/test/ayudantes/correos.ts",
+      "linea": 13,
+      "detalle": "Sigue abierto de la vuelta 1: `ConAsuntoYPara` repite la forma de la interfaz `CorreoBuscado` declarada arriba.",
+      "sugerencia": "Opcional: borrar el alias y usar `T extends CorreoBuscado`."
+    }
+  ]
+}

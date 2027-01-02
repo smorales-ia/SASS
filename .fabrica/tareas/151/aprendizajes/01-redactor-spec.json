@@ -1,0 +1,116 @@
+{
+  "version": 3,
+  "agente": "redactor-spec",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2027-01-01T23:10:00Z",
+  "paso": "spec",
+  "issue": 151,
+  "lecturas": {
+    "archivos": [
+      { "ruta": "CLAUDE.md", "util": "si" },
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Carpeta, Carril, Contrato de riesgo", "util": "si" },
+      { "ruta": "docs/brain/spec-mapa.md", "seccion": "RF-55, RN-05, §1.12, RF-44", "util": "si" },
+      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_2.md", "seccion": "§1.12 (RF-55), RN-05, RN-07, RF-44", "util": "si" },
+      { "ruta": "docs/brain/INDICE.md", "seccion": "fila de legal.ts (línea 49)", "util": "parcial" },
+      { "ruta": "capabase_core/docs/PRIVACIDAD.md", "seccion": "§6 y §7", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/lib/legal.ts", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/lib/legal.test.ts", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/legal.test.ts", "util": "si" },
+      { "ruta": "capausuario_nicho_juridico/venta.test.ts", "seccion": "C8", "util": "si" },
+      { "ruta": "capabase_core/src/cobro/baja.ts", "util": "si" },
+      { "ruta": "capa_estructura_sass/src/componentes/configuracion/seccion-tus-datos.tsx", "util": "si" },
+      { "ruta": ".fabrica/tareas/89/01-spec.md", "seccion": "S3 y textos de partida", "util": "parcial" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Qué prueba fija hoy los párrafos de TEXTOS_LEGALES que cambian (baja, entrega de datos, tope, Agencia)?",
+        "donde_busco": ["docs/brain/INDICE.md", "capausuario_nicho_juridico/lib/legal.test.ts"],
+        "respuesta_hallada_en": "Ninguna: Grep de «días hábiles», «entre en funciones» y «un mes del plan» en *.test.ts no da resultados; la versión la fija capausuario_nicho_juridico/legal.test.ts C1 (tarea 89)"
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "redactor-spec-01",
+      "tipo": "dato_brain_falso",
+      "resumen": "El índice dice que lib/legal.test.ts fija los textos legales; solo fija un aviso de la tarea 82. La versión y las secciones las fija legal.test.ts de la raíz del nicho.",
+      "firma": "brain/indice-legal-test",
+      "evidencia": [
+        { "ruta": "docs/brain/INDICE.md", "linea": 49, "extracto": "lo muestra capa_estructura_sass/src/publico/pagina-condiciones.tsx y lo fija lib/legal.test.ts" },
+        { "ruta": "capausuario_nicho_juridico/lib/legal.test.ts", "linea": 2, "extracto": "Tarea 82 · C15: la política de privacidad dice el aviso al sitio de ventas" },
+        { "ruta": "capausuario_nicho_juridico/legal.test.ts", "linea": 75, "extracto": "C1 · versión 0.2 en borrador" }
+      ],
+      "destino_sugerido": "indice",
+      "destino_ruta": "docs/brain/INDICE.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Grep de TEXTOS_LEGALES y pack.legal en capausuario_nicho_juridico/**/*.test.ts",
+      "severidad": "baja",
+      "confianza": "medida",
+      "alcance": "proyecto"
+    },
+    {
+      "id": "redactor-spec-02",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "La Respuesta 3 deja la versión en 0.2, pero el comentario de legal.ts y la cláusula «Cambios a estos términos» prometen una versión nueva con cada cambio de texto.",
+      "firma": "spec/textos-legales-version",
+      "evidencia": [
+        { "ruta": "capausuario_nicho_juridico/lib/legal.ts", "linea": 4, "extracto": "Al cambiar el texto, se sube `version` y se pone la fecha" },
+        { "ruta": "capausuario_nicho_juridico/lib/legal.ts", "linea": 160, "extracto": "publicamos una versión nueva con su fecha y te pedimos aceptarla" },
+        { "ruta": ".fabrica/tareas/151/issue.md", "linea": 35, "extracto": "Versión y fecha de los textos legales: no se suben en esta tarea" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida",
+      "alcance": "proyecto"
+    },
+    {
+      "id": "redactor-spec-03",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "La Respuesta 4 dice que el cobro es solo en pesos, pero RF-44 y tarjeta-plan.tsx ya muestran precios en dólares con Lemon Squeezy.",
+      "firma": "spec/textos-legales-dolares",
+      "reglas_relacionadas": ["RF-44", "RN-05"],
+      "evidencia": [
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_2.md", "linea": 159, "extracto": "RF-44 Lemon Squeezy. Adaptador lemonsqueezy para clientes fuera de Chile que pagan en dólares" },
+        { "ruta": "capa_estructura_sass/src/publico/tarjeta-plan.tsx", "linea": 20, "extracto": "Con `precioUsd` (Lemon Squeezy, RF-44 · respuesta P3), el precio en dólares" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida",
+      "alcance": "proyecto"
+    },
+    {
+      "id": "redactor-spec-04",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "Tras #151, otros textos públicos siguen diciendo «pedir la baja» o que los datos se piden: «Cambios a estos términos», «Qué pasa si das de baja la cuenta» y el resguardo de la portada en pack.ts.",
+      "firma": "spec/textos-publicos-baja",
+      "evidencia": [
+        { "ruta": "capausuario_nicho_juridico/lib/legal.ts", "linea": 160, "extracto": "puedes cancelar tu plan y pedir tus datos y la baja" },
+        { "ruta": "capausuario_nicho_juridico/lib/legal.ts", "linea": 240, "extracto": "elimina las operaciones antes de pedir la baja" },
+        { "ruta": "capausuario_nicho_juridico/venta.test.ts", "linea": 54, "extracto": "nos pides un archivo con todos los datos de tu estudio. Si te vas, pides la baja" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida",
+      "alcance": "proyecto"
+    },
+    {
+      "id": "redactor-spec-05",
+      "tipo": "leccion",
+      "resumen": "Una spec de textos literales: cada texto en su línea entre acentos graves y sin líneas en blanco dentro del criterio, así criteriosCiegos lee el bloque entero.",
+      "firma": "spec/criterio-sin-lineas-en-blanco",
+      "evidencia": [
+        { "ruta": ".claude/hooks/ceguera.mjs", "linea": 223, "extracto": "if (actual && /^\\s+\\S/.test(linea)) { actual.texto += ...; continue } actual = null" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/skills/spec-factory/SKILL.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "estado.mjs avanzar <id> spec avisa si un bloque Cn queda sin su línea «Verifica»",
+      "severidad": "baja",
+      "confianza": "medida",
+      "alcance": "factory"
+    }
+  ]
+}

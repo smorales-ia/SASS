@@ -169,7 +169,7 @@ describe("#92 · la baja con suscripción viva", () => {
     await pagarPorMP(referencia);
     expect((await referencia.baja()).status).toBe(200);
     const esperadas = structuredClone(referencia.llamadas);
-    expect(esperadas.at(-1)).toEqual({ metodo: "PUT", url: `${BASE}/preapproval/pre-1`, cuerpo: { status: "canceled" } });
+    expect(esperadas.at(-1)).toEqual({ metodo: "PUT", url: `${BASE}/preapproval/pre-1`, cuerpo: { status: "cancelled" } });
 
     const w = await mundoC4();
     let habiaEmpresa: boolean | undefined;

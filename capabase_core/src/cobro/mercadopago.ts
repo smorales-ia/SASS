@@ -76,8 +76,13 @@ export const POR_CONFIRMAR_MP = {
    * reanudar y cerrar la cancelación solo actúan sobre una de estas, nunca sobre un intento `pending` (#63 RF-24)
    */
   estadosSuscripcionPagada: ["authorized", "paused"],
-  /** `status` que se manda en `PUT /preapproval/{id}` para anular una suscripción pendiente o autorizada (RF-21, RF-24) */
-  estadoAnulacion: "canceled",
+  /**
+   * `status` que se manda en `PUT /preapproval/{id}` para anular una suscripción pendiente o autorizada (RF-21, RF-24):
+   * `cancelled`, con dos eles, es irreversible. Fuente: referencia oficial «Actualizar suscripción» de Mercado Pago,
+   * https://www.mercadopago.cl/developers/es/reference/subscriptions/_preapproval_id/put (admite `authorized`,
+   * `paused` y `cancelled`)
+   */
+  estadoAnulacion: "cancelled",
   /** Unidad de `ts` en `x-signature` */
   unidadTs: "segundos",
   /**
@@ -297,7 +302,7 @@ function cobroMercadoPago(c: ConfigMP): ProveedorCobro {
     cancelar: (sus) => cambiar(sus, { status: "paused" }),
     reanudar: (sus) => cambiar(sus, { status: "authorized" }),
     // al fin del período de una cancelación (tarea `cobros`, RF-24): no se deshace en Mercado Pago
-    cerrarCancelacion: (sus) => cambiar(sus, { status: "canceled" }),
+    cerrarCancelacion: (sus) => cambiar(sus, { status: POR_CONFIRMAR_MP.estadoAnulacion }),
 
     async procesarNotificacion(n) {
       const dataId = exigirFirma(n);

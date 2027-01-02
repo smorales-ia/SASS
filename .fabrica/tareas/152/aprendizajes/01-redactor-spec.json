@@ -1,0 +1,105 @@
+{
+  "version": 3,
+  "issue": 152,
+  "agente": "redactor-spec",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2027-01-01T22:40:00Z",
+  "paso": "spec",
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".fabrica/tareas/152/00-recepcion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/152/contexto.md", "util": "si" },
+      { "ruta": "docs/brain/spec-mapa.md", "seccion": "RF-65, RF-68, §1.13, §1.14", "util": "si" },
+      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_1.md", "seccion": "§1.13-§1.14", "util": "parcial" },
+      { "ruta": "docs/brain/decisiones/ADR-013-gateway-ia-y-lector-local.md", "util": "si" },
+      { "ruta": "docs/brain/reglas/capa-servidor.md", "seccion": "RO-130", "util": "si" },
+      { "ruta": "docs/brain/despliegue.md", "seccion": "tabla de variables LLM_*", "util": "si" },
+      { "ruta": ".fabrica/tareas/108/01-spec.md", "util": "si" },
+      { "ruta": "capabase_core/test/lectura-ia.test.ts", "util": "si" },
+      { "ruta": "capabase_core/src/engine/capabase.ts", "seccion": "compareRead 3987-4048, extractFields 2990-3086", "util": "si" },
+      { "ruta": "capabase_core/src/ai/gateway.ts", "util": "si" },
+      { "ruta": "capabase_core/src/ai/lectura.ts", "util": "si" },
+      { "ruta": "capabase_core/src/ai/prompts.ts", "util": "si" },
+      { "ruta": "capabase_core/src/engine/cotejo.ts", "util": "si" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Qué texto muestra la app cuando el cotejo usó el lector local por el tamaño del documento?",
+        "donde_busco": ["docs/brain/spec-mapa.md (RF-68)", "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_1.md §1.14", "capabase_core/src (Grep «lector local»)"],
+        "respuesta_hallada_en": "ninguna fuente: la spec lo deja como marca de datos (localReader) y pregunta en §7 P1"
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "redactor-spec-01",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "La Spec no tiene texto ni RF para avisar en pantalla que el cotejo usó el lector local por el tamaño; queda como marca localReader en el resultado.",
+      "sintoma": "El issue #152 pide «un aviso en el resultado» sin texto; RF-68 no trae uno y la skill reglas-proyecto prohíbe inventar mensajes.",
+      "solucion": "La spec fija el aviso como dato (CompareResult.localReader = \"size\") sin pantalla ni texto; §7 P1 pregunta el texto para un pedido aparte.",
+      "firma": "spec/aviso-lector-local-cotejo",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-68", "ADR-013"],
+      "evidencia": [
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_1.md", "linea": 212, "extracto": "RF-68 · Cotejo por mutuaria … Lo que no se puede comprobar queda «Revísalo tú», nunca como coincidente." },
+        { "ruta": ".fabrica/tareas/152/issue.md", "linea": 22, "extracto": "con un aviso en el resultado de que se usó el lector local por el tamaño." }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-02",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "La Spec no tiene una RF del gateway de IA ni de su costo: el tope de partes del cotejo sale solo del issue #152 y de ADR-013.",
+      "solucion": "Convendría una línea en la Spec sobre el tope de costo de la IA (LLM_COTEJO_MAX_PARTES) junto a la de privacidad del proveedor que ya anotó #108.",
+      "firma": "spec/gateway-ia-sin-rf",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["ADR-013", "RF-68"],
+      "evidencia": [
+        { "ruta": "docs/brain/spec-mapa.md", "comando": "Grep \"^\\| (RF-68|RF-65|§1\\.14|§1\\.13) \" docs/brain/spec-mapa.md", "extracto": "RF-68 y RF-65 existen; ninguna RF trata del gateway, sus llamadas ni su costo" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-03",
+      "tipo": "leccion",
+      "resumen": "Buscar una constante numérica con Grep sin contemplar el separador «_» de TS/JS (60_000) da falso negativo: la recepción no halló lectura.ts:8.",
+      "sintoma": "La recepción dijo que la búsqueda del número 60000 no encontró la línea 8 de lectura.ts; la constante es MAX_CHARS_PER_PART = 60_000.",
+      "prevencion": "Al medir una cifra en código TS/JS, buscar también con separadores (p. ej. \"60_?000\").",
+      "firma": "spec/grep-numero-con-separador",
+      "alcance": "factory",
+      "evidencia": [
+        { "ruta": "capabase_core/src/ai/lectura.ts", "linea": 8, "extracto": "export const MAX_CHARS_PER_PART = 60_000;" },
+        { "ruta": ".fabrica/tareas/152/00-recepcion.md", "linea": 20, "extracto": "la búsqueda del número 60000 no lo encontró, la spec lo confirma" }
+      ],
+      "destino_sugerido": "ampliar_regla",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Grep \"60_?000\" capabase_core/src/ai/lectura.ts",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-04",
+      "tipo": "decision_tomada",
+      "resumen": "El punto 4 del issue (documento que no cabe en el modelo) ya cae al lector local con su nota; la spec lo fija con una prueba sin pedir código.",
+      "causa_raiz": "Un 4xx del proveedor es ProviderStatusError sin reintento y extractFields lo convierte en lector local con la nota de hoy.",
+      "firma": "spec/lectura-no-cabe-lector-local",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["ADR-013", "RF-65"],
+      "evidencia": [
+        { "ruta": "capabase_core/src/ai/gateway.ts", "linea": 172, "extracto": "throw new ProviderStatusError(res.status);" },
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 3027, "extracto": "} else aiNote = localNote;" }
+      ],
+      "destino_sugerido": "test",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "capabase_core/test/cotejo-tope.test.ts › «C8 · la lectura de un documento que no cabe cae al lector local con su aviso»",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

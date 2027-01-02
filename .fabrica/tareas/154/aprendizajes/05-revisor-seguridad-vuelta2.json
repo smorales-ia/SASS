@@ -1,0 +1,64 @@
+{
+  "version": 3,
+  "agente": "revisor-seguridad",
+  "modelo": "claude-fable-5-1",
+  "fecha": "2027-01-02T02:30:00Z",
+  "issue": 154,
+  "paso": "revision",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Valores del proyecto, Carpeta de una tarea, Vueltas, Escala de severidad", "util": "si" },
+      { "ruta": "CLAUDE.md", "seccion": "Reglas de oro", "util": "si" },
+      { "ruta": "docs/brain/reglas/comandos.md", "seccion": "RO-45, RO-86", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-005-doppler-secretos.md", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-004-ambientes-dev-qa-prd.md", "util": "parcial" },
+      { "ruta": ".fabrica/brain/decisiones/DF-001-airtable-cerebro-make-transporte.md", "seccion": "el servidor revalida", "util": "parcial" },
+      { "ruta": ".claude/skills/reglas-proyecto/SKILL.md", "seccion": "Qué mira cada agente · revisor-seguridad", "util": "si" },
+      { "ruta": ".claude/skills/stack-app/SKILL.md", "seccion": "Doppler, Lo propio de este proyecto", "util": "si" },
+      { "ruta": ".fabrica/tareas/154/01-spec.md", "seccion": "§3 Alcance, §4 Archivos, §6 Riesgos", "util": "si" },
+      { "ruta": ".fabrica/tareas/154/03-construccion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/154/04-gate.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/154/06-aprobacion.json", "seccion": "pendientes de la vuelta 1", "util": "si" },
+      { "ruta": ".fabrica/tareas/154/05-rev-seguridad.json", "seccion": "vuelta 1", "util": "si" },
+      { "ruta": ".fabrica/tareas/154/contexto.md", "util": "parcial" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-seguridad-01",
+      "tipo": "regla_aplicada",
+      "resumen": "En una vuelta 2 se acota el diff entre el gate anterior y HEAD antes de releer todo: aquí solo un className y un comentario, así que la revisión de la vuelta 1 se reconfirma en vez de repetirse.",
+      "firma": "metodo/vuelta-incremental",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "evidencia": [
+        { "comando": "git diff --stat 23c9810 HEAD -- ':(exclude).fabrica'", "extracto": "dialogo-contratar.tsx | 5 ++++-\nplan-actual.tsx | 2 +-\n2 files changed, 5 insertions(+), 2 deletions(-)" },
+        { "comando": "git diff --stat f87deae HEAD -- ':(exclude).fabrica'", "extracto": "(sin salida: el sha del gate es el código de HEAD)" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "git diff --stat <sha del 04-gate.json de la vuelta anterior> HEAD -- ':(exclude).fabrica'",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-02",
+      "tipo": "regla_aplicada",
+      "resumen": "FA-172 aplicada: el guardia del servidor que el informe da por intacto se consultó en este turno en el motor (requireRole admin en subscribe), no solo por el comentario de contratar.ts que lo cita.",
+      "firma": "api/rol-en-servidor",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["ADR-010", "RF-39"],
+      "evidencia": [
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 1206, "extracto": "this.requireRole(s, \"admin\");" },
+        { "ruta": "capabase_core/src/api/handler.ts", "linea": 521, "extracto": "\"POST account/subscribe\": async ({ req, s }) => json(await app.subscribe(s, await body(req)))" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -n -A1 'async subscribe(s: Session' capabase_core/src/engine/capabase.ts",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

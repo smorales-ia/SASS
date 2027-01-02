@@ -322,7 +322,7 @@ describe("#92 · la suscripción viva tras un pago manual", () => {
 
     const r = await w.correrCobros(periodoFin);
 
-    expect(puts(w)).toEqual([PUT_PRE({ status: "canceled" })]);
+    expect(puts(w)).toEqual([PUT_PRE({ status: "cancelled" })]);
     expect(r.cerradas).toBe(1);
     expect(await w.sub()).toMatchObject({ estado: "suspendida", suspendidaPor: "cancelacion" });
   });

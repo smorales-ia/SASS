@@ -1,0 +1,45 @@
+{
+  "version": 3,
+  "issue": 152,
+  "agente": "revisor-riesgo",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2027-01-01T23:20:00Z",
+  "paso": "riesgo",
+  "vuelta": 2,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Contrato de riesgo", "util": "si" },
+      { "ruta": "CLAUDE.md", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/152/01-spec.md", "seccion": "6. Riesgos y supuestos", "util": "si" },
+      { "ruta": ".fabrica/tareas/152/03-construccion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/152/04-gate.json", "seccion": "sha", "util": "si" },
+      { "ruta": ".fabrica/tareas/152/05-rev-codigo.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/152/05-rev-seguridad.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/152/06-aprobacion.json", "seccion": "descartes", "util": "si" },
+      { "ruta": "factory.config.json", "seccion": "riesgo.reglas_proyecto", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-riesgo-01",
+      "tipo": "regla_aplicada",
+      "resumen": "La spec anticipó riesgo alto por src/engine/** y src/ai/**; el script lo midió igual y el juicio no tuvo nada que subir.",
+      "sintoma": "Cambio del motor común (compareRead) y de la lectura con IA en un PR de 52 líneas de código.",
+      "causa_raiz": "riesgo.reglas_proyecto de factory.config.json ya cubre capabase_core/src/engine/** y capabase_core/src/ai/**, y la skill reglas-proyecto marca engine como alto.",
+      "solucion": "Nivel alto, sin auto-merge; el PR espera la revisión del responsable.",
+      "prevencion": "Mantener en las reglas del proyecto las carpetas del núcleo que afectan a todos los nichos; la spec §6 que anticipa el nivel ahorra sorpresas al director.",
+      "firma": "factory/riesgo-nucleo-anticipado-en-spec",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "comando": "node scripts/fabrica/riesgo.mjs origin/dev HEAD", "extracto": "\"nivel\": \"alto\", \"auto_merge\": false; motivos: capabase_core/src/ai/gateway.ts, capabase_core/src/ai/lectura.ts, capabase_core/src/engine/capabase.ts; \"lineas\": 52" },
+        { "comando": "git diff --stat 69bc6781365ced4edae1b5d4c2af46a508b2d4be HEAD", "extracto": "9 archivos, todos bajo .fabrica/tareas/152/: el gate probó el código final" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Ya lo verifica riesgo.mjs con riesgo.reglas_proyecto (capabase_core/src/engine/** y capabase_core/src/ai/**); no hace falta regla nueva.",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

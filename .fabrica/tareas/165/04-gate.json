@@ -1,0 +1,14 @@
+{
+  "ok": true,
+  "sha": "cbca430c5bd4927a579a0203b3410c283ac9b151",
+  "pasos": [
+    { "nombre": "typecheck", "ok": true, "resumen": "tsc --noEmit sin errores en capa_estructura_sass, capausuario_nicho_generico y capausuario_nicho_juridico." },
+    { "nombre": "lint", "ok": true, "resumen": "0 errores; 7 avisos en capausuario_nicho_juridico (no-unused-vars en tests, deuda conocida)." },
+    { "nombre": "test", "ok": true, "resumen": "TZ=UTC. capabase_core 1633/1633 (140 archivos); capa_estructura_sass 358/358; generico 14/14; juridico 226/226." },
+    { "nombre": "test:hooks", "ok": true, "resumen": "node --test: pass 1025, fail 0, skipped 27, cancelled 0." },
+    { "nombre": "brain:check", "ok": true, "resumen": "ERRORES (0). 201 avisos (tamano, rutas y enlaces exceptuados del nucleo); no bloquean." },
+    { "nombre": "spec:check", "ok": true, "resumen": "spec-mapa al dia (sha 8b3ac8c14e8d50b4); 127 archivos revisados, 0 errores, 0 avisos." },
+    { "nombre": "build", "ok": true, "resumen": "Build de los nichos completado (Done) sin errores." }
+  ],
+  "fecha": "2027-01-02T16:14:00Z"
+}

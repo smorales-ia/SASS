@@ -1,0 +1,92 @@
+{
+  "version": 3,
+  "issue": 151,
+  "agente": "auditor-ciego",
+  "modelo": "claude-fable-5-1",
+  "fecha": "2027-01-02T00:20:00.000Z",
+  "paso": "auditoria",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Carril · §Candado · FA-137 · FA-138", "util": "si" },
+      { "ruta": ".fabrica/tareas/151/01-spec.md", "seccion": "§3 alcance · §5 C1–C9", "util": "si" },
+      { "ruta": "docs/brain/spec-mapa.md", "seccion": "RF-55 · §1.12", "util": "si" },
+      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_2.md", "seccion": "§1.12 RF-55", "util": "si" },
+      { "ruta": "docs/brain/INDICE.md", "seccion": "fila de legal.ts", "util": "si" },
+      { "ruta": "capabase_core/src/cobro/baja.ts", "util": "si" },
+      { "ruta": "capabase_core/src/engine/capabase.ts", "seccion": "deleteOrg", "util": "si" },
+      { "ruta": "capa_estructura_sass/src/contenedores/configuracion/pagina-privacidad.tsx", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "auditor-01",
+      "tipo": "regla_aplicada",
+      "resumen": "Un texto legal que promete «cancela el cobro en la pasarela» se contrastó con deleteOrg → cancelarCobroEnBaja antes de darlo por OK",
+      "firma": "spec/texto-legal-contra-codigo",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "capabase_core/src/engine/capabase.ts", "linea": 4217, "extracto": "await cancelarCobroEnBaja(this.cobro.proveedor, await this.suscripciones.deEmpresa(org.id));" },
+        { "ruta": "capa_estructura_sass/src/contenedores/configuracion/pagina-privacidad.tsx", "linea": 35, "extracto": "{sesion ? <SeccionTusDatos nombreCuenta={sesion.org.name} urlExportar={api.exportOrgUrl()} onDarDeBaja={darDeBaja} /> : null}" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "El test C8 de lib/legal.test.ts ya fija que las pantallas existen; la cadena deleteOrg → cancelarCobroEnBaja la fijan los tests del núcleo de #90",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "auditor-02",
+      "tipo": "leccion",
+      "resumen": "La ceguera bloquea un grep -v con el patrón de la carpeta de la tarea; el alcance se mide con git diff --stat … ':(exclude).fabrica', que ya la excluye",
+      "sintoma": "Bloqueado por la ceguera del auditor: «^\\.fabrica/tareas/151/» es una carpeta con informes que el auditor ciego no lee",
+      "causa_raiz": "Nombrar la carpeta de la tarea en cualquier argumento de Bash la hace caer en el hook, aunque sea para excluirla",
+      "solucion": "Listar archivos del diff siempre con ':(exclude).fabrica' y nunca filtrar por la ruta de la carpeta",
+      "firma": "factory/ceguera-patron-carpeta",
+      "alcance": "factory",
+      "evidencia": [
+        { "comando": "git diff --name-only origin/dev...HEAD | grep -vE '^\\.fabrica/tareas/151/'", "extracto": "PreToolUse:Bash hook error: Bloqueado por la ceguera del auditor (.claude/hooks/ceguera.mjs)" }
+      ],
+      "destino_sugerido": "claude_carpeta",
+      "destino_ruta": ".claude/agents/auditor-ciego.md",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "auditor-03",
+      "tipo": "leccion",
+      "resumen": "Un grep de Bash que busca nombres de proveedores de IA (incluye la palabra del propio asistente) lo frena el guardia ADR-060; la misma búsqueda va con la herramienta Grep",
+      "sintoma": "Bloqueado por el guardia de comandos: una sesión no lanza otra sesión de Claude",
+      "causa_raiz": "El guardia lee la palabra en el patrón de grep como un intento de lanzar una sesión",
+      "solucion": "Usar la herramienta Grep (no Bash) para buscar nombres de proveedores en textos visibles",
+      "firma": "factory/guardia-patron-proveedor",
+      "alcance": "factory",
+      "evidencia": [
+        { "comando": "grep -niE 'lemon|...|openai|anthropic|gpt|<nombre del asistente>' capausuario_nicho_juridico/lib/legal.ts", "extracto": "PreToolUse:Bash hook error: [command hook 1]: Bloqueado por el guardia de comandos (.claude/hooks/guardia-comandos.mjs)" }
+      ],
+      "destino_sugerido": "claude_carpeta",
+      "destino_ruta": ".claude/agents/auditor-ciego.md",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "auditor-04",
+      "tipo": "leccion",
+      "resumen": "Un texto legal fijado carácter a carácter con un ${SIN_DATO} en template string cumple igual: el auditor comprueba la constante (legal.ts:12) además del literal",
+      "firma": "tests/literal-con-template",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "capausuario_nicho_juridico/lib/legal.ts", "linea": 12, "extracto": "const SIN_DATO = \"______\";" },
+        { "ruta": "capausuario_nicho_juridico/lib/legal.ts", "linea": 153, "extracto": "…si es mayor o estaba en prueba, a ${SIN_DATO} UF. …" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "lib/legal.test.ts C5 compara el texto resuelto con toBe(TOPE)",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

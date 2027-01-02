@@ -149,6 +149,12 @@
     "reglas_proyecto": [
       {
         "nivel": "alto",
+        "patron": "scripts/nuevo-nicho.mjs",
+        "motivo": "generador de nichos: decide qué archivos de claves locales (.env*) se copian a un nicho nuevo y reescribe la cookie de sesión",
+        "excepto_tests": true
+      },
+      {
+        "nivel": "alto",
         "patron": "capabase_core/src/engine/**",
         "motivo": "motor común: un cambio afecta a todos los SaaS",
         "excepto_tests": true
