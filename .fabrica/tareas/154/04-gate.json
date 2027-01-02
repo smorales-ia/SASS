@@ -1,0 +1,14 @@
+{
+  "ok": true,
+  "sha": "ea081bbf2d27ceec54aab0fd60e92a145dcfea63",
+  "pasos": [
+    { "nombre": "typecheck", "ok": true, "resumen": "tsc --noEmit sin errores en capabase_core, capa_estructura_sass y los dos nichos" },
+    { "nombre": "lint", "ok": true, "resumen": "0 errores, 7 avisos (deuda conocida, no cuentan): no-unused-vars en tests de capausuario_nicho_juridico" },
+    { "nombre": "test", "ok": true, "resumen": "TZ=UTC. capabase_core 1628/1628 (140 archivos); capa_estructura_sass 358/358 (69 archivos); nicho_generico 14/14; nicho_juridico 226/226 (51 archivos)" },
+    { "nombre": "test:hooks", "ok": true, "resumen": "node --test: 1025 pass, 0 fail de 1052 (resto omitido por el runner)" },
+    { "nombre": "brain:check", "ok": true, "resumen": "0 errores, 200 avisos (solo cuentan los errores)" },
+    { "nombre": "spec:check", "ok": true, "resumen": "spec-mapa al día (sha 8b3ac8c14e8d50b4); 127 archivos revisados, 0 errores, 0 avisos" },
+    { "nombre": "build", "ok": true, "resumen": "next build de nicho_generico y nicho_juridico sin errores; tsc de capabase_core sin errores" }
+  ],
+  "fecha": "2027-01-02T02:00:00Z"
+}
