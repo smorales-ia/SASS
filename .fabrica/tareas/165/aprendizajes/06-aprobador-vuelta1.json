@@ -1,0 +1,55 @@
+{
+  "version": 3,
+  "issue": 165,
+  "agente": "aprobador",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2027-01-02T16:30:00Z",
+  "paso": "aprobacion",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "§Escala de severidad", "util": "si" },
+      { "ruta": ".fabrica/tareas/165/01-spec.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/165/02-pruebas.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/165/03-construccion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/165/04-gate.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/165/05-rev-codigo.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/165/05-rev-seguridad.json", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "aprobador-01",
+      "tipo": "regla_aplicada",
+      "resumen": "Los criterios por comando (C1, C5, C6, C8, C9) se repitieron desde la raíz antes de aprobar y dieron lo que la spec pide; el gate probó el sha del código final.",
+      "sintoma": "El constructor informaba los conteos; el aprobador los contrastó con el disco (FA-111).",
+      "solucion": "grep -c de POR_CONFIRMAR_MP.estadoAnulacion da 2; ningún literal \"canceled\" en src/cobro; entre el sha del gate (cbca430) y HEAD solo cambió .fabrica/tareas/165/.",
+      "firma": "factory/aprobador-repite-criterios-por-comando",
+      "alcance": "factory",
+      "evidencia": [
+        { "comando": "grep -c 'POR_CONFIRMAR_MP.estadoAnulacion' capabase_core/src/cobro/mercadopago.ts", "extracto": "2" },
+        { "comando": "git diff --stat cbca430 HEAD", "extracto": "solo archivos de .fabrica/tareas/165/" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "aprobador-02",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "La Spec (RF-24) y el apunte de Mercado Pago siguen escribiendo status canceled con una ele; queda para el responsable (spec §7 · P1).",
+      "firma": "spec/rf-24-status-cancelled",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "capa_estructura_sass/referencias/mercadopago-suscripciones.md", "linea": 34 }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -n 'status: \"canceled\"' docs/_md/ capa_estructura_sass/referencias/mercadopago-suscripciones.md",
+      "severidad": "media",
+      "confianza": "medida"
+    }
+  ]
+}

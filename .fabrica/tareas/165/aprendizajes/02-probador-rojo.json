@@ -1,0 +1,41 @@
+{
+  "version": 3,
+  "issue": 165,
+  "agente": "probador-rojo",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2027-01-02T17:00:00Z",
+  "paso": "pruebas",
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Carpeta de una tarea · Candado por agente", "util": "si" },
+      { "ruta": "CLAUDE.md", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/165/01-spec.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/165/contexto.md", "util": "si" },
+      { "ruta": "capabase_core/test/cobro-mercadopago.test.ts", "util": "si" },
+      { "ruta": "capabase_core/test/integracion-cobro-seguro.test.ts", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "probador-rojo-01",
+      "tipo": "leccion",
+      "resumen": "Un doble que traduce el valor enviado al válido esconde el error; el doble debe rechazar lo que la API rechaza.",
+      "sintoma": "Las pruebas de integración pasaban con un status que Mercado Pago no admite.",
+      "causa_raiz": "El doble guardaba canceled como cancelled y aceptaba cualquier texto.",
+      "solucion": "El doble guarda el status tal como llega y responde 400 a uno no admitido.",
+      "firma": "tests/doble-tolerante",
+      "alcance": "factory",
+      "evidencia": [
+        {
+          "comando": "cd capabase_core && pnpm exec vitest run test/cobro-mercadopago.test.ts test/cobro-cambios.test.ts test/cobro-baja-viva.test.ts test/cobro-contratar-viva.test.ts test/cobro-suscripcion-viva.test.ts test/integracion-cobro.test.ts test/integracion-cobro-seguro.test.ts",
+          "extracto": "AssertionError: expected 502 to be 200 // Object.is equality (13 casos)\nTest Files  7 failed (7)\nTests  31 failed | 117 passed (148)"
+        }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "alta",
+      "confianza": "medida"
+    }
+  ]
+}

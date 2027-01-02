@@ -1,0 +1,45 @@
+{
+  "version": 3,
+  "issue": 165,
+  "agente": "director",
+  "modelo": "claude-opus-5-5",
+  "sesion": "cse_019NUuk85f5ykfmfKMe2w29r",
+  "fecha": "2027-01-02T16:34:03Z",
+  "paso": "pr",
+  "operacion": {
+    "minutos": 41,
+    "relanzados": [],
+    "bloqueos_guardia": []
+  },
+  "lecturas": { "archivos": [], "no_encontrado": [] },
+  "items": [
+    {
+      "id": "director-01",
+      "tipo": "leccion",
+      "resumen": "La recepción estimó riesgo bajo sin aplicar riesgo.reglas_proyecto: capabase_core/src/cobro/** es alto. Lo corrigieron la spec y riesgo.mjs.",
+      "firma": "recepcion/riesgo-sin-reglas-proyecto",
+      "alcance": "factory",
+      "reglas_relacionadas": [],
+      "fuga": false,
+      "evidencia": [{ "comando": "node scripts/fabrica/riesgo.mjs origin/dev HEAD", "extracto": "nivel: alto · capabase_core/src/cobro/**" }],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "director-02",
+      "tipo": "leccion",
+      "resumen": "probador-gate dijo que las pruebas #165 no figuraban en el código aunque estaban en el commit 83a33fa; el director lo comprobó con grep. Un comentario así puede confundir al aprobador.",
+      "firma": "gate/pruebas-no-vistas",
+      "alcance": "factory",
+      "reglas_relacionadas": [],
+      "fuga": false,
+      "evidencia": [{ "comando": "grep -c \"#165\" capabase_core/test/cobro-mercadopago.test.ts", "extracto": "5" }],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

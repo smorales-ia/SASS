@@ -803,13 +803,13 @@ describe("#63 RF-21 · intento de cobro, suscripción pagada y anular", () => {
     const pendiente = simular({ ...preEn("pre-A", "pending", "org_prueba"), ...putOk("pre-A") });
     await (await anulador()).anular("pre-A");
     expect(hechas(pendiente.llamadas)).toEqual([`GET ${urlPre("pre-A")}`, `PUT ${urlPre("pre-A")}`]);
-    expect(pendiente.llamadas[1].cuerpo).toEqual({ status: "canceled" });
+    expect(pendiente.llamadas[1].cuerpo).toEqual({ status: "cancelled" });
     for (const l of pendiente.llamadas) expect(new Headers(l.init.headers as HeadersInit).get("authorization")).toBe(`Bearer ${TOKEN}`);
 
     const cancelada = simular(preEn("pre-A", "cancelled", "org_prueba"));
     await (await anulador()).anular("pre-A");
     expect(hechas(cancelada.llamadas)).toEqual([`GET ${urlPre("pre-A")}`]);
-    expect(((await tabla()) as unknown as Reg).estadoAnulacion).toBe("canceled");
+    expect(((await tabla()) as unknown as Reg).estadoAnulacion).toBe("cancelled");
     expect((cobroManual(ENV) as unknown as Reg).anular).toBeUndefined();
   });
 
@@ -844,7 +844,7 @@ describe("#63 RF-21 · intento de cobro, suscripción pagada y anular", () => {
     const sim = simular({ ...preEn("pre-A", "pending", w.A.oid), ...putOk("pre-A"), ...postNuevo("pre-B") });
     await exigirRedirige(await subscribe(w, "profesional"));
     expect(hechas(sim.llamadas)).toEqual([`GET ${urlPre("pre-A")}`, `PUT ${urlPre("pre-A")}`, POST_PRE]);
-    expect(sim.llamadas[1].cuerpo).toEqual({ status: "canceled" });
+    expect(sim.llamadas[1].cuerpo).toEqual({ status: "cancelled" });
     const { intentos } = await subDe(w);
     expect(intentos).toHaveLength(2);
     expect(intentos[0]).toMatchObject({ suscripcionExterna: "pre-A", anulado: true });
@@ -860,7 +860,7 @@ describe("#63 RF-21 · intento de cobro, suscripción pagada y anular", () => {
     const l = hechas(sim.llamadas);
     expect(l).toContain(`PUT ${urlPre("pre-A")}`);
     expect(l.indexOf(`PUT ${urlPre("pre-A")}`)).toBeLessThan(l.indexOf(POST_PRE));
-    expect(sim.llamadas.find((x) => x.metodo === "PUT")!.cuerpo).toEqual({ status: "canceled" });
+    expect(sim.llamadas.find((x) => x.metodo === "PUT")!.cuerpo).toEqual({ status: "cancelled" });
   });
 
   it("#63 RF-21 · C8 · desde impago se anula también la suscripción pagada", async () => {
@@ -870,7 +870,7 @@ describe("#63 RF-21 · intento de cobro, suscripción pagada y anular", () => {
     await exigirRedirige(await subscribe(w, "profesional"));
     const puts = sim.llamadas.filter((x) => x.metodo === "PUT");
     expect(puts.map((x) => x.url).sort()).toEqual([urlPre("pre-A"), urlPre("pre-P")]);
-    expect(puts.map((x) => x.cuerpo)).toEqual([{ status: "canceled" }, { status: "canceled" }]);
+    expect(puts.map((x) => x.cuerpo)).toEqual([{ status: "cancelled" }, { status: "cancelled" }]);
     expect(sim.llamadas.filter((x) => x.metodo === "POST")).toHaveLength(1);
     expect(hechas(sim.llamadas).at(-1)).toBe(POST_PRE);
     const sub = await subDe(w);
@@ -887,7 +887,7 @@ describe("#63 RF-21 · intento de cobro, suscripción pagada y anular", () => {
     const sim = simular({ ...preEn("pre-P", "authorized", w.A.oid), ...putOk("pre-P"), ...postNuevo("pre-B") });
     expect((await subscribe(w, "profesional")).status).toBe(200);
     expect(hechas(sim.llamadas)).toEqual([`GET ${urlPre("pre-P")}`, `PUT ${urlPre("pre-P")}`, POST_PRE]);
-    expect(sim.llamadas[1].cuerpo).toEqual({ status: "canceled" });
+    expect(sim.llamadas[1].cuerpo).toEqual({ status: "cancelled" });
     const { intentos } = await subDe(w);
     expect(intentos.map((i: Reg) => i.suscripcionExterna)).toEqual(["pre-B"]);
   });
@@ -1003,7 +1003,7 @@ describe("#65 RF-21 · contratar un plan manual anula lo que quedó vivo en la p
     const sim = simular({ ...preEn("pre-A", "pending", w.A.oid), ...putOk("pre-A") });
     await instrucciones(await subscribe(w, "empresa"));
     expect(hechas(sim.llamadas)).toEqual([GET_A, PUT_A]);
-    expect(sim.llamadas[1].cuerpo).toEqual({ status: "canceled" });
+    expect(sim.llamadas[1].cuerpo).toEqual({ status: "cancelled" });
     const sub = await subDe(w);
     expect(sub.intentos).toEqual([intento("pre-A", "inicial", { anulado: true })]);
     expect(sub.planProximo).toBe("empresa");
@@ -1033,7 +1033,7 @@ describe("#65 RF-21 · contratar un plan manual anula lo que quedó vivo en la p
     const sim = simular({ ...preEn("pre-P", "authorized", w.A.oid), ...putOk("pre-P") });
     await instrucciones(await subscribe(w, "empresa"));
     expect(hechas(sim.llamadas)).toEqual([`GET ${urlPre("pre-P")}`, `PUT ${urlPre("pre-P")}`]);
-    expect(sim.llamadas[1].cuerpo).toEqual({ status: "canceled" });
+    expect(sim.llamadas[1].cuerpo).toEqual({ status: "cancelled" });
     const sub = await subDe(w);
     expect(sub).toMatchObject({ estado: "suspendida", suspendidaPor: "impago", suscripcionExterna: "pre-P", planProximo: "empresa" });
     expect(sub.intentos ?? []).toEqual([]);
@@ -1142,7 +1142,7 @@ describe("#63 RF-24 · cambiar, cancelar y reanudar sobre la suscripción pagada
   it("RF-24 · C2 · el cierre de la cancelación va a la suscripción pagada", async () => {
     const sim = conIntento();
     await (await adaptador()).cerrarCancelacion!(PAGADA);
-    expect(puts(sim.llamadas).map((l) => [l.url, l.cuerpo])).toEqual([[PRE_PAGADA, { status: "canceled" }]]);
+    expect(puts(sim.llamadas).map((l) => [l.url, l.cuerpo])).toEqual([[PRE_PAGADA, { status: "cancelled" }]]);
     sinBusquedaNiIntento(sim.llamadas);
   });
 
@@ -1315,7 +1315,7 @@ describe("#65 INT-1 · cobro: reanudar y contratar con la suscripción cancelada
       expect(alta.status, "a: contratar").toBe(200);
       expect((await alta.json()).tipo).toBe("instrucciones");
       expect(hechas(sim.llamadas)).toEqual(expect.arrayContaining([GET_A, PUT_A]));
-      expect(sim.llamadas.find((l) => l.metodo === "PUT" && l.url === urlPre("pre-A"))?.cuerpo).toEqual({ status: "canceled" });
+      expect(sim.llamadas.find((l) => l.metodo === "PUT" && l.url === urlPre("pre-A"))?.cuerpo).toEqual({ status: "cancelled" });
       expect(hechas(sim.llamadas)).not.toContain(`PUT ${urlPre("pre-P")}`);
       expect(hechas(sim.llamadas)).not.toContain(POST_PRE);
       const sub = await subDe(w);
@@ -1367,5 +1367,40 @@ describe("#65 INT-1 · cobro: reanudar y contratar con la suscripción cancelada
       expect(sub.planProximo).toBeUndefined();
       expect(sub.intentos).toEqual([intento("pre-A", "inicial")]);
     }
+  });
+});
+
+// El `status` que admite `PUT /preapproval/{id}` es `cancelled`, con dos eles, e irreversible: se escribe como literal
+describe("#165 · el status de anulación que admite Mercado Pago", () => {
+  const puts = (l: Llamada[]) => l.filter((x) => x.metodo === "PUT").map((x) => [x.url, x.cuerpo]);
+
+  it("#165 · C2 · la tabla manda cancelled con dos eles", async () => {
+    expect(((await tabla()) as unknown as Reg).estadoAnulacion).toBe("cancelled");
+  });
+
+  it("#165 · C3 · anular manda status cancelled", async () => {
+    const sim = simular({ ...preEn("pre-A", "pending", "org_prueba"), ...putOk("pre-A") });
+    await (await anulador()).anular("pre-A");
+    expect(puts(sim.llamadas)).toEqual([[urlPre("pre-A"), { status: "cancelled" }]]);
+  });
+
+  it("#165 · C4 · cerrarCancelacion manda status cancelled", async () => {
+    const guardada = simular(putOk("pre-P"));
+    await (await adaptador()).cerrarCancelacion!({ ...SUS, suscripcionExterna: "pre-P" });
+    expect(puts(guardada.llamadas)).toEqual([[urlPre("pre-P"), { status: "cancelled" }]]);
+
+    const buscada = simular({ [`GET ${urlBusquedaSus("org_prueba")}`]: ok({ results: [{ id: "pre-P", status: "authorized" }] }), ...putOk("pre-P") });
+    await (await adaptador()).cerrarCancelacion!({ ...SUS });
+    expect(puts(buscada.llamadas)).toEqual([[urlPre("pre-P"), { status: "cancelled" }]]);
+  });
+
+  it("#165 · C7 · anular rechazado por la API dice solo el status", async () => {
+    const sim = simular({ ...preEn("pre-A", "pending", "org_prueba"), [`PUT ${urlPre("pre-A")}`]: ok({ message: "status no admitido" }, 400) });
+    const e = await errorDe((await anulador()).anular("pre-A"));
+    expect(puts(sim.llamadas).map(([url]) => url)).toEqual([urlPre("pre-A")]);
+    expect(e).toBeInstanceOf(Error);
+    expect(e.message).toBe("Mercado Pago respondió 400");
+    expect(e.message).not.toContain(TOKEN);
+    expect(e.message).not.toContain(SECRETO);
   });
 });

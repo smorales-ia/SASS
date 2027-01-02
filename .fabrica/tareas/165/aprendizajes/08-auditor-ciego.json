@@ -1,0 +1,74 @@
+{
+  "version": 3,
+  "issue": 165,
+  "agente": "auditor-ciego",
+  "modelo": "claude-fable-5-1",
+  "fecha": "2027-01-02T16:40:00.000Z",
+  "paso": "auditoria",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "FA que todo agente cumple · Carril · Candado", "util": "si" },
+      { "ruta": ".fabrica/tareas/165/01-spec.md", "seccion": "§3 Alcance · §4 Archivos · §5 C1–C10", "util": "si" },
+      { "ruta": "factory.config.json", "seccion": "gate.entorno (TZ=UTC) · riesgo.reglas_proyecto · rutas", "util": "si" },
+      { "ruta": ".claude/skills/reglas-proyecto/SKILL.md", "seccion": "Estructura · Qué mira cada agente", "util": "si" },
+      { "ruta": ".claude/skills/plataforma-datos/SKILL.md", "seccion": "Estados de la cuenta", "util": "parcial" },
+      { "ruta": "capa_estructura_sass/referencias/mercadopago-suscripciones.md", "seccion": "líneas 3-5 y 34", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "auditor-ciego-01",
+      "tipo": "regla_aplicada",
+      "resumen": "Los 10 criterios se midieron con los grep literales de la spec y con vitest verbose filtrando los nombres de caso: cada evidencia es reproducible por otro.",
+      "firma": "metodo/criterios-con-comando-literal",
+      "alcance": "factory",
+      "evidencia": [
+        { "comando": "grep -nE '\"cancell?ed\"' capabase_core/src/cobro/mercadopago.ts", "extracto": "73:  estadoSuscripcionCancelada: \"cancelled\",\n85:  estadoAnulacion: \"cancelled\"," },
+        { "comando": "TZ=UTC pnpm test", "extracto": "capabase_core: Test Files 140 passed · Tests 1633 passed · EXIT=0" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "auditor-ciego-02",
+      "tipo": "leccion",
+      "resumen": "Un `tee /dev/stderr` dentro de una tubería de solo lectura hace que el candado del auditor bloquee el comando por nombrar un archivo del código: usar grep solo, sin tee.",
+      "sintoma": "Bloqueado por el candado de auditor-ciego: «capabase_core/src/cobro/mercadopago.ts» está fuera de lo que auditor-ciego puede escribir; ese comando escribe archivos y lo nombra.",
+      "causa_raiz": "El candado lee `tee` como escritura y cualquier ruta del comando como su destino posible.",
+      "solucion": "Repetir el grep dos veces (una para ver la salida, otra para contarla) en vez de bifurcar con tee.",
+      "prevencion": "En las instrucciones del auditor, nombrar `tee` entre los comandos que el candado trata como escritura.",
+      "firma": "factory/candado-tee-lectura",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "evidencia": [
+        { "comando": "grep -n -B6 'estadoAnulacion: \"cancelled\"' capabase_core/src/cobro/mercadopago.ts | tee /dev/stderr | grep -c '_preapproval_id/put'", "extracto": "PreToolUse:Bash hook error: Bloqueado por el candado de auditor-ciego (.claude/hooks/candado.mjs)" }
+      ],
+      "destino_sugerido": "claude_carpeta",
+      "destino_ruta": ".claude/agents/auditor-ciego.md",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "auditor-ciego-03",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "La Spec (RF-24) y el apunte mercadopago-suscripciones.md:34 siguen con `status: \"canceled\"` mientras el código manda `cancelled`: corrección documental pendiente del responsable (P1 de la spec).",
+      "firma": "spec/rf24-status-canceled",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-24", "RF-21"],
+      "evidencia": [
+        { "ruta": "capa_estructura_sass/referencias/mercadopago-suscripciones.md", "linea": 34, "extracto": "| Cancelar | `PUT /preapproval/{id}` | `status: \"canceled\"` |" },
+        { "ruta": "capabase_core/src/cobro/mercadopago.ts", "linea": 85, "extracto": "estadoAnulacion: \"cancelled\"," }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -n 'status: \"canceled\"' capa_estructura_sass/referencias/mercadopago-suscripciones.md docs/_md/*.md → vacío tras la corrección",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

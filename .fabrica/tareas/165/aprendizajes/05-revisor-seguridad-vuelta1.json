@@ -1,0 +1,81 @@
+{
+  "version": 3,
+  "issue": 165,
+  "agente": "revisor-seguridad",
+  "modelo": "claude-fable-5-1",
+  "fecha": "2027-01-02T17:05:00Z",
+  "paso": "revision",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Escala de severidad · El diff de la tarea", "util": "si" },
+      { "ruta": ".fabrica/tareas/165/01-spec.md", "seccion": "§3 Alcance · §6 Riesgos (fetch simulado, nunca la API real)", "util": "si" },
+      { "ruta": ".fabrica/tareas/165/03-construccion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/165/04-gate.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/165/contexto.md", "util": "parcial" },
+      { "ruta": "CLAUDE.md", "seccion": "Reglas de oro", "util": "parcial" },
+      { "ruta": ".fabrica/brain/decisiones/DF-005-doppler-secretos.md", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-004-ambientes-dev-qa-prd.md", "util": "parcial" },
+      { "ruta": ".fabrica/brain/decisiones/DF-001-airtable-cerebro-make-transporte.md", "util": "no" },
+      { "ruta": ".claude/skills/reglas-proyecto/SKILL.md", "seccion": "Qué mira cada agente · revisor-seguridad", "util": "si" },
+      { "ruta": ".claude/skills/stack-app/SKILL.md", "seccion": "Doppler · Qué mira cada agente", "util": "si" },
+      { "ruta": "capabase_core/src/cobro/mercadopago.ts", "seccion": "POR_CONFIRMAR_MP · llamar · anular · cerrarCancelacion · exigirFirma", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-seguridad-01",
+      "tipo": "regla_aplicada",
+      "resumen": "El adaptador de Mercado Pago sigue sin filtrar token ni secreto en errores: C7 lo afirma con el PUT rechazado y el diff no toca llamar ni exigirFirma.",
+      "firma": "secretos/error-sin-token",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "capabase_core/src/cobro/mercadopago.ts", "linea": 155, "extracto": "throw new Error(`Mercado Pago respondió ${res.status}`);" },
+        { "ruta": "capabase_core/test/cobro-mercadopago.test.ts", "linea": 1403, "extracto": "expect(e.message).not.toContain(TOKEN); expect(e.message).not.toContain(SECRETO);" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -n 'not.toContain(TOKEN)' capabase_core/test/cobro-mercadopago.test.ts",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-02",
+      "tipo": "regla_aplicada",
+      "resumen": "Los dos dobles de fetch de los tests de cobro no dejan salir ninguna llamada: stubGlobal, host falso en MP_API_URL y 404 a lo no registrado. Ningún PUT irreversible puede llegar a la API real.",
+      "firma": "tests/fetch-simulado-sin-red",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "capabase_core/test/cobro-mercadopago.test.ts", "linea": 77, "extracto": "MP_API_URL: BASE  (BASE = \"https://mp.ejemplo.test\")" },
+        { "ruta": "capabase_core/test/cobro-mercadopago.test.ts", "linea": 114, "extracto": "return r ? r() : new Response(\"{}\", { status: 404 });" },
+        { "ruta": "capabase_core/test/integracion-cobro-seguro.test.ts", "linea": 125, "extracto": "if (!url.startsWith(`${MP}/`)) return no();" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -n 'stubGlobal(\"fetch\"' capabase_core/test/cobro-mercadopago.test.ts capabase_core/test/integracion-cobro-seguro.test.ts",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-03",
+      "tipo": "leccion",
+      "resumen": "El guardia de comandos bloquea un grep del revisor si su patrón nombra la palabra de las variables de entorno o la carpeta de la fábrica; la salida es pedir lo mismo con Grep, no reformular el Bash.",
+      "sintoma": "Dos comandos de solo lectura (grep de constantes de prueba y grep de archivos del diff) rechazados por el guardia por el texto del patrón, no por lo que hacían.",
+      "causa_raiz": "El guardia lee el texto completo del comando: una alternancia con el nombre de la constante de entorno y una ruta de la carpeta de agentes dentro de una regex disparan las reglas de volcado y de sesión anidada.",
+      "solucion": "Pasar esas búsquedas a la herramienta Grep (glob + output_mode) y reservar Bash para git diff y conteos simples.",
+      "prevencion": "En el agente revisor-seguridad, sugerir Grep para buscar constantes y rutas de la fábrica, y Bash solo para git.",
+      "firma": "comandos/guardia-patron-grep",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "evidencia": [
+        { "comando": "grep -nE '^(const|let|export const) (TOKEN|SECRETO|…|ENV|…)\\b' capabase_core/test/*.test.ts", "extracto": "Bloqueado por el guardia de comandos: volcar las variables de entorno expone secretos." },
+        { "comando": "git diff --name-only origin/dev...HEAD | grep -E '^\\.(claude|github)/|hooks|scripts/fabrica'", "extracto": "Bloqueado por el guardia de comandos: una sesión no lanza otra sesión de Claude (ADR-060)." }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

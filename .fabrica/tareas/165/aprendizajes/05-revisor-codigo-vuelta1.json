@@ -1,0 +1,35 @@
+{
+  "version": 3,
+  "issue": 165,
+  "agente": "revisor-codigo",
+  "modelo": "claude-sonnet-5-6",
+  "fecha": "2027-01-02T16:21:00Z",
+  "paso": "revision",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/165/01-spec.md", "util": "si" },
+      { "ruta": "docs/brain/reglas/tests.md", "seccion": "RO-99", "util": "parcial" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-codigo-01",
+      "tipo": "leccion",
+      "resumen": "Un doble de un proveedor que acepta o traduce cualquier valor oculta un estado que la API rechaza; el doble debe validar los valores admitidos.",
+      "sintoma": "Las pruebas pasaban con status canceled porque el doble lo traducía a cancelled.",
+      "solucion": "El doble guarda el status tal como llega y responde 400 a uno no admitido (caso #165 · C8).",
+      "firma": "tests/doble-proveedor-valida-valores",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "capabase_core/test/integracion-cobro-seguro.test.ts", "linea": 138 }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    }
+  ]
+}

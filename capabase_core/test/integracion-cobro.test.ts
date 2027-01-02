@@ -455,7 +455,7 @@ describe("INT-1 · integración del cobro (bloques 1 a 4)", () => {
     vi.setSystemTime(Date.parse(T1) + HORA);
     for (const ruta of ["account/cancel", "account/resume", "account/cancel"]) expect((await llamar(w.h, "POST", ruta, { cookie: ana })).status).toBe(200);
     await tareas(w, "2027-01-06T15:00:00.000Z");
-    expect(putsMP().map((p) => p.cuerpo.status)).toEqual(["paused", "authorized", "paused", "canceled"]);
+    expect(putsMP().map((p) => p.cuerpo.status)).toEqual(["paused", "authorized", "paused", "cancelled"]);
     await tareas(w, "2027-01-07T15:00:00.000Z");
     expect(putsMP()).toHaveLength(4);
 
