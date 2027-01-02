@@ -1,0 +1,27 @@
+{
+  "revisor": "codigo",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "capausuario_nicho_juridico/lib/legal.ts",
+      "linea": 127,
+      "detalle": "El párrafo de la descarga queda escrito dos veces, idéntico (línea 127 en términos y línea 247 en privacidad): un rótulo con dos fuentes. La prueba C2 fija los dos, así que hoy no pueden divergir sin que falle.",
+      "sugerencia": "Opcional: definir const DESCARGA_DE_DATOS junto a DATOS_EMPRESA con el mismo texto y usarla en los dos párrafos. No cambia el texto ni las pruebas."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capausuario_nicho_juridico/lib/legal.ts",
+      "linea": 106,
+      "detalle": "Los términos se contradicen: «Devoluciones» dice que fuera de sus casos y de la ley un período iniciado no se devuelve, pero no lista la devolución por oponerse a un proveedor nuevo (línea 138, texto nuevo de esta tarea) ni la del cierre del servicio (línea 113, ya existía). La spec deja esa lista fuera del alcance (§3 NO, P4).",
+      "sugerencia": "No cambiar en esta tarea. Llevar P4 a «Pendientes» del PR para que el responsable decida si «Devoluciones» nombra esos dos casos."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capausuario_nicho_juridico/lib/legal.ts",
+      "linea": 4,
+      "detalle": "El comentario de cabecera dice que al cambiar el texto se sube la versión, y este cambio la deja en 0.2 por la Respuesta 3. La spec prohíbe tocar la cabecera (§3 NO, P1).",
+      "sugerencia": "No cambiar en esta tarea. Al aprobar los textos, precisar en el comentario que la versión se sube cuando el texto ya no es preliminar, si el responsable lo confirma."
+    }
+  ]
+}

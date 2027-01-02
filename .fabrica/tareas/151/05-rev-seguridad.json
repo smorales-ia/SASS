@@ -1,0 +1,16 @@
+{
+  "revisor": "seguridad",
+  "veredicto": "aprobado",
+  "vuelta": 1,
+  "sha_revisado": "5e2eabe",
+  "resumen": "Diff de código: capausuario_nicho_juridico/lib/legal.ts (9 párrafos de texto estático) y lib/legal.test.ts (describe «tarea 151»). Sin secretos, sin .env*, sin datos personales ni de clientes, sin archivos de .claude/, .github/, hooks, idea_base/ ni .data/; no agrega rutas al handler ni escribe en base, pasarela ni almacenamiento. El pedido no trae adjuntos (no existe <T>/adjuntos/). Las promesas nuevas del texto legal se contrastaron con el código (skill reglas-proyecto §Mensajes): «El administrador da de baja la cuenta desde Configuración → Privacidad» y «El administrador descarga todos los datos» las sostienen capabase_core/src/api/rutas.ts:94-95 (emp → sesion: true) y capabase_core/src/engine/capabase.ts:4160 y :4210 (requireRole(s, \"admin\") antes de leer o borrar); «cancela el cobro en la pasarela» lo hace capabase_core/src/cobro/baja.ts:23-51 antes de borrar nada, y si falla responde 502/409 sin dar de baja (S1 de la spec). La prueba C8 lee archivos del repo con rutas fijas relativas a __dirname (legal.test.ts:116-124), nunca la carpeta de adjuntos ni entrada del usuario. El template literal con SIN_DATO (legal.ts:153) es una constante del módulo, sin texto de usuario. alcance.mjs verificar 151: CE1 OK (17 archivos en la spec o en la carpeta de la tarea), CE2 OK (ninguna línea agregada calza con un patrón de secreto), CE3 OK.",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "capausuario_nicho_juridico/lib/legal.ts",
+      "linea": 159,
+      "detalle": "Coherencia del texto público, no un riesgo: tras el cambio, la baja y la descarga se hacen desde la app, pero dos párrafos que no están en el alcance siguen diciendo «pedir tus datos y la baja» (terminos «Cambios a estos términos», l. 159) y «antes de pedir la baja» (privacidad «Qué pasa si das de baja la cuenta», l. 239). Ya estaban así en origin/dev y la spec los deja fuera en §3 NO y P4; no prometen un borrado, plazo ni tercero que el código no cumpla, así que no hay acción en esta tarea.",
+      "sugerencia": "Dejarlo como está en esta tarea (fuera de alcance por decisión de la spec). Que P4 llegue al responsable en el informe final para que decida si va en otro pedido."
+    }
+  ]
+}
