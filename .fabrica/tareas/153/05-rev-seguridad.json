@@ -1,0 +1,22 @@
+{
+  "revisor": "seguridad",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/src/plataforma/operadores.ts",
+      "linea": 311,
+      "detalle": "La condición para devolver `enlace` es una lista negra (`process.env.NODE_ENV !== \"production\"`): un despliegue con `NODE_ENV` vacío o con otro valor (p. ej. `prod`) devolvería el enlace al operador que invita. Hoy no es explotable: el servicio arranca con `next start` (capausuario_nicho_juridico/package.json:8), que fija `NODE_ENV=production`, y el patrón es el mismo que usa el handler para la cookie `Secure` (capabase_core/src/api/handler.ts:56). La spec lo acepta en §6. Queda como mejora opcional.",
+      "sugerencia": "Si en otra tarea se endurece, invertir a lista blanca: devolver `enlace` solo con `NODE_ENV` en `development` o `test`. Cambiarlo hoy excede la spec (C4/C5 fijan la regla `!== production`)."
+    }
+  ],
+  "revisado": {
+    "secretos": "sin valores de secreto en las líneas agregadas (grep de bearer, api-key, xkeysib, sk-, webhook, claves privadas: vacío); valores de prueba obvios (op@example.com, otro@example.com, clave-op-123, secret \"s\"); ningún .env* ni .claude/, .github/ ni hooks en el diff (git diff --name-status filtrado: vacío)",
+    "log": "operadores.ts:153-155 es un literal sin interpolación; operadores.ts:174 pasa por motivoSinEnlace; correo.ts:87 enmascara el correo; ninguna otra console.* del núcleo imprime enlace ni token (grep literal en capabase_core/src)",
+    "capa_servidor": "sin ruta nueva; POST plataforma/operators sigue con sesión de operador y CSRF (RUTAS, test C24 y C25); el 502 al usuario no cambia",
+    "cliente": "solo un comentario en client-types.ts:38; ningún componente ni variable pública tocada",
+    "datos": "sin escritura nueva; tokens se crea y anula igual que antes; bitácora anota el id del registro, no el token (operadores.ts:310)",
+    "adjuntos": "la tarea no trae adjuntos (no existe .fabrica/tareas/153/adjuntos/); el cuerpo del issue llega sin correos ni RUT",
+    "c9": "git diff origin/dev...HEAD --stat -- capabase_core/test/operadores-correo-real.test.ts: vacío"
+  }
+}

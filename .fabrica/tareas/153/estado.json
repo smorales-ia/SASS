@@ -1,0 +1,103 @@
+{
+  "id": "153",
+  "titulo": "Enlace de alta de operador: nunca en el log y en la respuesta solo fuera de producción (RF-14)",
+  "rama": "fabrica/153-enlace-alta-operador-log",
+  "etapa": "cerrada",
+  "vueltas": 1,
+  "riesgo": "alto",
+  "bloqueo": null,
+  "espera": null,
+  "historial": [
+    {
+      "etapa": "recepcion",
+      "resultado": "iniciada",
+      "fecha": "2027-01-01T22:16:03.979Z",
+      "sesion": "cse_012gisQLa7qRH3sFbmnYqPTt"
+    },
+    {
+      "etapa": "recepcion",
+      "resultado": "ok",
+      "fecha": "2027-01-01T22:17:39.232Z",
+      "sesion": "cse_012gisQLa7qRH3sFbmnYqPTt"
+    },
+    {
+      "etapa": "spec",
+      "resultado": "ok",
+      "fecha": "2027-01-01T22:21:34.182Z",
+      "sesion": "cse_012gisQLa7qRH3sFbmnYqPTt"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "en espera: archivos reservados por #136: capabase_core/test/operadores.test.ts",
+      "fecha": "2027-01-01T22:21:43.337Z",
+      "sesion": "cse_012gisQLa7qRH3sFbmnYqPTt"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "reanudada",
+      "fecha": "2027-01-01T22:23:12.432Z",
+      "sesion": "cse_012gisQPdkCFD8WUxEsZcRGw"
+    },
+    {
+      "etapa": "pruebas",
+      "resultado": "rojo",
+      "fecha": "2027-01-01T22:25:16.917Z",
+      "sesion": "cse_012gisQPdkCFD8WUxEsZcRGw"
+    },
+    {
+      "etapa": "construccion",
+      "resultado": "ok",
+      "fecha": "2027-01-01T22:27:52.787Z",
+      "sesion": "cse_012gisQPdkCFD8WUxEsZcRGw"
+    },
+    {
+      "etapa": "gate",
+      "resultado": "verde",
+      "fecha": "2027-01-01T22:35:27.468Z",
+      "sesion": "cse_012gisQPdkCFD8WUxEsZcRGw"
+    },
+    {
+      "etapa": "revision",
+      "resultado": "en espera: relevo de sesión · corte: límite de uso · reset 2027-01-02T03:00:00.000Z",
+      "fecha": "2027-01-01T22:35:48.053Z",
+      "sesion": "cse_012gisQPdkCFD8WUxEsZcRGw"
+    },
+    {
+      "etapa": "revision",
+      "resultado": "reanudada",
+      "fecha": "2027-01-02T00:53:18.713Z",
+      "sesion": "cse_019NUuk8iGzKePoW7TTRZ3AC"
+    },
+    {
+      "etapa": "revision",
+      "resultado": "aprobado 2 · cambios 0 · bloqueante 0",
+      "fecha": "2027-01-02T00:55:48.659Z",
+      "sesion": "cse_019NUuk8iGzKePoW7TTRZ3AC"
+    },
+    {
+      "etapa": "aprobacion",
+      "resultado": "listo",
+      "fecha": "2027-01-02T00:57:06.802Z",
+      "sesion": "cse_019NUuk8iGzKePoW7TTRZ3AC"
+    },
+    {
+      "etapa": "riesgo",
+      "resultado": "alto",
+      "fecha": "2027-01-02T00:58:02.558Z",
+      "sesion": "cse_019NUuk8iGzKePoW7TTRZ3AC"
+    },
+    {
+      "etapa": "auditoria",
+      "resultado": "PASA",
+      "fecha": "2027-01-02T01:05:20.475Z",
+      "sesion": "cse_019NUuk8iGzKePoW7TTRZ3AC"
+    },
+    {
+      "etapa": "pr",
+      "resultado": "https://github.com/smorales-ia/SASS/pull/160",
+      "fecha": "2027-01-02T01:07:24.221Z",
+      "sesion": "cse_019NUuk8iGzKePoW7TTRZ3AC"
+    }
+  ],
+  "issue_huella": "d33c34d2cfa04443"
+}

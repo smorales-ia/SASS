@@ -1,0 +1,78 @@
+{
+  "version": 3,
+  "issue": 153,
+  "agente": "redactor-spec",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2027-01-01T22:40:00Z",
+  "paso": "spec",
+  "lecturas": {
+    "archivos": [
+      { "ruta": "docs/brain/spec-mapa.md", "seccion": "RF-14 · RF-26 · RF-30 · RN-09", "util": "si" },
+      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_2.md", "seccion": "§1.5 RF-14 · §1.7 RF-26 · §1.1 RN-09", "util": "si" },
+      { "ruta": "capabase_core/src/plataforma/operadores.ts", "util": "si" },
+      { "ruta": "capabase_core/src/avisos/correo.ts", "util": "si" },
+      { "ruta": "capabase_core/test/operadores.test.ts", "seccion": "C4 a C7, C29, C30", "util": "si" },
+      { "ruta": "capabase_core/src/client-types.ts", "seccion": "InvitacionOperador", "util": "si" },
+      { "ruta": "docs/brain/decisiones/ADR-034-capa-estructural-propia.md", "util": "no" },
+      { "ruta": "docs/brain/reglas/tests.md", "seccion": "RO-119", "util": "parcial" },
+      { "ruta": "docs/brain/puesta-en-marcha.md", "seccion": "Operador de la consola", "util": "parcial" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "redactor-spec-01",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "RF-14 dice «con CORREO_PROVEEDOR en consola» sin aclarar si es la variable literal o el proveedor efectivo cuando Brevo o webhook caen en consola por falta de variables.",
+      "sintoma": "La recepción supuso la lectura literal de la variable; el código (correo.ts:54) y la prueba C30 usan el proveedor efectivo.",
+      "causa_raiz": "RF-26 define consola como valor por omisión y correoFromEnv cae en consola sin sus variables, pero RF-14 nombra la variable.",
+      "solucion": "La spec sigue el proveedor efectivo (S1) y deja P1 no bloqueante; solo cambia algo fuera de producción.",
+      "firma": "spec/rf14-proveedor-efectivo-o-variable",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-14", "RF-26"],
+      "evidencia": [
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_2.md", "linea": 70, "extracto": "con `CORREO_PROVEEDOR` en `consola` y fuera de producción (`NODE_ENV` distinto de `production`), la respuesta 201 trae `enlace`" },
+        { "ruta": "capabase_core/src/avisos/correo.ts", "linea": 54, "extracto": "Cuál quedó elegido (RF-14 lo lee para decidir si devuelve el enlace)" }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-02",
+      "tipo": "decision_de_producto_pendiente",
+      "resumen": "RF-26 no pide avisar cuando el adaptador de correo cae en consola por falta de BREVO_API_KEY o CORREO_REMITENTE; el issue lo señala como problema de producción.",
+      "sintoma": "El issue (Qué pasa hoy, punto 3) dice que producción cae a consola sin aviso; RF-14 solo cubre el aviso del arranque del primer operador.",
+      "causa_raiz": "La Spec no define un aviso general del adaptador de correo mal configurado.",
+      "solucion": "Quedó en «Fuera de la Spec» de 01-spec.md; un aviso general sería una regla nueva de RF-26.",
+      "firma": "spec/rf26-aviso-caida-a-consola",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-26", "RN-09"],
+      "evidencia": [
+        { "ruta": "capabase_core/src/avisos/correo.ts", "linea": 66, "extracto": "correoFromEnv: sin las variables del proveedor devuelve correoConsola() sin aviso" },
+        { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_2.md", "linea": 92, "extracto": "Sin proveedor configurado el sistema funciona igual (RN-09)." }
+      ],
+      "destino_sugerido": "issue_producto",
+      "verificable_con_codigo": false,
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "redactor-spec-03",
+      "tipo": "leccion",
+      "resumen": "Una prueba existente del núcleo (C6 de operadores.test.ts) fijaba el comportamiento que la Spec nueva prohíbe: la spec la nombra para que el probador la reescriba.",
+      "firma": "tests/prueba-vieja-contradice-spec",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "evidencia": [
+        { "ruta": "capabase_core/test/operadores.test.ts", "linea": 261, "extracto": "it(\"C6 · sin correo el enlace sale una vez en el log\"" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "Grep del nombre del caso viejo en el test tras la construcción: 0 coincidencias.",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

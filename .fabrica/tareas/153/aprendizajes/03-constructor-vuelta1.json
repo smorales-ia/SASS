@@ -1,0 +1,55 @@
+{
+  "version": 3,
+  "issue": 153,
+  "agente": "constructor",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2027-01-01T22:40:00Z",
+  "paso": "construccion",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/153/01-spec.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/153/02-pruebas.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/153/contexto.md", "util": "si" },
+      { "ruta": "docs/brain/reglas/comandos.md", "util": "parcial" },
+      { "ruta": "capabase_core/src/plataforma/operadores.ts", "seccion": "arrancar, enviarAlta, invitar", "util": "si" },
+      { "ruta": "capabase_core/src/avisos/correo.ts", "seccion": "Correo, correoFromEnv, correoConsola", "util": "si" },
+      { "ruta": "capabase_core/src/auth/tokens.ts", "seccion": "listTokens", "util": "si" },
+      { "ruta": "capabase_core/test/operadores.test.ts", "seccion": "bloque tarea 153", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "constructor-vuelta1-01",
+      "tipo": "regla_aplicada",
+      "resumen": "Antes de redactar el aviso del log se midió que un enlace vigente bloquea el reenvío 24 horas: el texto no promete que reiniciar lo reenvía.",
+      "firma": "metodo/aviso-log-solo-lo-que-hace",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-14"],
+      "evidencia": [
+        { "ruta": "capabase_core/src/auth/tokens.ts", "linea": 159, "extracto": "listTokens filtra por vigente(t, ahora); arrancar retorna si hay un alta_operador vigente" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "constructor-vuelta1-02",
+      "tipo": "regla_aplicada",
+      "resumen": "FA-125: el aviso nuevo se redactó sin «falta configurar» en la línea de correoConsola, así C1 y C2 cuentan una sola línea sin tocar avisos/.",
+      "firma": "tests/aviso-unico-en-log",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-14", "RF-26"],
+      "evidencia": [
+        { "comando": "pnpm exec vitest run test/operadores.test.ts test/operadores-correo-real.test.ts", "extracto": "Test Files 2 passed (2) · Tests 36 passed (36)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

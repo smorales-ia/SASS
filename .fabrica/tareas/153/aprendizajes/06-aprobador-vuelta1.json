@@ -1,0 +1,61 @@
+{
+  "version": 3,
+  "issue": 153,
+  "agente": "aprobador",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2027-01-02T01:05:00Z",
+  "paso": "aprobacion",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "util": "si" },
+      { "ruta": "CLAUDE.md", "util": "parcial" },
+      { "ruta": ".fabrica/tareas/153/01-spec.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/153/02-pruebas.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/153/03-construccion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/153/04-gate.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/153/05-rev-codigo.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/153/05-rev-seguridad.json", "util": "si" },
+      { "ruta": "capabase_core/test/operadores.test.ts", "seccion": "afterEach (líneas 207-213) y bloque de la tarea 153", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "aprobador-01",
+      "tipo": "regla_aplicada",
+      "resumen": "Antes de aprobar se confirmó que el sha del gate es ancestro de HEAD y que no hubo commits de código después de él.",
+      "sintoma": "04-gate.json trae sha d8ea06fb y HEAD es 9f145f63.",
+      "causa_raiz": "Entre el gate y la aprobación solo se commitearon informes de .fabrica/tareas/153/.",
+      "prevencion": "El aprobador corre git merge-base --is-ancestor <sha> HEAD y git log <sha>..HEAD -- ':(exclude).fabrica' antes de dar listo.",
+      "firma": "factory/gate-sha-vigente",
+      "alcance": "factory",
+      "evidencia": [
+        { "comando": "git merge-base --is-ancestor d8ea06fb6e6485cfa102caca1627ae8d177c35d4 HEAD && git log --oneline d8ea06fb..HEAD -- ':(exclude).fabrica'", "extracto": "ancestro; sin commits de código" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "git log <sha>..HEAD -- ':(exclude).fabrica' sin salida",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "aprobador-02",
+      "tipo": "leccion",
+      "resumen": "Las pruebas que fijan NODE_ENV con vi.stubEnv no contaminan a las vecinas porque el afterEach del archivo llama a vi.unstubAllEnvs.",
+      "sintoma": "C2, C3 y C4 ponen NODE_ENV=production dentro de un archivo que comparte estado.",
+      "causa_raiz": "Sin unstubAllEnvs (ni unstubEnvs en la config de vitest), NODE_ENV=production se quedaría puesto para las pruebas que vienen después.",
+      "prevencion": "Si una prueba del núcleo fija NODE_ENV, el revisor confirma que el archivo tiene vi.unstubAllEnvs en su afterEach.",
+      "firma": "tests/stubenv-limpieza",
+      "alcance": "plataforma:vitest",
+      "evidencia": [
+        { "ruta": "capabase_core/test/operadores.test.ts", "linea": 210 }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -L unstubAllEnvs en los tests que contienen stubEnv(\"NODE_ENV\"",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

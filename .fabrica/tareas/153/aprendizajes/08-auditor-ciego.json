@@ -1,0 +1,74 @@
+{
+  "version": 3,
+  "issue": 153,
+  "agente": "auditor-ciego",
+  "modelo": "claude-fable-5-1",
+  "fecha": "2027-01-02T01:05:00.000Z",
+  "paso": "auditoria",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Carril · Candado · Dónde se compila", "util": "si" },
+      { "ruta": ".fabrica/tareas/153/01-spec.md", "seccion": "§3 alcance · §5 C1–C9 · §6 S1–S3", "util": "si" },
+      { "ruta": "docs/brain/spec-mapa.md", "seccion": "filas RF-14, RF-26, RN-09", "util": "si" },
+      { "ruta": "docs/_md/Fabrica_SaaS_documental_Especificacion_v0_3_2.md", "seccion": "RF-14 (l. 70) · RF-26 (l. 92) · RN-09 (l. 36)", "util": "si" },
+      { "ruta": ".claude/skills/reglas-proyecto/SKILL.md", "seccion": "§Estructura · §Mensajes · revisor-codigo RO-118", "util": "si" },
+      { "ruta": "factory.config.json", "seccion": "gate · rutas · riesgo", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "auditor-ciego-01",
+      "tipo": "regla_aplicada",
+      "resumen": "Una spec que define «líneas del log» como los cinco métodos de console espiados hace la auditoría medible sin discusión: los seis Cn calzaron literalmente con los nombres de vitest",
+      "firma": "spec/criterio-log-medible",
+      "alcance": "factory",
+      "reglas_relacionadas": ["RF-14"],
+      "evidencia": [
+        { "ruta": ".fabrica/tareas/153/01-spec.md", "linea": 72, "extracto": "«Líneas del log» = todas las llamadas a console.log, console.info, console.warn, console.error y console.debug, espiadas con vi.spyOn, con sus argumentos unidos con String y un espacio." },
+        { "comando": "TZ=UTC pnpm --filter @capabase/core exec vitest run test/operadores.test.ts --reporter=verbose", "extracto": "✓ RF-14 · el enlace de alta nunca va al log (tarea 153) > C1 … C6 (6 pruebas); Tests 31 passed (31)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "vitest --reporter=verbose y comparar cada nombre con el «Verifica» de la spec",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "auditor-ciego-02",
+      "tipo": "leccion",
+      "resumen": "Al cambiar la regla de un campo del SDK, el comentario del método en client.ts queda viejo si la spec lo deja fuera del alcance; conviene que §4 liste el comentario del SDK junto al de client-types.ts",
+      "firma": "spec/comentario-sdk-desalineado",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-14"],
+      "evidencia": [
+        { "ruta": "capabase_core/src/client.ts", "linea": 586, "extracto": "/** Invita a un operador por correo; `enlace` llega solo con el proveedor de correo `consola` */" },
+        { "ruta": "capabase_core/src/client-types.ts", "linea": 38, "extracto": "/** `POST plataforma/operators`: `enlace` llega solo con el proveedor de correo `consola` y `NODE_ENV` distinto de `production` */" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -n \"proveedor de correo \\`consola\\`\" capabase_core/src/client.ts capabase_core/src/client-types.ts y comparar las dos frases",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "auditor-ciego-03",
+      "tipo": "regla_aplicada",
+      "resumen": "La salida de CE3 pega el primer aviso [tamano] de brain:check en la misma línea del OK; medir pnpm brain:check aparte (código 0, ERRORES (0)) evita leer un aviso de un archivo ajeno como error",
+      "firma": "factory/ce3-aviso-pegado",
+      "alcance": "factory",
+      "evidencia": [
+        { "comando": "node scripts/fabrica/alcance.mjs verificar 153", "extracto": "CE3 OK · brain:check sin errores:   [tamano] .claude/agents/revisor-ux.md — 61 líneas (máximo 60)" },
+        { "comando": "pnpm brain:check; echo $?", "extracto": "ERRORES (0) … 0" },
+        { "comando": "git diff origin/dev...HEAD --stat -- .claude/agents/revisor-ux.md ':(exclude).fabrica'", "extracto": "(sin salida: el archivo no cambia en este diff)" }
+      ],
+      "destino_sugerido": "check_ci",
+      "destino_ruta": "scripts/fabrica/alcance.mjs",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "que CE3 imprima solo «sin errores» y mande los avisos a una línea aparte o los omita",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

@@ -262,22 +262,6 @@ describe("RF-14 · arranque", () => {
     expect(await store4.collection<any>("tokens").find()).toHaveLength(0);
   });
 
-  it("C6 · sin correo el enlace sale una vez en el log", async () => {
-    const log = vi.spyOn(console, "log").mockImplementation(() => undefined);
-    const info = vi.spyOn(console, "info").mockImplementation(() => undefined);
-    const enviar = vi.fn().mockResolvedValue(undefined);
-    const correo = { proveedor: "consola", enviar } as unknown as Correo;
-    const m = await nuevo({ correo });
-    const app2 = await construir(m.store, correo);
-    await app2.whenReady();
-    const lineas = [...log.mock.calls, ...info.mock.calls].map((a) => a.join(" ")).filter((l) => l.includes(BASE));
-    expect(lineas).toHaveLength(1);
-    const token = tokenDeTexto(lineas[0]);
-    const altas = (await coleccion(m, "tokens")).filter((t) => t.tipo === "alta_operador");
-    expect(altas).toHaveLength(1);
-    expect(altas[0].hash).toBe(sha(token));
-  });
-
   it("C7 · un envío fallido del arranque no rompe y se repite al próximo", async () => {
     const err = vi.spyOn(console, "error").mockImplementation(() => undefined);
     const ctl: Ctl = { fallar: 1 };
@@ -753,7 +737,8 @@ describe("RF-14 · invitar, listar y desactivar", () => {
     expect((await llamar(m.h, "GET", `plataforma/auth/setup/${segundo}`)).status).toBe(200);
   });
 
-  it("C30 · con consola la invitación devuelve el enlace en la respuesta", async () => {
+  it("C30 · con consola y fuera de producción la invitación devuelve el enlace en la respuesta", async () => {
+    vi.stubEnv("NODE_ENV", "development");
     const espias = (["log", "info", "warn", "error"] as const).map((n) => vi.spyOn(console, n).mockImplementation(() => undefined));
     const consola = correoFromEnv({});
     const enviar = vi.spyOn(consola, "enviar");
@@ -790,5 +775,131 @@ describe("RF-14 · invitar, listar y desactivar", () => {
     const r2 = await llamar(m2.h, "POST", "plataforma/operators", { cookie: cookie2, body: { email: "otro@example.com" } });
     expect(r2.status).toBe(201);
     expect(Object.keys(await jsonDe(r2))).not.toContain("enlace");
+  });
+});
+
+// ───────────── tarea 153 · RF-14: el enlace de alta nunca va al log ─────────────
+
+const MARCA_ENLACE = "plataforma/alta?t=";
+const OTRO = "otro@example.com";
+const AVISA_FALTA = /falta configurar/i;
+const AVISA_CORREO = /correo/i;
+
+/** Espía los cinco métodos de `console`; `lineas()` son las llamadas, cada una con sus argumentos unidos */
+function espiarLog() {
+  const espias = (["log", "info", "warn", "error", "debug"] as const).map((n) => vi.spyOn(console, n).mockImplementation(() => undefined));
+  return {
+    lineas: () => espias.flatMap((e) => e.mock.calls.map((a) => a.map(String).join(" "))),
+    vaciar: () => espias.forEach((e) => e.mockClear()),
+  };
+}
+const avisosDeCorreo = (lineas: string[]) => lineas.filter((l) => AVISA_FALTA.test(l) && AVISA_CORREO.test(l));
+const altasDe = async (m: Mundo, email: string) => (await coleccion(m, "tokens")).filter((t) => t.tipo === "alta_operador" && t.email === email);
+
+/** El log del arranque con un proveedor efectivo `consola`: sin enlace ni token y con un solo aviso de que falta el correo */
+async function arranqueSinCorreo(correo: Correo) {
+  const log = espiarLog();
+  const enviar = vi.spyOn(correo, "enviar");
+  const m = await nuevo({ correo });
+  expect(m.app.correo.proveedor).toBe("consola");
+  const altas = await coleccion(m, "tokens");
+  expect(altas).toHaveLength(1);
+  expect(altas[0].tipo).toBe("alta_operador");
+  expect(altas[0].email).toBe("op@example.com");
+  const lineas = log.lineas();
+  expect(lineas.filter((l) => l.includes(MARCA_ENLACE))).toEqual([]);
+  expect(enviar).toHaveBeenCalledTimes(1);
+  const token = tokenDeTexto((enviar.mock.calls[0]![0] as Enviado).texto);
+  expect(lineas.filter((l) => l.includes(token))).toEqual([]);
+  expect(avisosDeCorreo(lineas)).toHaveLength(1);
+}
+
+/** Operador activo con sesión que invita a `otro@example.com`; `log` queda solo con lo escrito desde el POST */
+async function invitarConSesion(correo: Correo) {
+  const log = espiarLog();
+  const m = await nuevo({ correo });
+  await crearOperador(m, "op@example.com");
+  const cookie = await entrarComoOp(m, "op@example.com");
+  log.vaciar();
+  const r = await llamar(m.h, "POST", "plataforma/operators", { cookie, body: { email: OTRO } });
+  return { m, r, log };
+}
+
+describe("RF-14 · el enlace de alta nunca va al log (tarea 153)", () => {
+  it("C1 · sin proveedor de correo el arranque avisa en el log sin el enlace", async () => {
+    vi.stubEnv("NODE_ENV", "development");
+    await arranqueSinCorreo(correoFromEnv({}));
+  });
+
+  it("C2 · en producción con Brevo sin sus variables el arranque avisa sin el enlace", async () => {
+    vi.stubEnv("NODE_ENV", "production");
+    await arranqueSinCorreo(correoFromEnv({ CORREO_PROVEEDOR: "brevo" }));
+  });
+
+  it("C3 · con proveedor real el arranque no avisa ni escribe el enlace", async () => {
+    vi.stubEnv("NODE_ENV", "production");
+    const log = espiarLog();
+    const d = dobleCorreo({ fallar: 0 }, "brevo");
+    await nuevo({ correo: d.correo });
+    expect(d.enviar).toHaveBeenCalledTimes(1);
+    const enviado = d.enviar.mock.calls[0]![0] as Enviado;
+    expect(enviado.para).toBe("op@example.com");
+    expect(enviado.texto).toContain(BASE);
+    const token = tokenDeTexto(enviado.texto);
+    const lineas = log.lineas();
+    expect(lineas.filter((l) => l.includes(MARCA_ENLACE) || l.includes(token))).toEqual([]);
+    expect(lineas.filter((l) => AVISA_FALTA.test(l))).toEqual([]);
+  });
+
+  it("C4 · en producción la invitación con consola no devuelve el enlace", async () => {
+    vi.stubEnv("NODE_ENV", "production");
+    for (const env of [{}, { CORREO_PROVEEDOR: "consola" }]) {
+      const consola = correoFromEnv(env);
+      const enviar = vi.spyOn(consola, "enviar");
+      const { m, r, log } = await invitarConSesion(consola);
+      expect(r.status).toBe(201);
+      const texto = await r.clone().text();
+      const json = await jsonDe(r);
+      expect(Object.keys(json)).toEqual(["ok", "email"]);
+      expect(json).toEqual({ ok: true, email: OTRO });
+      expect(texto).not.toContain(MARCA_ENLACE);
+      expect(await altasDe(m, OTRO)).toHaveLength(1);
+      const token = tokenDeTexto(correoCon(enviadosPor(enviar), { asunto: ASUNTO, para: OTRO }).texto);
+      expect(log.lineas().filter((l) => l.includes(MARCA_ENLACE) || l.includes(token))).toEqual([]);
+      vi.restoreAllMocks();
+    }
+  });
+
+  it("C5 · fuera de producción la invitación con consola devuelve el enlace", async () => {
+    for (const ambiente of ["development", "test"]) {
+      vi.stubEnv("NODE_ENV", ambiente);
+      const { m, r, log } = await invitarConSesion(correoFromEnv({}));
+      expect(r.status).toBe(201);
+      const { enlace } = await jsonDe(r);
+      expect(typeof enlace).toBe("string");
+      expect(enlace.startsWith(BASE)).toBe(true);
+      const token = enlace.slice(BASE.length);
+      const altas = await altasDe(m, OTRO);
+      expect(altas).toHaveLength(1);
+      expect(altas[0].hash).toBe(sha(token));
+      const g = await llamar(m.h, "GET", `plataforma/auth/setup/${token}`);
+      expect(g.status).toBe(200);
+      expect((await jsonDe(g)).email).toBe(OTRO);
+      expect(log.lineas().filter((l) => l.includes(MARCA_ENLACE) || l.includes(token))).toEqual([]);
+      vi.restoreAllMocks();
+    }
+  });
+
+  it("C6 · con otro proveedor la invitación nunca devuelve el enlace", async () => {
+    vi.stubEnv("NODE_ENV", "development");
+    for (const proveedor of ["webhook", "brevo"] as const) {
+      const d = dobleCorreo({ fallar: 0 }, proveedor);
+      const { r } = await invitarConSesion(d.correo);
+      expect(r.status).toBe(201);
+      const json = await jsonDe(r);
+      expect(json.email).toBe(OTRO);
+      expect(Object.keys(json)).not.toContain("enlace");
+      vi.restoreAllMocks();
+    }
   });
 });

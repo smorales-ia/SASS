@@ -135,7 +135,9 @@ export class Operadores {
 
   /**
    * Sin operadores, con `CAPABASE_OPERADOR_EMAIL` y sin un enlace de alta vigente para ese correo, crea uno y lo envía.
-   * Con el proveedor `consola`, el enlace sale una vez en el log. Un envío fallido no detiene el arranque.
+   * El enlace nunca se escribe en el log, en ningún ambiente (RF-14: abre la consola, el secreto TOTP sale de él). Con el
+   * proveedor `consola` (sin correo configurado) el log solo avisa que falta configurar el correo. Un envío fallido no
+   * detiene el arranque.
    */
   async arrancar(): Promise<void> {
     const email = normalizar(process.env.CAPABASE_OPERADOR_EMAIL);
@@ -148,7 +150,9 @@ export class Operadores {
     if ((await listTokens(this.o.store, { tipo: "alta_operador", email })).length > 0) return;
     const enviado = await this.enviarAlta(email);
     if (enviado && this.o.correo.proveedor === "consola") {
-      console.info(`[capabase] enlace de alta del primer operador (vence en 24 horas): ${enviado.enlace}`);
+      console.warn(
+        "[capabase] falta configurar el correo (CORREO_PROVEEDOR con sus variables): el enlace de alta del primer operador se creó, pero no se envió y no se escribe en el log",
+      );
     }
   }
 
@@ -294,7 +298,8 @@ export class Operadores {
 
   /**
    * Invita por correo: crea el enlace de alta (anula el vigente del mismo correo) y espera el envío. Si falla, 502 y el
-   * enlace queda anulado. Con el proveedor `consola` la respuesta trae el enlace; con otro, nunca.
+   * enlace queda anulado. La respuesta trae el enlace solo con el proveedor `consola` y `NODE_ENV` distinto de
+   * `production` (RF-14); en producción o con otro proveedor, nunca. El enlace no se escribe en el log.
    */
   async invitar(emailIn: unknown, actor?: Pick<OperadorPublico, "id">): Promise<{ ok: true; email: string; enlace?: string }> {
     const email = normalizar(emailIn);
@@ -303,7 +308,8 @@ export class Operadores {
     const enviado = await this.enviarAlta(email);
     if (!enviado) throw new HttpError(502, M_ENVIO);
     if (actor) await this.o.bitacora?.anotar(actor, { accion: "invitar-operador", detalle: `invitación ${enviado.id}` });
-    return this.o.correo.proveedor === "consola" ? { ok: true, email, enlace: enviado.enlace } : { ok: true, email };
+    const devuelveEnlace = this.o.correo.proveedor === "consola" && process.env.NODE_ENV !== "production";
+    return devuelveEnlace ? { ok: true, email, enlace: enviado.enlace } : { ok: true, email };
   }
 
   /** Desactiva a otro operador: su sesión deja de valer al tiro; el registro se conserva */
