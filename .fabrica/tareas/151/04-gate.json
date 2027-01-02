@@ -1,0 +1,14 @@
+{
+  "ok": true,
+  "sha": "6c46f2f4743123a8a103afab2cfda916c46cd618",
+  "pasos": [
+    { "nombre": "typecheck", "ok": true, "resumen": "pnpm run typecheck exit 0, sin errores de tipos" },
+    { "nombre": "lint", "ok": true, "resumen": "0 errores, 7 avisos (deuda conocida: no-unused-vars en tests y build de juridico)" },
+    { "nombre": "test", "ok": true, "resumen": "TZ=UTC. capa_estructura_sass 348/348; capausuario_nicho_generico 14/14 (6 archivos); capausuario_nicho_juridico 235/235 (51 archivos); incluye describe «tarea 151»" },
+    { "nombre": "test:hooks", "ok": true, "resumen": "node --test: 1025 pass, 0 fail (1052 tests)" },
+    { "nombre": "brain:check", "ok": true, "resumen": "ERRORES (0). Avisos fuera del gate: enlace roto en .claude/hooks/CLAUDE.md:26 (núcleo de la llave); ruta inexistente en docs/aprendizajes.md:312" },
+    { "nombre": "spec:check", "ok": true, "resumen": "127 archivos revisados · 0 errores · 0 avisos" },
+    { "nombre": "build", "ok": true, "resumen": "pnpm run build exit 0; solo avisos no-unused-vars en capausuario_nicho_juridico" }
+  ],
+  "fecha": "2027-01-02T00:00:49Z"
+}
