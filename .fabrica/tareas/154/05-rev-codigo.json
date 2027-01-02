@@ -1,0 +1,13 @@
+{
+  "revisor": "codigo",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "capa_estructura_sass/src/componentes/plan/dialogo-contratar.tsx",
+      "linea": 79,
+      "detalle": "El comentario de DialogoInstrucciones dice que muestra las instrucciones «tras contratar directo un plan sin precio («Contactar»)». Con este cambio ninguna pantalla contrata directo y el componente quedó sin llamador en el paquete (solo lo reexporta componentes/plan/index.ts). La spec pide conservar el export (§3 NO), así que solo el comentario quedó atrasado. Lo mismo pasa con la prop onContactar de SelectorDePlanes, que ya no se pasa desde ninguna pantalla (selector-de-planes.tsx:26-30, fuera de §4).",
+      "sugerencia": "Reemplazar el comentario por «Las instrucciones del pago manual en un diálogo propio. Las pantallas del paquete las muestran dentro de DialogoContratar; se conserva como export público.» No borrar el export ni tocar selector-de-planes.tsx."
+    }
+  ]
+}

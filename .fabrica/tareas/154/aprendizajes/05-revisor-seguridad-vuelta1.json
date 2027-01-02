@@ -1,0 +1,61 @@
+{
+  "version": 3,
+  "agente": "revisor-seguridad",
+  "modelo": "claude-fable-5-1",
+  "fecha": "2027-01-02T02:20:00Z",
+  "issue": 154,
+  "paso": "revision",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Valores del proyecto, Carpeta de una tarea, Escala de severidad", "util": "si" },
+      { "ruta": "CLAUDE.md", "seccion": "Reglas de oro", "util": "si" },
+      { "ruta": "docs/brain/reglas/comandos.md", "seccion": "RO-45, RO-86", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-005-doppler-secretos.md", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-004-ambientes-dev-qa-prd.md", "util": "parcial" },
+      { "ruta": ".fabrica/brain/decisiones/DF-001-airtable-cerebro-make-transporte.md", "seccion": "Para la fábrica: el servidor revalida", "util": "si" },
+      { "ruta": ".claude/skills/reglas-proyecto/SKILL.md", "seccion": "Qué mira cada agente · revisor-seguridad", "util": "si" },
+      { "ruta": ".claude/skills/stack-app/SKILL.md", "seccion": "Doppler, Lo propio de este proyecto", "util": "si" },
+      { "ruta": ".fabrica/tareas/154/01-spec.md", "seccion": "§3 Alcance, §4 Archivos, §6 Riesgos", "util": "si" },
+      { "ruta": ".fabrica/tareas/154/03-construccion.md", "util": "si" },
+      { "ruta": ".fabrica/tareas/154/04-gate.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/154/contexto.md", "util": "parcial" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-seguridad-01",
+      "tipo": "regla_aplicada",
+      "resumen": "Una confirmación en pantalla (ADR-010) delante de una escritura irreversible no sustituye al guardia del servidor: se verificó que el rol admin sigue en el motor y fuera del diff.",
+      "firma": "api/rol-en-servidor",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["ADR-010", "RF-39"],
+      "evidencia": [
+        { "ruta": "capabase_core/src/cobro/contratar.ts", "linea": 55, "extracto": "El rol de quien llama ya lo comprobó el motor (`requireRole(s, \"admin\")`)" },
+        { "ruta": "capabase_core/src/api/handler.ts", "linea": 521, "extracto": "\"POST account/subscribe\": async ({ req, s }) => json(await app.subscribe(s, await body(req)))" },
+        { "comando": "git diff --name-only origin/dev...HEAD | grep -vE '^(capa_estructura_sass/|\\.fabrica/tareas/154/)'", "extracto": "(sin salida: el diff no toca el núcleo ni app/api)" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "grep -n 'requireRole(s, \"admin\")' capabase_core/src/cobro/contratar.ts capabase_core/src/engine/*.ts",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-02",
+      "tipo": "leccion",
+      "resumen": "El barrido de secretos sobre el diff completo da un falso positivo inevitable: la palabra «secreto» del criterio estándar CE2 de toda spec; conviene excluir .fabrica/tareas/ o filtrar esa línea.",
+      "firma": "secretos/falso-positivo-ce2",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "evidencia": [
+        { "comando": "git diff origin/dev...HEAD | grep -E '^\\+' | grep -viE 'bearer|x-api-key|api[_-]?key|secret|token|...'", "extracto": "130:+secreto · CE3 `brain:check` sin errores · CE4 no aplica (no toca plantillas copia de producción)." }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": false,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}

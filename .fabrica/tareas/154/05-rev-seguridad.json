@@ -1,0 +1,19 @@
+{
+  "revisor": "seguridad",
+  "veredicto": "aprobado",
+  "hallazgos": [],
+  "revisado": {
+    "vuelta": 1,
+    "sha": "23c9810",
+    "diff": "git diff origin/dev...HEAD · 4 archivos de capa_estructura_sass/src/ + .fabrica/tareas/154/",
+    "comprobado": [
+      "Secretos: ninguna línea agregada con clave, token, Bearer, x-api-key, webhook, process.env ni NEXT_PUBLIC; ningún .env*, .data/ ni idea_base/ en el diff; ningún correo, RUT ni teléfono agregado (el fixture rut/correo de configuracion-plan.test.tsx:83-90 es preexistente y obviamente ficticio).",
+      "Cliente: configuracion-plan.tsx, dialogo-contratar.tsx y plan-actual.tsx importan solo @capabase/core/client, next/link, lucide-react y primitivas propias; sin fetch del navegador, sin dangerouslySetInnerHTML, sin variables de servidor.",
+      "Capa de servidor: el diff no toca app/api/** ni capabase_core/; POST account/subscribe sigue con sesión (capabase_core/src/api/handler.ts:521, rutas.ts:55) y rol admin exigido por el motor antes de cobro/contratar.ts (contratar.ts:55). El cambio solo antepone una confirmación (ADR-010) a una escritura irreversible que avisa a los operadores; la pantalla ya no la dispara con un clic.",
+      "Enlace «Descargar tus datos»: href constante relativa (configuracion-plan.tsx:34) pasada solo a la PlanActual del admin (configuracion-plan.tsx:146; la rama no-admin en :93 no la pasa); el destino GET org/export lo decide el servidor igual (RF-38).",
+      "Inyección: el texto de instrucciones del pago se renderiza como texto de React (dialogo-contratar.tsx:57); sin HTML crudo, rutas de archivo ni comandos.",
+      "Datos y ambientes: tests con el SDK simulado (vi.mock en configuracion-plan.test.tsx:28-46), sin red ni IDs de base.",
+      "Factory: nada en .claude/, .github/, hooks ni *.check.mjs. Adjuntos: la tarea no trae carpeta adjuntos/ ni 00-adjuntos.md."
+    ]
+  }
+}
