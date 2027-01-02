@@ -16,22 +16,23 @@ La tabla de planes decidida está en `scripts/cierre/planes-objetivo.json`.
 
 ## Orden que no se puede alterar
 
-1. **Los PR que esperan tu botón** → 2. **merge `dev` → `main`** → 3. **la consola de planes de producción** →
-4. **el pago real**. Los precios y las correcciones de cobro viven en `dev`: poner precios en producción antes de
-promoverla cobraría con los límites viejos.
+1. ~~Los PR que esperan tu botón~~ → 2. ~~merge `dev` → `main`~~ → **3. la consola de planes de producción** →
+4. **el pago real**. Los pasos 1 y 2 están hechos (2-ene-2027). Los precios y las correcciones de cobro ya están en
+producción: lo que falta es ponerlos en la consola, y hacerlo pronto, porque hasta entonces producción sirve código
+nuevo con planes viejos.
 
-## 1 · Lo que espera tu botón (minutos)
+## 1 y 2 · Hechos el 2-ene-2027
 
-| Qué | Dónde | Qué hacer |
-|---|---|---|
-| PR de términos y privacidad | PR #155, borrador con título `[BLOQUEADO]` | está terminado y auditado: «Ready for review» y merge |
-| Dos PR de riesgo alto | PR #160 (enlace de alta de operador) y #156 (tope de llamadas del cotejo con IA) | revisar y mergear: el auto-merge no los toma por diseño |
-| Carriles del bibliotecario | PR #162 (registro) y #163 (reglas) | mergear **#162 antes que #163**; el segundo necesitará `actualizar-rama` |
+Los cinco PR que esperaban tu botón entraron a `dev` (#155, #156, #160, #162, #163, más #174), y el PR de promoción
+[#177](https://github.com/smorales-ia/SASS/pull/177) se mergeó a `main`: **136 commits**, de los cuales el código de
+producto eran 59 archivos. El gate quedó verde en `main` (`e3a24faf`) y Railway desplegó sin quedar en SKIPPED.
 
-## 2 · Merge a producción
+Se cerraron al llegar a `main`: #135, #136, #151, #152, #153, #154 y #165. Los #157, #158 y #159 se cerraron a mano,
+porque ningún commit del tramo traía `Closes`.
 
-`dev` adelanta a `main` por ~30 commits: todo el cierre (tandas 1 a 5) está ahí y **nada de eso está en producción**.
-Es tu candado (FA-140). Después del merge, comprobar: `node scripts/cierre/verificar-produccion.mjs <url de prd>`.
+**Lo que el merge no arregló, y por eso sigue abajo:** el verificador corrido contra producción después del merge
+marca **8 de 13 por resolver**, y ninguna de las ocho depende del código. Son las cinco filas de planes (§3), los dos
+textos legales (§6) y la lectura con IA, que espera `LLM_API_KEY` (§4).
 
 ## 3 · Consola de planes de producción
 
@@ -77,6 +78,28 @@ Ninguna de estas se puede poner desde una sesión: son tu candado.
   el visto bueno, y el acuerdo de confidencialidad con su plazo de conservación (24 meses por omisión).
 - **Revisión externa de seguridad**: antes de pagarla, correr lo gratuito (`pnpm audit`, las cabeceras de RF-46 con el
   verificador, y `capabase_core/test/aislamiento.test.ts`).
+
+## 6 · Los seis datos de los textos legales (solo tú los tienes)
+
+`/terminos` y `/privacidad` siguen diciendo «Versión preliminar» en los dos ambientes y tienen **seis huecos**
+`______`, en `capausuario_nicho_juridico/lib/legal.ts`. Promover no los arregla: son datos de la empresa.
+
+| Hueco | Dónde |
+|---|---|
+| Razón social | `legal.ts:16-20` |
+| RUT | `legal.ts:16-20` |
+| Domicilio | `legal.ts:16-20` |
+| Representante legal | `legal.ts:16-20` |
+| Correo de contacto | `legal.ts:16-20` |
+| Tope de responsabilidad, **en UF** | `legal.ts:153` |
+
+Con los seis valores, una sesión deja el cambio en un PR a `dev` y baja `preliminar` a `false` (`legal.ts:26`); después
+hace falta otra promoción a `main` para que lleguen a producción. Comprobación:
+`node scripts/cierre/verificar-produccion.mjs <url> --legal`.
+
+**Ojo, aparte:** el PR #155 cambió cláusulas materiales sin subir `version` (`legal.ts:24`, sigue en `"0.2"`), así que a
+quien ya aceptó la 0.2 no se le vuelve a pedir la aceptación. Va por el issue
+[#178](https://github.com/smorales-ia/SASS/issues/178).
 
 ## Lo que este documento no cubre
 
