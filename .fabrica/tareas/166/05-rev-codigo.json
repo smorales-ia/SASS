@@ -1,0 +1,27 @@
+{
+  "revisor": "codigo",
+  "veredicto": "aprobado",
+  "hallazgos": [
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/test/ayudantes/colecciones.ts",
+      "linea": 41,
+      "detalle": "Es la tercera implementación de un quitador de comentarios en las pruebas del núcleo: ya hay una función local `sinComentarios` en test/dia-santiago-unico.test.ts:23 y otra en test/topes-cuerpo.test.ts:235 (FA-125). La spec §4 pide crearla en este ayudante, las otras dos ya existían en dev y no están en la lista de archivos.",
+      "sugerencia": "No cambiar nada en esta tarea. En un pedido aparte, hacer que esas dos pruebas importen `sinComentarios` de test/ayudantes/colecciones.ts (o moverla a un ayudante propio)."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/test/ayudantes/colecciones.ts",
+      "linea": 261,
+      "detalle": "La resolución del identificador no mira el ámbito: un parámetro o una variable de bucle que se llame igual que un `const` del mismo archivo, o que un `export const` de otro, toma ese valor en vez de quedar sin resolver o de usar NOMBRES_POR_VARIABLE; la colección real podría quedar sin vigilar sin que la prueba falle. El orden lo fija la spec §3 y hoy no ocurre (C4 en verde).",
+      "sugerencia": "Opcional: dejar escrito el límite en el comentario de la cabecera (líneas 2-7), p. ej. «La resolución es por nombre, sin ámbito: un parámetro que repita el nombre de una constante toma su valor»."
+    },
+    {
+      "severidad": "baja",
+      "archivo": "capabase_core/test/ayudantes/colecciones.ts",
+      "linea": 213,
+      "detalle": "Si no se puede emparejar el genérico o los paréntesis de una apertura que ya se reconoció como `paraEmpresa(...).collection` (líneas 208, 211 y 213), se salta en silencio y no entra a `sinResolver`; la spec §3 (5) pide que lo no resuelto quede a la vista.",
+      "sugerencia": "Opcional: en esos tres casos, en vez de `continue`, agregar la apertura con el texto que sigue a `.collection` como argumento (p. ej. `out.push({ argumento: limpio.slice(punto, punto + 40).trim(), indice: punto })`), que no es literal ni identificador y cae en `sinResolver`."
+    }
+  ]
+}

@@ -1,0 +1,68 @@
+{
+  "version": 3,
+  "issue": 166,
+  "agente": "revisor-seguridad",
+  "modelo": "claude-fable-5-1",
+  "fecha": "2027-01-02T17:45:00Z",
+  "paso": "revision",
+  "vuelta": 1,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Escala de severidad · Carpeta de una tarea · El diff de la tarea", "util": "si" },
+      { "ruta": "CLAUDE.md", "seccion": "Reglas de oro", "util": "si" },
+      { "ruta": ".fabrica/tareas/166/01-spec.md", "seccion": "§3 Alcance · §6 Riesgo de seguridad", "util": "si" },
+      { "ruta": ".fabrica/tareas/166/03-construccion.md", "seccion": "Medición sobre el código de hoy", "util": "si" },
+      { "ruta": ".fabrica/tareas/166/04-gate.json", "util": "si" },
+      { "ruta": ".fabrica/tareas/166/contexto.md", "util": "parcial" },
+      { "ruta": ".fabrica/brain/decisiones/DF-005-doppler-secretos.md", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-004-ambientes-dev-qa-prd.md", "util": "si" },
+      { "ruta": ".fabrica/brain/decisiones/DF-001-airtable-cerebro-make-transporte.md", "util": "no" },
+      { "ruta": "factory.config.json", "seccion": "riesgo.reglas_proyecto · herramientas[].secretos", "util": "si" }
+    ],
+    "no_encontrado": []
+  },
+  "items": [
+    {
+      "id": "revisor-seguridad-01",
+      "tipo": "regla_aplicada",
+      "resumen": "La guardia RF-03 (b) queda más estricta, no más débil: vigila 13 colecciones en vez de 11 y ya no la engaña un paraEmpresa( dentro de un comentario.",
+      "sintoma": "El riesgo de la spec §6 era que el descubrimiento se saltara aperturas y la guardia quedara más floja.",
+      "causa_raiz": "Antes, aperturasFueraDeDatos leía el texto crudo: un `paraEmpresa(` comentado en la misma sentencia tapaba una apertura real; ahora trabaja sobre sinComentarios(texto).",
+      "solucion": "Se contrastó con grep: las 30 aperturas paraEmpresa(...).collection de src (sin datos/ ni store/) están todas en una sola línea y ninguna .collection fuera de datos/ usa una colección por empresa.",
+      "prevencion": "En una tarea que reescribe una prueba guardia, medir con grep que el conjunto nuevo contiene al viejo y que la búsqueda no pierde ningún punto del código de hoy.",
+      "firma": "tests/guardia-mas-estricta",
+      "alcance": "proyecto",
+      "reglas_relacionadas": ["RF-03", "RO-99", "RO-119"],
+      "evidencia": [
+        { "ruta": "capabase_core/test/ayudantes/colecciones.ts", "linea": 306, "extracto": "const texto = sinComentarios(original);" },
+        { "comando": "grep -rn \"paraEmpresa(\" capabase_core/src --include=*.ts | grep -v src/datos/ | grep -v src/store/ | grep -v \"\\.collection\"", "extracto": "(sin salida, código 1): toda apertura paraEmpresa va seguida de .collection en la misma línea" },
+        { "ruta": "capabase_core/test/ayudantes/colecciones.test.ts", "linea": 103, "extracto": "barrido: ninguna apertura escrita en una sola línea de código se pierde por el camino" }
+      ],
+      "destino_sugerido": "ninguno",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "pnpm --filter @capabase/core exec vitest run test/aislamiento.test.ts test/ayudantes/colecciones.test.ts",
+      "severidad": "baja",
+      "confianza": "medida"
+    },
+    {
+      "id": "revisor-seguridad-02",
+      "tipo": "leccion",
+      "resumen": "Un ayudante de pruebas que lee el código fuente se revisa en tres greps: sin escrituras, red ni process.env; src no importa nada de test/; y el diff sin .env, .data, idea_base ni .claude/.github.",
+      "solucion": "grep -nE 'writeFile|mkdir|rm|unlink|exec|spawn|fetch\\(|process\\.env|child_process' sobre el ayudante (solo salen .exec de regex); grep de 'test/' en src sin salida; git diff --name-only filtrado por rutas prohibidas sin salida.",
+      "prevencion": "Sirve para cualquier tarea de tipo test cuyo ayudante recorre el disco: el riesgo de datos es cero si solo lee dentro del paquete y nada del paquete publicado lo importa.",
+      "firma": "tests/ayudante-solo-lee",
+      "alcance": "factory",
+      "candidata_fabrica": true,
+      "evidencia": [
+        { "comando": "grep -nE \"writeFile|mkdir|rmSync|\\brm\\b|unlink|exec|spawn|fetch\\(|process\\.env|child_process\" capabase_core/test/ayudantes/colecciones.ts capabase_core/test/ayudantes/colecciones.test.ts", "extracto": "solo 6 líneas, todas `.exec(` de expresiones regulares (134, 200, 225, 238, 308, 310)" },
+        { "comando": "grep -rn \"test/ayudantes\\|from \\\"../test\" capabase_core/src --include=*.ts", "extracto": "(sin salida, código 1)" },
+        { "comando": "git diff --name-only origin/dev...HEAD | grep -E \"^\\.env|\\.data/|idea_base/|^\\.claude/|^\\.github/|\\.check\\.mjs$|railway\\.json|doppler\\.yaml\"", "extracto": "(sin salida, código 1)" }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "los tres comandos de la evidencia, con salida vacía",
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}
