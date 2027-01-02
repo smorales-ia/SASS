@@ -1,0 +1,9 @@
+{
+  "decision": "otra_vuelta",
+  "vuelta": 1,
+  "pendientes": [
+    "[rev-ui] capa_estructura_sass/src/componentes/plan/plan-actual.tsx:140 — el enlace «Descargar tus datos» mide 40 px a 375 px (toque < 44 px, media según el revisor-ui); cambiar su className a \"h-11 w-full sm:h-10 sm:w-auto sm:self-start\", como «Descargar datos» en seccion-tus-datos.tsx:42 — verifica: grep -n 'h-11 w-full sm:h-10 sm:w-auto sm:self-start' capa_estructura_sass/src/componentes/plan/plan-actual.tsx con 1 coincidencia, y vitest de src/contenedores/configuracion-plan.test.tsx en verde (C9, C10)",
+    "[rev-codigo] capa_estructura_sass/src/componentes/plan/dialogo-contratar.tsx:79 — el comentario de DialogoInstrucciones dice que se muestra «tras contratar directo un plan sin precio («Contactar»)», y ya ninguna pantalla contrata directo; reemplazarlo por «Las instrucciones del pago manual en un diálogo propio. Las pantallas del paquete las muestran dentro de DialogoContratar; se conserva como export público.» sin borrar el export ni tocar selector-de-planes.tsx — verifica: grep -n 'contratar directo' capa_estructura_sass/src/componentes/plan/dialogo-contratar.tsx sin salida"
+  ],
+  "descartes": []
+}

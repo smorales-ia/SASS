@@ -1,0 +1,65 @@
+{
+  "version": 3,
+  "agente": "aprobador",
+  "modelo": "claude-opus-5-5",
+  "fecha": "2027-01-02T02:10:00Z",
+  "paso": "aprobacion-vuelta-1",
+  "vuelta": 1,
+  "issue": 154,
+  "lecturas": {
+    "archivos": [
+      { "ruta": ".claude/skills/fabrica/referencia.md", "seccion": "Escala de severidad, Carril", "util": "si" },
+      { "ruta": ".fabrica/tareas/154/01-spec.md", "seccion": "§3, §5", "util": "si" },
+      { "ruta": ".claude/agents/revisor-ui.md", "seccion": "toque < 44 px = media (línea 39)", "util": "si" },
+      { "ruta": ".claude/skills/stack-app/SKILL.md", "seccion": "§Móvil", "util": "parcial" }
+    ],
+    "no_encontrado": [
+      {
+        "pregunta": "¿Qué alto mínimo de toque a 375 px debe tener un botón o enlace nuevo?",
+        "donde_busco": ["docs/brain/reglas/", ".claude/skills/stack-app/SKILL.md §Móvil", "capa_estructura_sass/04-prompts-v0.md"],
+        "respuesta_hallada_en": ".claude/agents/revisor-ui.md:39 (solo el revisor-ui lo sabe)"
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "aprobador-01",
+      "tipo": "motivo_vuelta_aprobador",
+      "resumen": "Otra vuelta: el enlace nuevo «Descargar tus datos» de la tarjeta del plan quedó en h-10 (40 px) a 375 px; el revisor-ui marca toque < 44 px como media.",
+      "sintoma": "Gate verde, C1-C11 en verde y tres revisores aprobados; rev-ui en cambios con una sola media en plan-actual.tsx:140.",
+      "causa_raiz": "La regla de toque ≥ 44 px a 375 px vive solo en el agente revisor-ui; ni stack-app §Móvil ni el constructor la nombran, y el constructor copió el h-10 de los botones vecinos de la tarjeta (plan-actual.tsx:153).",
+      "solucion": "className «h-11 w-full sm:h-10 sm:w-auto sm:self-start», como «Descargar datos» en seccion-tus-datos.tsx:42.",
+      "prevencion": "Que la regla del toque ≥ 44 px a 375 px (h-11 sm:h-10) la lea también el constructor: en su agente o en la sección de móvil que carga, no solo en el revisor-ui.",
+      "firma": "ui/toque-menor-44-regla-solo-en-revisor",
+      "alcance": "factory",
+      "fuga": false,
+      "evidencia": [
+        { "ruta": "capa_estructura_sass/src/componentes/plan/plan-actual.tsx", "linea": 140, "extracto": "<Button asChild variant=\"outline\" className=\"h-10 w-full sm:w-auto sm:self-start\">" },
+        { "ruta": ".claude/agents/revisor-ui.md", "linea": 39, "extracto": "**toque < 44 px** a 375 px ... = media" },
+        { "ruta": "capa_estructura_sass/src/componentes/configuracion/seccion-tus-datos.tsx", "linea": 42, "extracto": "className=\"h-11 w-full shrink-0 sm:h-10 sm:w-auto\"" }
+      ],
+      "costo": { "vueltas_aprobador": 1 },
+      "destino_sugerido": "ampliar_regla",
+      "destino_ruta": ".claude/agents/constructor.md",
+      "verificable_con_codigo": true,
+      "propuesta_verificacion": "en el diff, cada <Button nuevo de una pantalla con h-10 sin h-11 para el ancho de teléfono es un aviso",
+      "severidad": "media",
+      "confianza": "medida"
+    },
+    {
+      "id": "aprobador-02",
+      "tipo": "leccion",
+      "resumen": "Quedan como deuda baja: el pie del diálogo de contratar en h-10 (preexistente, igual en todos los diálogos de Plan) y el icono de descarga en un enlace que navega (rev-ux).",
+      "firma": "ui/pie-dialogos-plan-h10",
+      "alcance": "proyecto",
+      "evidencia": [
+        { "ruta": "capa_estructura_sass/src/componentes/plan/dialogo-contratar.tsx", "linea": 229 },
+        { "ruta": "capa_estructura_sass/src/componentes/plan/plan-actual.tsx", "linea": 142 }
+      ],
+      "destino_sugerido": "bitacora",
+      "verificable_con_codigo": true,
+      "severidad": "baja",
+      "confianza": "medida"
+    }
+  ]
+}
